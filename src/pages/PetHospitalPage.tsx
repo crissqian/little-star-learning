@@ -1,0 +1,349 @@
+import { useState } from 'react';
+import type { AppState } from '@/types';
+import { Card, Button, StarBadge, ProgressBar, StatusTag, getPetStatusTags } from '@/components/ui';
+import { PetSVG, getMoodLabel } from '@/components/PetSVG';
+import { shopItems } from '@/lib/content';
+import { SHOP_ICONS } from '@/lib/shopIcons';
+import { updateState } from '@/lib/syncEngine';
+import { PawPrint, Droplet, Utensils, Stethoscope, ShowerHead, Sparkles } from 'lucide-react';
+
+interface PetHospitalPageProps {
+  state: AppState;
+}
+
+export function PetHospitalPage({ state }: PetHospitalPageProps) {
+  const [selectedPet, setSelectedPet] = useState(0);
+  const pet = state.pets[selectedPet];
+  const [message, setMessage] = useState('');
+
+  const showMessage = (msg: string) => {
+    setMessage(msg);
+    setTimeout(() => setMessage(''), 2000);
+  };
+
+  const applyItem = (itemId: string) => {
+    const item = shopItems.find((i) => i.id === itemId);
+    if (!item) return;
+    const inInv = state.inventory.find((i) => i.itemId === itemId);
+    if (!inInv || inInv.quantity <= 0) {
+      showMessage('背包里没有这个物品');
+      return;
+    }
+    updateState((s) => {
+      const p = s.pets[selectedPet];
+      if (item.effect) {
+        if (item.effect.hunger) p.hunger = Math.max(0, Math.min(100, p.hunger + item.effect.hunger));
+        if (item.effect.thirst) p.thirst = Math.max(0, Math.min(100, p.thirst + item.effect.thirst));
+        if (item.effect.health) {
+          p.health = Math.max(0, Math.min(100, p.health + item.effect.health));
+          if (item.type === 'medicine' && p.health > 50) p.isSick = false;
+        }
+        if (item.effect.happiness) p.happiness = Math.max(0, Math.min(100, p.happiness + item.effect.happiness));
+        if (item.effect.cleanliness) p.cleanliness = Math.max(0, Math.min(100, p.cleanliness + item.effect.cleanliness));
+      }
+      const inv = s.inventory.find((i) => i.itemId === itemId);
+      if (inv) {
+        inv.quantity -= 1;
+        if (inv.quantity <= 0) {
+          s.inventory = s.inventory.filter((i) => i.itemId !== itemId);
+        }
+      }
+      if (item.type === 'checkup') {
+        p.lastCheckup = new Date().toISOString();
+      }
+    });
+    showMessage(`${item.name} 已使用！`);
+  };
+
+  const feedFree = () => {
+    updateState((s) => {
+      s.pets[selectedPet].hunger = Math.max(0, s.pets[selectedPet].hunger - 10);
+    });
+    showMessage('喂了一点食物');
+  };
+
+  const waterFree = () => {
+    updateState((s) => {
+      s.pets[selectedPet].thirst = Math.max(0, s.pets[selectedPet].thirst - 10);
+    });
+    showMessage('给了一些水');
+  };
+
+  const cleanPet = () => {
+    updateState((s) => {
+      s.pets[selectedPet].cleanliness = Math.min(100, s.pets[selectedPet].cleanliness + 20);
+      s.pets[selectedPet].happiness = Math.min(100, s.pets[selectedPet].happiness + 5);
+    });
+    showMessage('洗了个澡，干净多了！');
+  };
+
+  // Inventory items by type
+  const foodItems = state.inventory.filter((i) => {
+    const def = shopItems.find((s) => s.id === i.itemId);
+    return def && (def.type === 'food' || def.type === 'drink');
+  });
+  const medItems = state.inventory.filter((i) => {
+    const def = shopItems.find((s) => s.id === i.itemId);
+    return def && (def.type === 'medicine' || def.type === 'checkup');
+  });
+  const toyItems = state.inventory.filter((i) => {
+    const def = shopItems.find((s) => s.id === i.itemId);
+    return def && def.type === 'toy';
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <PawPrint className="text-pink-500" size={24} />
+          <h2 className="text-xl font-bold text-gray-800">宠物医院</h2>
+        </div>
+        <StarBadge amount={state.stars} size="md" />
+      </div>
+
+      {/* Pet selector */}
+      <div className="flex justify-center gap-2">
+        {state.pets.map((p, i) => (
+          <button
+            key={p.id}
+            onClick={() => setSelectedPet(i)}
+            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
+              selectedPet === i ? 'bg-pink-500 text-white' : 'bg-gray-100 text-gray-500'
+            }`}
+          >
+            {p.name}
+          </button>
+        ))}
+      </div>
+
+      {/* Pet display */}
+      <Card className="p-4">
+        <div className="bg-gradient-to-b from-pink-50 to-white rounded-xl p-3 flex justify-center">
+          <PetSVG pet={pet} size={200} />
+        </div>
+        <div className="text-center mt-2">
+          <div className="font-bold text-gray-800">{pet.name}</div>
+          <div className="text-xs text-gray-400">
+            {pet.breed === 'ragdoll' ? '布偶猫' : '英国短毛蓝猫'}
+          </div>
+          <div className="text-xs text-gray-500">{getMoodLabel(pet)}</div>
+          <div className="flex justify-center gap-1 mt-2 flex-wrap">
+            {getPetStatusTags(pet).map((tag, i) => (
+              <StatusTag key={i} status={tag.status} text={tag.text} />
+            ))}
+          </div>
+          {pet.isSick && (
+            <div className="mt-2 bg-rose-50 border border-rose-200 rounded-lg p-2 text-sm text-rose-600">
+              {pet.name}生病了！原因：{pet.sicknessReason || '需要治疗'}
+            </div>
+          )}
+        </div>
+      </Card>
+
+      {/* Status bars */}
+      <Card className="p-4 space-y-3">
+        <ProgressBar value={100 - pet.hunger} label="饱足度" color="yellow" />
+        <ProgressBar value={100 - pet.thirst} label="水分" color="sky" />
+        <ProgressBar value={pet.health} label="健康" color="green" />
+        <ProgressBar value={pet.happiness} label="快乐" color="yellow" />
+        <ProgressBar value={pet.cleanliness} label="清洁" color="sky" />
+      </Card>
+
+      {/* Quick actions */}
+      <div className="grid grid-cols-3 gap-2">
+        <Button variant="secondary" size="sm" onClick={feedFree} className="flex flex-col items-center gap-1">
+          <Utensils size={20} /> 喂食
+        </Button>
+        <Button variant="secondary" size="sm" onClick={waterFree} className="flex flex-col items-center gap-1">
+          <Droplet size={20} /> 喂水
+        </Button>
+        <Button variant="secondary" size="sm" onClick={cleanPet} className="flex flex-col items-center gap-1">
+          <ShowerHead size={20} /> 洗澡
+        </Button>
+      </div>
+
+      {/* Inventory items */}
+      {(foodItems.length > 0 || medItems.length > 0 || toyItems.length > 0) && (
+        <Card className="p-4">
+          <div className="font-bold text-gray-800 mb-3">背包物品</div>
+          {foodItems.length > 0 && (
+            <div className="mb-3">
+              <div className="text-xs text-gray-400 mb-2">食物/饮水</div>
+              <div className="flex gap-2 flex-wrap">
+                {foodItems.map((inv) => {
+                  const def = shopItems.find((s) => s.id === inv.itemId)!;
+                  return (
+                    <button
+                      key={inv.itemId}
+                      onClick={() => applyItem(inv.itemId)}
+                      className="flex items-center gap-1 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"
+                    >
+                      <span className="text-xl shrink-0 w-5 h-5 inline-flex items-center justify-center">
+                        {(() => {
+                          const url = SHOP_ICONS[def.id];
+                          return url ? (
+                            <img
+                              src={url}
+                              alt={def.name}
+                              width={20}
+                              height={20}
+                              loading="lazy"
+                              className="w-5 h-5 object-contain"
+                              onError={(e) => {
+                                const img = e.currentTarget as HTMLImageElement;
+                                img.style.display = 'none';
+                                const span = document.createElement('span');
+                                span.className = 'text-xl';
+                                span.textContent = def.icon;
+                                img.parentElement?.appendChild(span);
+                              }}
+                            />
+                          ) : <span className="text-xl">{def.icon}</span>;
+                        })()}
+                      </span>
+                      <span className="text-xs text-gray-600">{def.name} x{inv.quantity}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {medItems.length > 0 && (
+            <div className="mb-3">
+              <div className="text-xs text-gray-400 mb-2 flex items-center gap-1"><Stethoscope size={14} /> 药品/体检</div>
+              <div className="flex gap-2 flex-wrap">
+                {medItems.map((inv) => {
+                  const def = shopItems.find((s) => s.id === inv.itemId)!;
+                  return (
+                    <button
+                      key={inv.itemId}
+                      onClick={() => applyItem(inv.itemId)}
+                      className="flex items-center gap-1 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"
+                    >
+                      <span className="text-xl shrink-0 w-5 h-5 inline-flex items-center justify-center">
+                        {(() => {
+                          const url = SHOP_ICONS[def.id];
+                          return url ? (
+                            <img
+                              src={url}
+                              alt={def.name}
+                              width={20}
+                              height={20}
+                              loading="lazy"
+                              className="w-5 h-5 object-contain"
+                              onError={(e) => {
+                                const img = e.currentTarget as HTMLImageElement;
+                                img.style.display = 'none';
+                                const span = document.createElement('span');
+                                span.className = 'text-xl';
+                                span.textContent = def.icon;
+                                img.parentElement?.appendChild(span);
+                              }}
+                            />
+                          ) : <span className="text-xl">{def.icon}</span>;
+                        })()}
+                      </span>
+                      <span className="text-xs text-gray-600">{def.name} x{inv.quantity}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {toyItems.length > 0 && (
+            <div>
+              <div className="text-xs text-gray-400 mb-2 flex items-center gap-1"><Sparkles size={14} /> 玩具</div>
+              <div className="flex gap-2 flex-wrap">
+                {toyItems.map((inv) => {
+                  const def = shopItems.find((s) => s.id === inv.itemId)!;
+                  return (
+                    <button
+                      key={inv.itemId}
+                      onClick={() => applyItem(inv.itemId)}
+                      className="flex items-center gap-1 bg-violet-50 border border-violet-200 rounded-lg px-3 py-2"
+                    >
+                      <span className="text-xl shrink-0 w-5 h-5 inline-flex items-center justify-center">
+                        {(() => {
+                          const url = SHOP_ICONS[def.id];
+                          return url ? (
+                            <img
+                              src={url}
+                              alt={def.name}
+                              width={20}
+                              height={20}
+                              loading="lazy"
+                              className="w-5 h-5 object-contain"
+                              onError={(e) => {
+                                const img = e.currentTarget as HTMLImageElement;
+                                img.style.display = 'none';
+                                const span = document.createElement('span');
+                                span.className = 'text-xl';
+                                span.textContent = def.icon;
+                                img.parentElement?.appendChild(span);
+                              }}
+                            />
+                          ) : <span className="text-xl">{def.icon}</span>;
+                        })()}
+                      </span>
+                      <span className="text-xs text-gray-600">{def.name} x{inv.quantity}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* Accessory management */}
+      <Card className="p-4">
+        <div className="font-bold text-gray-800 mb-3">配饰打扮</div>
+        {(['hat', 'clothes', 'item'] as const).map((slot) => {
+          const equipped = pet.accessories[slot];
+          const owned = state.inventory.filter((i) => {
+            const def = shopItems.find((s) => s.id === i.itemId);
+            return def && def.type === 'accessory' && def.accessorySlot === slot;
+          });
+          return (
+            <div key={slot} className="mb-3">
+              <div className="text-xs text-gray-400 mb-1">
+                {slot === 'hat' ? '帽子' : slot === 'clothes' ? '衣服' : '配饰'}
+              </div>
+              <div className="flex gap-2 flex-wrap">
+                <button
+                  onClick={() => {
+                    updateState((s) => { s.pets[selectedPet].accessories[slot] = null; });
+                  }}
+                  className={`px-3 py-2 rounded-lg text-xs border ${!equipped ? 'bg-gray-200 border-gray-300' : 'bg-white border-gray-200'}`}
+                >
+                  不戴
+                </button>
+                {owned.map((inv) => {
+                  const def = shopItems.find((s) => s.id === inv.itemId)!;
+                  return (
+                    <button
+                      key={inv.itemId}
+                      onClick={() => {
+                        updateState((s) => { s.pets[selectedPet].accessories[slot] = def.id.replace(/acc_(hat|clothes|item)_/, ''); });
+                      }}
+                      className={`px-3 py-2 rounded-lg text-xs border ${equipped === def.id.replace(/acc_(hat|clothes|item)_/, '') ? 'bg-pink-100 border-pink-300' : 'bg-white border-gray-200'}`}
+                    >
+                      {def.icon} {def.name}
+                    </button>
+                  );
+                })}
+                {owned.length === 0 && <span className="text-xs text-gray-300">去商城购买配饰</span>}
+              </div>
+            </div>
+          );
+        })}
+      </Card>
+
+      {message && (
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-gray-800 text-white px-4 py-2 rounded-xl text-sm z-40">
+          {message}
+        </div>
+      )}
+    </div>
+  );
+}

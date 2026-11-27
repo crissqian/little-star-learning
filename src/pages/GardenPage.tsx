@@ -1,0 +1,206 @@
+import { useState, useEffect, useCallback } from 'react';
+import type { AppState } from '@/types';
+import { Card, StarBadge } from '@/components/ui';
+import { SEEDS, getSeedById } from '@/lib/seeds';
+import { updateState } from '@/lib/syncEngine';
+import { Flower2, Sprout } from 'lucide-react';
+
+interface GardenPageProps {
+  state: AppState;
+}
+
+export function GardenPage({ state }: GardenPageProps) {
+  const [selectedSeed, setSelectedSeed] = useState<string | null>(null);
+  const [toast, setToast] = useState('');
+  const [, setTick] = useState(0);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2000);
+  };
+
+  // Refresh growth progress every 30 seconds
+  useEffect(() => {
+    const interval = setInterval(() => setTick((t) => t + 1), 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const getProgress = useCallback((plot: AppState['garden']['plots'][0]): number => {
+    if (!plot.seedId || !plot.plantedAt) return 0;
+    const seed = getSeedById(plot.seedId);
+    if (!seed) return 0;
+    return Math.min(1, (Date.now() - plot.plantedAt) / (seed.growMin * 60000));
+  }, []);
+
+  const handlePlotClick = (index: number) => {
+    const plot = state.garden.plots[index];
+    if (!plot) return;
+
+    if (!plot.seedId) {
+      // Empty plot — plant selected seed
+      if (!selectedSeed) {
+        showToast('先选一个种子吧');
+        return;
+      }
+      const seed = getSeedById(selectedSeed);
+      if (!seed) return;
+      if (state.stars < seed.cost) {
+        showToast('星星不够啦');
+        return;
+      }
+      updateState((s) => {
+        s.stars -= seed.cost;
+        s.garden.plots[index] = { seedId: selectedSeed, plantedAt: Date.now() };
+      });
+      setSelectedSeed(null);
+      showToast(`种下了${seed.name}！`);
+    } else {
+      // Occupied plot — harvest if ready
+      const progress = getProgress(plot);
+      if (progress >= 1) {
+        const seed = getSeedById(plot.seedId!);
+        if (!seed) return;
+        updateState((s) => {
+          s.stars += seed.reward;
+          s.garden.plots[index] = { seedId: null, plantedAt: null };
+        });
+        showToast(`收获${seed.name}！+${seed.reward}⭐`);
+      }
+    }
+  };
+
+  const plots = state.garden.plots;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Flower2 className="text-green-500" size={24} />
+          <h2 className="text-xl font-bold text-gray-800">花园</h2>
+        </div>
+        <StarBadge amount={state.stars} size="lg" />
+      </div>
+
+      {/* 6 garden plots: 2 rows x 3 cols */}
+      <Card className="p-4">
+        <div className="bg-gradient-to-b from-green-50 to-amber-50 rounded-xl p-3">
+          <div className="grid grid-cols-3 gap-3">
+            {plots.map((plot, i) => {
+              const progress = getProgress(plot);
+              const seed = plot.seedId ? getSeedById(plot.seedId) : null;
+              const isReady = progress >= 1;
+
+              let scale = 1;
+              let opacity = 1;
+              if (seed) {
+                if (progress < 0.4) {
+                  scale = 0.55;
+                  opacity = 0.6;
+                } else if (progress < 0.8) {
+                  scale = 0.8;
+                  opacity = 0.85;
+                }
+              }
+
+              return (
+                <button
+                  key={i}
+                  onClick={() => handlePlotClick(i)}
+                  className={`aspect-square rounded-2xl border-2 flex flex-col items-center justify-center relative transition-all ${
+                    !plot.seedId
+                      ? 'border-dashed border-green-300 bg-white/50 hover:bg-white/80'
+                      : 'border-solid border-green-200 bg-white/70'
+                  }`}
+                >
+                  {!plot.seedId ? (
+                    <Sprout className="text-gray-300" size={28} />
+                  ) : seed ? (
+                    <>
+                      <img
+                        src={seed.img}
+                        alt={seed.name}
+                        loading="lazy"
+                        className="object-contain"
+                        style={{
+                          width: '64px',
+                          height: '64px',
+                          transform: `scale(${scale})`,
+                          opacity,
+                          transition: 'all 0.3s ease',
+                        }}
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).style.display = 'none';
+                        }}
+                      />
+                      <div className="text-[10px] text-gray-400 mt-0.5">
+                        {isReady ? '成熟' : `${Math.round(progress * 100)}%`}
+                      </div>
+                      {isReady && (
+                        <div className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-amber-400 text-white text-[10px] font-bold flex items-center justify-center shadow">
+                          ★
+                        </div>
+                      )}
+                    </>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="mt-3 text-sm text-gray-400 text-center">
+          选种子，点空格种下；成熟后点击收获星星！
+        </div>
+      </Card>
+
+      {/* Seed bags — horizontal scroll */}
+      <div>
+        <div className="flex items-center gap-2 mb-2">
+          <span className="text-sm font-bold text-gray-700">种子袋</span>
+        </div>
+        <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
+          {SEEDS.map((seed) => {
+            const canAfford = state.stars >= seed.cost;
+            const isSelected = selectedSeed === seed.id;
+            return (
+              <button
+                key={seed.id}
+                onClick={() => setSelectedSeed(isSelected ? null : seed.id)}
+                className={`shrink-0 w-24 rounded-2xl border-2 p-2 transition-all ${
+                  isSelected
+                    ? 'border-green-400 bg-green-50 scale-105'
+                    : canAfford
+                    ? 'border-gray-200 bg-white'
+                    : 'border-gray-200 bg-gray-50 opacity-60'
+                }`}
+              >
+                <div className="flex items-center justify-center h-16">
+                  <img
+                    src={seed.img}
+                    alt={seed.name}
+                    width={64}
+                    height={64}
+                    loading="lazy"
+                    className="w-16 h-16 object-contain"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).style.display = 'none';
+                    }}
+                  />
+                </div>
+                <div className="text-xs font-medium text-gray-700 text-center mt-1">{seed.name}</div>
+                <div className="flex items-center justify-center gap-0.5 mt-0.5">
+                  <StarBadge amount={seed.cost} size="sm" />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {toast && (
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-gray-800 text-white px-4 py-2 rounded-xl text-sm z-40">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

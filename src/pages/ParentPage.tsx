@@ -1,0 +1,330 @@
+import { useState, useEffect, useRef } from 'react';
+import type { AppState } from '@/types';
+import { Card, Button, Modal } from '@/components/ui';
+import { listBackups, restoreBackup, type BackupInfo } from '@/lib/syncEngine';
+import { updateState } from '@/lib/syncEngine';
+import { Shield, RotateCcw, History, UserCog, AlertTriangle, Play, ThumbsUp, ThumbsDown, Volume2 } from 'lucide-react';
+
+interface ParentPageProps {
+  state: AppState;
+  onExit: () => void;
+}
+
+export function ParentPage({ state, onExit }: ParentPageProps) {
+  const [tab, setTab] = useState<'overview' | 'voice' | 'backups' | 'settings'>('overview');
+  const [backups, setBackups] = useState<BackupInfo[]>([]);
+  const [restoreConfirm, setRestoreConfirm] = useState<BackupInfo | null>(null);
+  const [restoreMsg, setRestoreMsg] = useState('');
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    if (tab === 'backups') {
+      listBackups(state.familyCode).then(setBackups);
+    }
+  }, [tab, state.familyCode]);
+
+  const handleRestore = async (backup: BackupInfo) => {
+    const ok = await restoreBackup(state.familyCode, backup.id);
+    if (ok) {
+      setRestoreMsg('恢复成功！');
+      setTimeout(() => { setRestoreConfirm(null); setRestoreMsg(''); setTab('overview'); }, 1500);
+    } else {
+      setRestoreMsg('恢复失败');
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Shield className="text-sky-500" size={24} />
+          <h2 className="text-xl font-bold text-gray-800">家长中心</h2>
+        </div>
+        <Button variant="ghost" size="sm" onClick={onExit}>退出</Button>
+      </div>
+
+      {/* Tab bar */}
+      <div className="flex gap-2">
+        {[
+          { id: 'overview', label: '概览', icon: Shield },
+          { id: 'voice', label: '语音批改', icon: Volume2 },
+          { id: 'backups', label: '备份管理', icon: History },
+          { id: 'settings', label: '设置', icon: UserCog },
+        ].map((t) => {
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id as typeof tab)}
+              className={`flex-1 flex flex-col items-center gap-1 py-2 rounded-xl text-sm font-medium transition-colors ${
+                tab === t.id ? 'bg-sky-500 text-white' : 'bg-gray-100 text-gray-500'
+              }`}
+            >
+              <Icon size={18} />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {tab === 'overview' && (
+        <>
+          <Card className="p-4">
+            <div className="font-bold text-gray-800 mb-3">孩子学习概况</div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="bg-sky-50 rounded-xl p-3">
+                <div className="text-2xl font-bold text-sky-600">
+                  {state.answerRecords.reduce((a, b) => a + b.correct, 0)}
+                </div>
+                <div className="text-xs text-gray-400">累计答对</div>
+              </div>
+              <div className="bg-rose-50 rounded-xl p-3">
+                <div className="text-2xl font-bold text-rose-600">
+                  {state.answerRecords.reduce((a, b) => a + b.wrong, 0)}
+                </div>
+                <div className="text-xs text-gray-400">累计答错</div>
+              </div>
+              <div className="bg-amber-50 rounded-xl p-3">
+                <div className="text-2xl font-bold text-amber-600">{state.stars}</div>
+                <div className="text-xs text-gray-400">当前星星</div>
+              </div>
+              <div className="bg-emerald-50 rounded-xl p-3">
+                <div className="text-2xl font-bold text-emerald-600">
+                  {state.bank.checking + state.bank.fixed}
+                </div>
+                <div className="text-xs text-gray-400">储蓄星星</div>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-4">
+            <div className="font-bold text-gray-800 mb-3">最近答题记录</div>
+            <div className="space-y-2 max-h-40 overflow-y-auto">
+              {[...state.answerRecords].reverse().slice(0, 7).map((r) => (
+                <div key={r.date} className="flex items-center justify-between text-sm bg-gray-50 rounded-lg px-3 py-2">
+                  <span className="text-gray-500">{r.date}</span>
+                  <div className="flex gap-3">
+                    <span className="text-emerald-600">对{r.correct}</span>
+                    <span className="text-rose-600">错{r.wrong}</span>
+                    <span className="text-amber-600">+{r.starsEarned}⭐</span>
+                  </div>
+                </div>
+              ))}
+              {state.answerRecords.length === 0 && (
+                <div className="text-sm text-gray-400 text-center py-3">还没有答题记录</div>
+              )}
+            </div>
+          </Card>
+
+          <Card className="p-4">
+            <div className="font-bold text-gray-800 mb-3">宠物状态</div>
+            {state.pets.map((p) => (
+              <div key={p.id} className="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2 mb-2">
+                <div>
+                  <span className="font-medium text-gray-700">{p.name}</span>
+                  <span className="text-xs text-gray-400 ml-2">
+                    {p.breed === 'ragdoll' ? '布偶猫' : '英国短毛蓝猫'}
+                  </span>
+                </div>
+                <div className="flex gap-2 text-xs">
+                  <span className="text-amber-600">饿{p.hunger}</span>
+                  <span className="text-sky-600">渴{p.thirst}</span>
+                  <span className="text-emerald-600">康{p.health}</span>
+                  <span className="text-rose-600">乐{p.happiness}</span>
+                </div>
+              </div>
+            ))}
+          </Card>
+        </>
+      )}
+
+      {tab === 'voice' && (
+        <>
+          <Card className="p-4">
+            <div className="font-bold text-gray-800 mb-2">英语跟读录音</div>
+            <div className="text-sm text-gray-400">
+              孩子最近录的英语跟读片段。点击播放试听，然后标记「好」或「需再练」。
+            </div>
+          </Card>
+
+          {state.voiceNotes.length === 0 && (
+            <Card className="p-6 text-center text-gray-400 text-sm">
+              还没有录音记录。孩子在英语跟读页面录音后，会在这里显示。
+            </Card>
+          )}
+
+          <div className="space-y-2">
+            {state.voiceNotes.map((note) => {
+              const review = state.parentReview[note.id];
+              return (
+                <Card key={note.id} className="p-3">
+                  <div className="flex items-center gap-3 mb-2">
+                    <button
+                      onClick={() => {
+                        if (audioRef.current) {
+                          audioRef.current.src = note.dataUrl;
+                          void audioRef.current.play();
+                        }
+                      }}
+                      className="w-10 h-10 rounded-full flex items-center justify-center bg-sky-500 text-white shrink-0"
+                    >
+                      <Play size={18} />
+                    </button>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-gray-700 text-sm truncate">{note.word}</div>
+                      <div className="text-xs text-gray-400">
+                        {new Date(note.createdAt).toLocaleString('zh-CN')} · {Math.round(note.durationMs / 1000)}秒
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => {
+                        updateState((s) => {
+                          s.parentReview[note.id] = 'good';
+                          s.stars += 2;
+                        });
+                      }}
+                      className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-medium transition-all ${
+                        review === 'good'
+                          ? 'bg-emerald-500 text-white'
+                          : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
+                      }`}
+                    >
+                      <ThumbsUp size={16} /> 好 (+2⭐)
+                    </button>
+                    <button
+                      onClick={() => {
+                        updateState((s) => {
+                          s.parentReview[note.id] = 'needs_work';
+                        });
+                      }}
+                      className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-medium transition-all ${
+                        review === 'needs_work'
+                          ? 'bg-amber-500 text-white'
+                          : 'bg-amber-50 text-amber-600 hover:bg-amber-100'
+                      }`}
+                    >
+                      <ThumbsDown size={16} /> 需再练
+                    </button>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+
+          <audio ref={audioRef} />
+        </>
+      )}
+
+      {tab === 'backups' && (
+        <>
+          <Card className="p-4">
+            <div className="font-bold text-gray-800 mb-2">每日自动快照</div>
+            <div className="text-sm text-gray-400">
+              系统每天首次打开时自动创建一条备份快照，保留 30 天。点击下方任意备份可回滚到该版本。
+            </div>
+            {state.lastBackupDate && (
+              <div className="text-xs text-emerald-600 mt-2">今日已备份 · {state.lastBackupDate}</div>
+            )}
+          </Card>
+
+          <div className="space-y-2">
+            {backups.length === 0 && (
+              <Card className="p-6 text-center text-gray-400 text-sm">还没有备份记录</Card>
+            )}
+            {backups.map((b) => (
+              <Card key={b.id} className="p-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="font-medium text-gray-700">
+                      {new Date(b.created_at).toLocaleString('zh-CN')}
+                    </div>
+                    <div className="text-xs text-gray-400">版本 v{b.rev}</div>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setRestoreConfirm(b)}
+                  >
+                    <RotateCcw size={14} className="mr-1" /> 回滚
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+
+          <Modal open={!!restoreConfirm} onClose={() => setRestoreConfirm(null)} title="确认回滚">
+            {restoreConfirm && (
+              <div className="text-center space-y-3">
+                <div className="flex justify-center">
+                  <AlertTriangle className="text-amber-500" size={48} />
+                </div>
+                <div className="font-bold text-gray-800">确定要回滚吗？</div>
+                <div className="text-sm text-gray-400">
+                  将恢复到 {new Date(restoreConfirm.created_at).toLocaleString('zh-CN')} 的版本。
+                  当前状态会被覆盖（但会先创建一条新备份）。
+                </div>
+                {restoreMsg && (
+                  <div className="text-sm text-emerald-600 bg-emerald-50 rounded-lg p-2">{restoreMsg}</div>
+                )}
+                <div className="flex gap-2">
+                  <Button variant="secondary" className="flex-1" onClick={() => setRestoreConfirm(null)}>
+                    取消
+                  </Button>
+                  <Button variant="danger" className="flex-1" onClick={() => handleRestore(restoreConfirm)}>
+                    确认回滚
+                  </Button>
+                </div>
+              </div>
+            )}
+          </Modal>
+        </>
+      )}
+
+      {tab === 'settings' && (
+        <>
+          <Card className="p-4 space-y-4">
+            <div>
+              <div className="font-bold text-gray-800 mb-1">孩子姓名</div>
+              <input
+                type="text"
+                value={state.childName}
+                onChange={(e) => {
+                  updateState((s) => { s.childName = e.target.value; });
+                }}
+                className="w-full p-2 rounded-lg border border-gray-200 focus:border-sky-400 focus:outline-none"
+              />
+            </div>
+            <div>
+              <div className="font-bold text-gray-800 mb-1">头像</div>
+              <div className="flex gap-2 flex-wrap">
+                {['🌟', '👦', '👧', '🐱', '🐰', '🦊', '🐼', '🦁'].map((a) => (
+                  <button
+                    key={a}
+                    onClick={() => updateState((s) => { s.avatar = a; })}
+                    className={`w-12 h-12 rounded-xl text-2xl flex items-center justify-center transition-all ${
+                      state.avatar === a ? 'bg-sky-100 scale-110' : 'bg-gray-50'
+                    }`}
+                  >
+                    {a}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-4">
+            <div className="font-bold text-gray-800 mb-2">安全提示</div>
+            <ul className="space-y-1 text-sm text-gray-500">
+              <li>• 家长验证码已存于服务端，不会在界面显示</li>
+              <li>• 连续 5 次错误会锁定 10 分钟</li>
+              <li>• 所有数据通过家庭码区分，跨设备同步</li>
+              <li>• 每日自动备份，保留 30 天</li>
+            </ul>
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}
