@@ -1,0 +1,298 @@
+import { useMemo, useState } from 'react';
+import { Card, Button } from '@/components/ui';
+import { recordAnswer } from '@/lib/useAppState';
+import type { AppState } from '@/types';
+import { todayStr } from '@/lib/defaultState';
+import { useBank } from '@/lib/bank';
+import type { BankChar, BankConfuse, BankLogic } from '@/lib/bank';
+import { BookOpen, Check, X, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
+
+type Tab = 'chars' | 'confuse' | 'duoyin' | 'logic';
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'chars', label: '生字' },
+  { id: 'confuse', label: '辨字' },
+  { id: 'duoyin', label: '多音字' },
+  { id: 'logic', label: '逻辑' },
+];
+
+export function LiteracyPage({ state }: { state: AppState }) {
+  const { data, loading, error } = useBank();
+  const [tab, setTab] = useState<Tab>('chars');
+  const [, setScore] = useState(0);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <div className="text-gray-400 text-sm">题库加载中...</div>
+      </div>
+    );
+  }
+  if (error || !data) {
+    return <div className="text-center py-20 text-rose-500 text-sm">{error || '题库加载失败'}</div>;
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <BookOpen className="text-sky-500" size={24} />
+          <h2 className="text-xl font-bold text-gray-800">识字</h2>
+        </div>
+        <div className="text-xs font-bold text-amber-700 bg-amber-50 rounded-full px-3 py-1">累计 ⭐ {state.stars} · 今天 +{state.answerRecords.find((r) => r.date === todayStr())?.starsEarned ?? 0}</div>
+      </div>
+
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => { setTab(t.id); setScore(0); }}
+            className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${tab === t.id ? 'bg-sky-500 text-white' : 'bg-gray-100 text-gray-500'}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'chars' && <CharsTab chars={data.CHARS} onLearned={() => setScore((s) => s + 1)} />}
+      {tab === 'confuse' && <ConfuseTab items={data.CONFUSE} onScore={(c) => { if (c) setScore((s) => s + 1); }} />}
+      {tab === 'duoyin' && <DuoyinTab items={data.DUOYIN} />}
+      {tab === 'logic' && <LogicTab items={data.LOGIC} onScore={(c) => { if (c) setScore((s) => s + 1); }} />}
+    </div>
+  );
+}
+
+const PAGE_SIZE = 20;
+
+function CharsTab({ chars, onLearned }: { chars: BankChar[]; onLearned: () => void }) {
+  const [page, setPage] = useState(0);
+  const [detail, setDetail] = useState<BankChar | null>(null);
+  const [learnedSet, setLearnedSet] = useState<Set<string>>(new Set());
+
+  const totalPages = Math.ceil(chars.length / PAGE_SIZE);
+  const pageChars = chars.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+
+  if (detail) {
+    const isLearned = learnedSet.has(detail.z);
+    return (
+      <Card className="p-8 text-center space-y-4">
+        <div className="text-8xl font-bold text-gray-800">{detail.z}</div>
+        <div className="text-2xl text-sky-500 font-medium">{detail.p}</div>
+        <div className="text-base text-gray-500">{detail.w}</div>
+        <Button
+          variant={isLearned ? 'secondary' : 'primary'}
+          disabled={isLearned}
+          onClick={() => {
+            setLearnedSet((prev) => new Set(prev).add(detail.z));
+            recordAnswer(true, 1, 'chinese');
+            onLearned();
+          }}
+        >
+          {isLearned ? <><Check size={16} className="mr-1" />已记住</> : '记住了 +1⭐'}
+        </Button>
+        <Button variant="ghost" onClick={() => setDetail(null)}>返回列表</Button>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-5 gap-2">
+        {pageChars.map((c) => {
+          const learned = learnedSet.has(c.z);
+          return (
+            <button
+              key={c.z}
+              onClick={() => setDetail(c)}
+              className={`aspect-square rounded-xl border-2 flex flex-col items-center justify-center transition-all ${learned ? 'border-emerald-200 bg-emerald-50' : 'border-gray-100 bg-white hover:bg-sky-50'}`}
+            >
+              <span className="text-2xl font-bold text-gray-800">{c.z}</span>
+              {learned && <Check size={12} className="text-emerald-400 mt-0.5" />}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex items-center justify-between">
+        <button
+          onClick={() => setPage((p) => Math.max(0, p - 1))}
+          disabled={page === 0}
+          className="p-2 rounded-lg disabled:opacity-30"
+        >
+          <ChevronLeft size={20} className="text-gray-500" />
+        </button>
+        <span className="text-sm text-gray-400">{page + 1} / {totalPages}</span>
+        <button
+          onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+          disabled={page >= totalPages - 1}
+          className="p-2 rounded-lg disabled:opacity-30"
+        >
+          <ChevronRight size={20} className="text-gray-500" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ConfuseTab({ items, onScore }: { items: BankConfuse[]; onScore: (correct: boolean) => void }) {
+  const shuffled = useMemo(() => [...items].sort(() => Math.random() - 0.5), [items]);
+  const [idx, setIdx] = useState(0);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [showResult, setShowResult] = useState(false);
+  const [finished, setFinished] = useState(false);
+
+  if (finished || idx >= shuffled.length) {
+    return (
+      <Card className="p-8 text-center">
+        <div className="text-5xl mb-3">🎉</div>
+        <div className="font-bold text-lg text-gray-800">辨字完成！</div>
+        <Button className="mt-4" onClick={() => { setIdx(0); setFinished(false); setSelected(null); setShowResult(false); }}>
+          <RotateCcw size={16} className="mr-1" /> 再来一轮
+        </Button>
+      </Card>
+    );
+  }
+
+  const q = shuffled[idx];
+  const displaySentence = q.s.replace(/（\s*）/, '___');
+
+  const handleSelect = (opt: string) => {
+    if (showResult) return;
+    setSelected(opt);
+    setShowResult(true);
+    const correct = opt === q.a;
+    recordAnswer(correct, 1, 'chinese');
+    onScore(correct);
+  };
+
+  return (
+    <Card className="p-5">
+      <div className="text-xs text-gray-400 mb-3 text-center">{idx + 1} / {shuffled.length}</div>
+      <div className="text-lg text-gray-800 text-center mb-5 leading-relaxed">{displaySentence}</div>
+      <div className="grid grid-cols-2 gap-3">
+        {q.o.map((opt) => {
+          const isCorrect = opt === q.a;
+          const isSelected = opt === selected;
+          let style = 'bg-gray-50 hover:bg-sky-50 border-gray-100';
+          if (showResult && isCorrect) style = 'bg-emerald-50 border-emerald-300 text-emerald-700';
+          else if (showResult && isSelected && !isCorrect) style = 'bg-rose-50 border-rose-300 text-rose-700';
+          return (
+            <button
+              key={opt}
+              onClick={() => handleSelect(opt)}
+              className={`p-4 rounded-xl border-2 font-medium text-lg transition-all ${style}`}
+            >
+              <div className="flex items-center justify-center gap-1">
+                {opt}
+                {showResult && isCorrect && <Check size={18} className="text-emerald-500" />}
+                {showResult && isSelected && !isCorrect && <X size={18} className="text-rose-500" />}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      {showResult && (
+        <Button className="mt-4 w-full" onClick={() => {
+          if (idx + 1 < shuffled.length) { setIdx(idx + 1); setSelected(null); setShowResult(false); }
+          else setFinished(true);
+        }}>
+          下一题
+        </Button>
+      )}
+    </Card>
+  );
+}
+
+function DuoyinTab({ items }: { items: { z: string; r: [string, string][] }[] }) {
+  return (
+    <div className="space-y-3">
+      {items.map((item) => (
+        <Card key={item.z} className="p-4">
+          <div className="flex items-start gap-4">
+            <div className="text-4xl font-bold text-emerald-600 w-12 text-center shrink-0">{item.z}</div>
+            <div className="flex-1 space-y-2">
+              {item.r.map(([pinyin, example], i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <span className="text-sm font-bold text-gray-700 bg-emerald-50 px-2 py-1 rounded-lg">{pinyin}</span>
+                  <span className="text-sm text-gray-500">{example}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function LogicTab({ items, onScore }: { items: BankLogic[]; onScore: (correct: boolean) => void }) {
+  const shuffled = useMemo(() => [...items].sort(() => Math.random() - 0.5), [items]);
+  const [idx, setIdx] = useState(0);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [showResult, setShowResult] = useState(false);
+  const [finished, setFinished] = useState(false);
+
+  if (finished || idx >= shuffled.length) {
+    return (
+      <Card className="p-8 text-center">
+        <div className="text-5xl mb-3">🎉</div>
+        <div className="font-bold text-lg text-gray-800">逻辑题完成！</div>
+        <Button className="mt-4" onClick={() => { setIdx(0); setFinished(false); setSelected(null); setShowResult(false); }}>
+          <RotateCcw size={16} className="mr-1" /> 再来一轮
+        </Button>
+      </Card>
+    );
+  }
+
+  const q = shuffled[idx];
+
+  const handleSelect = (opt: string) => {
+    if (showResult) return;
+    setSelected(opt);
+    setShowResult(true);
+    const correct = opt === q.a;
+    recordAnswer(correct, 1, 'chinese');
+    onScore(correct);
+  };
+
+  return (
+    <Card className="p-5">
+      <div className="text-xs text-gray-400 mb-3 text-center">{idx + 1} / {shuffled.length}</div>
+      <div className="text-base font-medium text-gray-800 text-center mb-5">{q.q}</div>
+      <div className="space-y-2">
+        {q.o.map((opt) => {
+          const isCorrect = opt === q.a;
+          const isSelected = opt === selected;
+          let style = 'bg-gray-50 hover:bg-sky-50 border-gray-100';
+          if (showResult && isCorrect) style = 'bg-emerald-50 border-emerald-300';
+          else if (showResult && isSelected && !isCorrect) style = 'bg-rose-50 border-rose-300';
+          return (
+            <button
+              key={opt}
+              onClick={() => handleSelect(opt)}
+              className={`w-full p-3 rounded-xl border-2 text-left font-medium transition-all ${style}`}
+            >
+              <div className="flex items-center justify-between">
+                <span>{opt}</span>
+                {showResult && isCorrect && <Check size={18} className="text-emerald-500" />}
+                {showResult && isSelected && !isCorrect && <X size={18} className="text-rose-500" />}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      {showResult && (
+        <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-700">
+          <span className="font-bold">解析：</span>{q.why}
+        </div>
+      )}
+      {showResult && (
+        <Button className="mt-4 w-full" onClick={() => {
+          if (idx + 1 < shuffled.length) { setIdx(idx + 1); setSelected(null); setShowResult(false); }
+          else setFinished(true);
+        }}>
+          下一题
+        </Button>
+      )}
+    </Card>
+  );
+}
