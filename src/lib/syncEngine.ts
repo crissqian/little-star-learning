@@ -45,6 +45,13 @@ function saveLocalCache(state: AppState) {
   localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
 }
 
+/** 只读地看一眼本机缓存，用于「先渲染再同步」的秒开路径 */
+export function peekLocalCache(): AppState | null {
+  const cached = loadLocalCache();
+  if (cached) currentDevice = currentDevice || getDeviceId();
+  return cached;
+}
+
 // ---- Family code ----
 
 export function getStoredFamilyCode(): string {

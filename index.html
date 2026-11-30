@@ -10,6 +10,22 @@
     <meta name="theme-color" content="#FF8FB1" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>小星星学习岛</title>
+    <!--
+      打包版启动补丁：本机还没存过家庭码时，自动写入预设家庭码，
+      小朋友打开 App 直接进首页，不用看输入框。
+      网页版（云端部署）里这段没填码，等于不存在，行为不变。
+    -->
+    <script>
+      (function () {
+        var PRESET = 'STAR2026';
+        try {
+          if (!PRESET) return;
+          if (!localStorage.getItem('star_island_family_code')) {
+            localStorage.setItem('star_island_family_code', PRESET);
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

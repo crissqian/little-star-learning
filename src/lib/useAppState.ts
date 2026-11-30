@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import type { AppState } from '@/types';
 import { todayStr } from '@/lib/defaultState';
 import { weekLabel } from '@/lib/defaultState';
-import { subscribeState, initState, getStoredFamilyCode, setConflictHandler, updateState } from '@/lib/syncEngine';
+import { subscribeState, initState, getStoredFamilyCode, setConflictHandler, updateState, peekLocalCache } from '@/lib/syncEngine';
 
 export function useAppState(): [AppState | null, (updater: (s: AppState) => void) => void, boolean, () => void] {
   const [state, setState] = useState<AppState | null>(null);
@@ -19,7 +19,15 @@ export function useAppState(): [AppState | null, (updater: (s: AppState) => void
       return;
     }
 
-    setLoading(true);
+    // 本机已有缓存就先用缓存秒开，云端结果到了再覆盖，
+    // 这样断网/弱网时小朋友点开 App 不会一直卡在「加载中」。
+    const cached = peekLocalCache();
+    if (cached) {
+      setState(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
 
     // Subscribe to sync engine state changes
     const unsub = subscribeState((s) => {
