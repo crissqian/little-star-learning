@@ -1,19 +1,42 @@
 import { useState, useRef, useEffect } from 'react';
-import { Card, Button } from '@/components/ui';
+import { Card, Button, StarBadge } from '@/components/ui';
 import { VoiceRecorder, isRecordingSupported, type RecordingResult } from '@/lib/voiceUtils';
 import { useBank } from '@/lib/bank';
 import type { BankWord, BankSentence } from '@/lib/bank';
-import { supabase } from '@/lib/supabaseClient';
-import { recordAnswer } from '@/lib/useAppState';
-import { scoreSpeech } from '@/lib/scoreUtils';
-import { Languages, Mic, Square, Play, RotateCcw, Clock, Volume2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { recordAnswer, subjectStarStatus } from '@/lib/useAppState';
+import type { AppState } from '@/types';
+import { scoreSpeechDetailed, type SpeechDetail } from '@/lib/scoreUtils';
+import { Languages, Mic, Square, Play, RotateCcw, Clock, Volume2, ChevronLeft, ChevronRight, VolumeX, Pencil } from 'lucide-react';
+import { speakText, primeVoices, hasEnglishVoice } from '@/lib/speech';
+import { startListening, isSpeechRecognitionSupported, type ListenHandle, type ListenResult } from '@/lib/speechRecognition';
+import { SpellingTab } from '@/components/SpellingTab';
+import { TypingTab } from '@/components/TypingTab';
 
 const MAX_RECORD_MS = 6000;
 const WORDS_PER_PAGE = 20;
 
-export function EnglishPage() {
+interface EnglishPageProps {
+  state: AppState;
+  familyCode: string;
+}
+
+type EnglishTab = 'words' | 'sentences' | 'spelling' | 'typing';
+
+export function EnglishPage({ state, familyCode }: EnglishPageProps) {
   const { data, loading, error } = useBank();
-  const [tab, setTab] = useState<'words' | 'sentences'>('words');
+  const [tab, setTab] = useState<EnglishTab>('words');
+  // null = 还在检测；false = 这台设备没有英语语音
+  const [voiceMissing, setVoiceMissing] = useState<boolean | null>(null);
+  // 本轮（本页面停留期间）刚拿到的星星，用来给即时反馈
+  const [roundStars, setRoundStars] = useState(0);
+
+  const status = subjectStarStatus(state, 'english');
+
+  useEffect(() => {
+    // 提前把语音列表拉起来（iOS/鸿蒙首次是异步的）
+    void primeVoices(3000);
+    void hasEnglishVoice().then((ok) => setVoiceMissing(!ok));
+  }, []);
 
   if (loading) {
     return (
@@ -26,74 +49,161 @@ export function EnglishPage() {
     return <div className="text-center py-20 text-rose-500 text-sm">{error || '题库加载失败'}</div>;
   }
 
+  const tabs: { id: EnglishTab; label: string }[] = [
+    { id: 'words', label: '单词' },
+    { id: 'sentences', label: '句型跟读' },
+    { id: 'spelling', label: '拼写默写' },
+    { id: 'typing', label: '打字指法' },
+  ];
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Languages className="text-orange-500" size={24} />
-        <h2 className="text-xl font-bold text-gray-800">英语</h2>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Languages className="text-orange-500" size={24} />
+          <h2 className="text-xl font-bold text-gray-800">英语</h2>
+        </div>
+        <StarBadge amount={state.stars} size="sm" />
       </div>
 
-      <div className="flex gap-2">
-        <button
-          onClick={() => setTab('words')}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${tab === 'words' ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-500'}`}
-        >单词</button>
-        <button
-          onClick={() => setTab('sentences')}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${tab === 'sentences' ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-500'}`}
-        >句型跟读</button>
+      {/* 今日英语星星进度：让孩子随时看到还差几颗 */}
+      <div className="flex items-center gap-2 text-xs">
+        <span className="text-gray-500">今天英语已得</span>
+        <span className="font-bold text-amber-600">{status.earned} / {status.cap} ⭐</span>
+        {status.remaining > 0 ? (
+          <span className="text-gray-400">还能拿 {status.remaining} 颗</span>
+        ) : (
+          <span className="text-emerald-600 font-medium">今天的英语星星拿满啦！</span>
+        )}
+        {roundStars > 0 && (
+          <span className="ml-auto text-amber-600 font-bold animate-pulse">本次 +{roundStars} ⭐</span>
+        )}
       </div>
 
-      {tab === 'words' && <WordsTab words={data.WORDS} />}
-      {tab === 'sentences' && <SentencesTab sentences={data.SENTENCES} />}
+      <div className="flex flex-wrap gap-2">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${tab === t.id ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-500'}`}
+          >{t.label}</button>
+        ))}
+      </div>
+
+      {voiceMissing === true && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-700 leading-relaxed">
+          <div className="font-semibold mb-1">这台设备没有可用的英语语音</div>
+          单词和句子还能看，但发音会没有声音。安装方法：
+          <br />• <b>Mac</b>：系统设置 → 辅助功能 → 朗读内容 → 系统声音 → 管理声音，下载一个英语（美国）语音
+          <br />• <b>华为平板</b>：设置 → 辅助功能 → 文字转语音，安装英文语音包
+        </div>
+      )}
+
+      {tab === 'words' && <WordsTab words={data.WORDS} onEarn={(n) => setRoundStars((s) => s + n)} />}
+      {tab === 'sentences' && <SentencesTab sentences={data.SENTENCES} onEarn={(n) => setRoundStars((s) => s + n)} />}
+      {tab === 'spelling' && (
+        <SpellingTab words={data.WORDS} familyCode={familyCode} onEarn={(n) => setRoundStars((s) => s + n)} />
+      )}
+      {tab === 'typing' && (
+        <TypingTab words={data.WORDS} onEarn={(n) => setRoundStars((s) => s + n)} />
+      )}
     </div>
   );
 }
 
-function speak(text: string) {
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-US';
-    u.rate = 0.8;
-    window.speechSynthesis.speak(u);
-  }
+/**
+ * 朗读一个英文词/句。
+ * 注意：必须在点击处理函数的**同步调用栈**里触发，
+ * 所以这里不 await，直接把 Promise 抛给调用方处理。
+ */
+function speak(text: string, onFail?: (msg: string) => void) {
+  void speakText(text, { lang: 'en', rate: 0.82 }).then((r) => {
+    if (!r.ok && onFail) onFail(r.message ?? '朗读失败');
+  });
 }
 
-function WordsTab({ words }: { words: BankWord[] }) {
+function WordsTab({ words, onEarn }: { words: BankWord[]; onEarn: (n: number) => void }) {
   const [page, setPage] = useState(0);
   const [speaking, setSpeaking] = useState<string | null>(null);
+  const [speakErr, setSpeakErr] = useState('');
+  // 单词跟读：点「我读会了」记一次掌握，当天前若干个词给星
+  const [learned, setLearned] = useState<Set<string>>(new Set());
+  const [lastEarn, setLastEarn] = useState<{ word: string; stars: number } | null>(null);
 
   const totalPages = Math.ceil(words.length / WORDS_PER_PAGE);
   const pageWords = words.slice(page * WORDS_PER_PAGE, (page + 1) * WORDS_PER_PAGE);
 
   const handleSpeak = (w: BankWord) => {
-    speak(w.w);
+    setSpeakErr('');
+    // 同步发起，保证在用户手势的调用栈内
+    speak(w.w, (msg) => setSpeakErr(msg));
     setSpeaking(w.w);
     setTimeout(() => setSpeaking((s) => (s === w.w ? null : s)), 1500);
   };
 
+  const handleLearned = (w: BankWord) => {
+    if (learned.has(w.w)) return;
+    setLearned((s) => new Set(s).add(w.w));
+    const got = recordAnswer(true, 1, 'english');
+    if (got > 0) {
+      onEarn(got);
+      setLastEarn({ word: w.w, stars: got });
+      setTimeout(() => setLastEarn(null), 2000);
+    }
+  };
+
   return (
     <div className="space-y-3">
+      {speakErr && (
+        <div className="flex items-center gap-2 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 text-xs text-rose-600">
+          <VolumeX size={14} className="shrink-0" />
+          <span>{speakErr}</span>
+        </div>
+      )}
+
+      {lastEarn && (
+        <div className="text-center text-sm font-bold text-amber-600 bg-amber-50 border border-amber-200 rounded-xl py-2 animate-pulse">
+          {lastEarn.word} 读会了，+{lastEarn.stars} ⭐
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-2">
-        {pageWords.map((w) => (
-          <button
-            key={w.w}
-            onClick={() => handleSpeak(w)}
-            className={`p-3 rounded-xl border-2 text-left transition-all ${speaking === w.w ? 'border-orange-300 bg-orange-50 scale-[1.02]' : 'border-gray-100 bg-white hover:bg-orange-50'}`}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                {w.e && <span className="text-xl">{w.e}</span>}
-                <div>
-                  <div className="font-bold text-gray-800 text-sm">{w.w}</div>
-                  <div className="text-xs text-gray-400">{w.zh}</div>
+        {pageWords.map((w) => {
+          const done = learned.has(w.w);
+          return (
+            <div
+              key={w.w}
+              className={`rounded-xl border-2 overflow-hidden transition-all ${speaking === w.w ? 'border-orange-300 bg-orange-50' : done ? 'border-emerald-200 bg-emerald-50/50' : 'border-gray-100 bg-white'}`}
+            >
+              <button
+                onClick={() => handleSpeak(w)}
+                className="w-full p-3 pb-1 text-left"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    {w.e && <span className="text-xl">{w.e}</span>}
+                    <div>
+                      <div className="font-bold text-gray-800 text-sm">{w.w}</div>
+                      <div className="text-xs text-gray-400">{w.zh}</div>
+                    </div>
+                  </div>
+                  <Volume2 size={16} className={`shrink-0 ${speaking === w.w ? 'text-orange-500' : 'text-gray-300'}`} />
                 </div>
-              </div>
-              <Volume2 size={16} className={`shrink-0 ${speaking === w.w ? 'text-orange-500' : 'text-gray-300'}`} />
+              </button>
+              <button
+                onClick={() => handleLearned(w)}
+                disabled={done}
+                className={`w-full text-[11px] py-1.5 border-t transition-colors ${
+                  done
+                    ? 'border-emerald-200 text-emerald-600 bg-emerald-50'
+                    : 'border-gray-100 text-orange-500 hover:bg-orange-50 active:bg-orange-100'
+                }`}
+              >
+                {done ? '✓ 已学会' : '我会读了 +1⭐'}
+              </button>
             </div>
-          </button>
-        ))}
+          );
+        })}
       </div>
       <div className="flex items-center justify-between">
         <button
@@ -116,29 +226,39 @@ function WordsTab({ words }: { words: BankWord[] }) {
   );
 }
 
-function SentencesTab({ sentences }: { sentences: BankSentence[] }) {
+function SentencesTab({ sentences, onEarn }: { sentences: BankSentence[]; onEarn: (n: number) => void }) {
   const [idx, setIdx] = useState(0);
   const [recording, setRecording] = useState(false);
   const [countdown, setCountdown] = useState(MAX_RECORD_MS / 1000);
   const [clip, setClip] = useState<RecordingResult | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [unsupported, setUnsupported] = useState(false);
+  // 录音本身能用、但浏览器没有语音识别（SpeechRecognition）时的降级提示
+  const [recognizeUnsupported, setRecognizeUnsupported] = useState(false);
   const [checking, setChecking] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [speechScore, setSpeechScore] = useState<number | null>(null);
+  const [speechDetail, setSpeechDetail] = useState<SpeechDetail | null>(null);
+  // 本次跟读实际拿到几颗星（可能因为每日上限是 0）
+  const [earnedThisTurn, setEarnedThisTurn] = useState<number | null>(null);
   const recorderRef = useRef<VoiceRecorder | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const countdownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // 语音识别句柄 + 识别结果（录音只用于回放，打分靠识别文本）
+  const listenRef = useRef<ListenHandle | null>(null);
+  const listenResultRef = useRef<ListenResult | null>(null);
   const sentence = sentences[idx];
 
   useEffect(() => {
     if (!isRecordingSupported()) setUnsupported(true);
+    if (!isSpeechRecognitionSupported()) setRecognizeUnsupported(true);
   }, []);
 
   useEffect(() => {
     return () => {
       if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
       if (recorderRef.current) recorderRef.current.cancel();
+      if (listenRef.current) listenRef.current.cancel();
     };
   }, []);
 
@@ -153,21 +273,30 @@ function SentencesTab({ sentences }: { sentences: BankSentence[] }) {
     setChecking(true);
     setTranscript('');
     setSpeechScore(null);
+    setSpeechDetail(null);
+    setEarnedThisTurn(null);
     try {
       const audioBase64 = result.dataUrl.split(',')[1];
       if (!audioBase64) throw new Error('录音数据为空');
-      const { data, error } = await supabase.functions.invoke('whisper-transcribe', {
-        body: { audioBase64, mime: result.mime, language: 'en' },
-      });
-      if (error) throw error;
-      const spoken = String(data?.transcript ?? '').trim();
-      if (!spoken) throw new Error('没有识别到清楚的英文，请再试一次');
-      const score = scoreSpeech(spoken, sentence.en);
+      void audioBase64; // 保留：将来若接回云端识别可直接使用
+      const spoken = String(listenResultRef.current?.transcript ?? '').trim();
+      if (!spoken) {
+        const reason = listenResultRef.current?.message;
+        throw new Error(reason || '没有识别到清楚的英文，请再试一次');
+      }
+      const detail = scoreSpeechDetailed(spoken, sentence.en);
       setTranscript(spoken);
-      setSpeechScore(score);
-      recordAnswer(score >= 75, score >= 75 ? 1 : 0, 'english', false);
+      setSpeechDetail(detail);
+      setSpeechScore(detail.score);
+      if (detail.score >= 75) {
+        const got = recordAnswer(true, 1, 'english');
+        setEarnedThisTurn(got);
+        if (got > 0) onEarn(got);
+      } else {
+        setEarnedThisTurn(0);
+      }
     } catch (e) {
-      setErrorMsg(e instanceof Error ? `识别失败：${e.message}` : '识别失败，请检查网络后重试');
+      setErrorMsg(e instanceof Error ? `识别失败：${e.message}` : '识别失败，请稍后重试');
     } finally {
       setChecking(false);
     }
@@ -176,6 +305,21 @@ function SentencesTab({ sentences }: { sentences: BankSentence[] }) {
   const handleRecord = async () => {
     setErrorMsg('');
     setClip(null);
+    setTranscript('');
+    setSpeechScore(null);
+    setSpeechDetail(null);
+    listenResultRef.current = null;
+
+    // 语音识别（纯前端）与录音并行启动：
+    //   识别 → 打分；录音 → 回放给孩子听
+    if (isSpeechRecognitionSupported()) {
+      const handle = startListening({ lang: 'en-US', durationMs: MAX_RECORD_MS });
+      if (handle) {
+        handle.onInterim = (t) => setTranscript(t);
+        listenRef.current = handle;
+      }
+    }
+
     const recorder = new VoiceRecorder();
     recorderRef.current = recorder;
     try {
@@ -183,6 +327,8 @@ function SentencesTab({ sentences }: { sentences: BankSentence[] }) {
     } catch {
       setErrorMsg('这个浏览器不支持录音，请用平板上的浏览器打开。');
       recorderRef.current = null;
+      listenRef.current?.cancel();
+      listenRef.current = null;
       return;
     }
     setRecording(true);
@@ -201,6 +347,8 @@ function SentencesTab({ sentences }: { sentences: BankSentence[] }) {
 
   const stopAndSave = async () => {
     clearCountdown();
+    // 先收识别结果（浏览器需要一点时间给 final transcript）
+    await collectTranscript();
     const recorder = recorderRef.current;
     if (!recorder) return;
     try {
@@ -216,8 +364,21 @@ function SentencesTab({ sentences }: { sentences: BankSentence[] }) {
     }
   };
 
+  /** 停止识别并保存结果 */
+  const collectTranscript = async () => {
+    const handle = listenRef.current;
+    if (!handle) return;
+    listenRef.current = null;
+    try {
+      listenResultRef.current = await handle.stop();
+    } catch {
+      listenResultRef.current = null;
+    }
+  };
+
   const handleStop = async () => {
     clearCountdown();
+    await collectTranscript();
     const recorder = recorderRef.current;
     if (!recorder) { setRecording(false); return; }
     try {
@@ -243,6 +404,7 @@ function SentencesTab({ sentences }: { sentences: BankSentence[] }) {
     setClip(null);
     setTranscript('');
     setSpeechScore(null);
+    setSpeechDetail(null);
     setErrorMsg('');
     if (audioRef.current) { audioRef.current.pause(); audioRef.current.src = ''; }
   };
@@ -251,6 +413,7 @@ function SentencesTab({ sentences }: { sentences: BankSentence[] }) {
     setIdx((i) => (i + 1 < sentences.length ? i + 1 : 0));
     setClip(null);
     setErrorMsg('');
+    setEarnedThisTurn(null);
     handleRerecord();
   };
 
@@ -262,7 +425,7 @@ function SentencesTab({ sentences }: { sentences: BankSentence[] }) {
           <div className="text-xl font-bold text-gray-800 mb-2">{sentence.en}</div>
           <div className="text-sm text-gray-400">{sentence.cn}</div>
           <button
-            onClick={() => speak(sentence.en)}
+            onClick={() => speak(sentence.en, (msg) => setErrorMsg(`朗读失败：${msg}`))}
             className="mt-3 inline-flex items-center gap-1 text-sm text-orange-500 font-medium"
           >
             <Volume2 size={16} /> 听原文
@@ -299,13 +462,66 @@ function SentencesTab({ sentences }: { sentences: BankSentence[] }) {
             {checking ? (
               <div className="bg-sky-50 border border-sky-200 rounded-xl p-4 text-center text-sm text-sky-700">正在识别并核对英文…</div>
             ) : speechScore !== null ? (
-              <div className={`rounded-xl p-4 text-center border ${speechScore >= 75 ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`}>
-                <div className={`text-sm font-bold mb-1 ${speechScore >= 75 ? 'text-emerald-700' : 'text-amber-700'}`}>
-                  {speechScore >= 75 ? '完成，获得 1 颗星 ⭐' : '再听一遍原文，试着重读一次'}
+              <div className={`rounded-xl p-4 border ${speechScore >= 75 ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`}>
+                <div className={`text-sm font-bold mb-2 text-center ${speechScore >= 75 ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {speechScore >= 75
+                    ? earnedThisTurn && earnedThisTurn > 0
+                      ? `完成，获得 ${earnedThisTurn} 颗星 ⭐`
+                      : '读得很棒！今天的英语星星已经拿满了，明天再来 ✨'
+                    : '再听一遍原文，试着重读一次'}
                 </div>
-                <div className="text-xs text-gray-600">识别到：{transcript}</div>
-                <div className="text-xs text-gray-500 mt-1">文字匹配度 {speechScore}%</div>
-                <div className="text-[11px] text-gray-400 mt-2">系统根据语音转写的文字与原句比对；不能准确判断发音口型或音素。</div>
+
+                {/* 逐词判定：哪个词读对了、哪个词没读准，一眼能看见 */}
+                {speechDetail && (
+                  <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2 mb-3">
+                    {speechDetail.words.map((w, i) => (
+                      <span
+                        key={`${w.word}-${i}`}
+                        className={
+                          w.status === 'hit'
+                            ? 'text-emerald-700 font-medium'
+                            : w.status === 'near'
+                              ? 'text-amber-600 font-medium underline decoration-amber-400 decoration-wavy underline-offset-4'
+                              : w.status === 'order'
+                                ? 'text-violet-600 font-medium'
+                                : 'text-rose-500 font-medium line-through decoration-rose-300'
+                        }
+                        title={
+                          w.status === 'near' ? `听起来像「${w.heard}」`
+                            : w.status === 'miss' ? '没有读到这个词'
+                              : w.status === 'order' ? '读对了，但位置不对'
+                                : '读对了'
+                        }
+                      >
+                        {w.word}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="text-center text-xs text-gray-600">得分 {speechScore} 分（满分 100）</div>
+
+                {/* 具体建议 */}
+                {speechDetail && (speechDetail.missedWords.length > 0 || speechDetail.weakWords.length > 0 || speechDetail.orderIssue) && (
+                  <div className="mt-2 space-y-1 text-xs text-gray-600 text-center">
+                    {speechDetail.missedWords.length > 0 && (
+                      <div>漏读了 <b className="text-rose-500">{speechDetail.missedWords.join('、')}</b></div>
+                    )}
+                    {speechDetail.weakWords.length > 0 && (
+                      <div>这几个词读得不太准：<b className="text-amber-600">{speechDetail.weakWords.join('、')}</b></div>
+                    )}
+                    {speechDetail.orderIssue && (
+                      <div className="text-violet-600">单词都读出来了，但顺序和原句不一样</div>
+                    )}
+                  </div>
+                )}
+
+                {transcript && (
+                  <div className="text-[11px] text-gray-400 mt-2 text-center">识别到的文字：{transcript}</div>
+                )}
+                <div className="text-[11px] text-gray-400 mt-2 leading-relaxed text-center">
+                  评分依据是语音转写出的文字是否与原句一致，<b>不能判断发音口型或音素</b>（例如 th 是否咬舌）。
+                </div>
               </div>
             ) : (
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-center text-xs text-amber-700">正在准备核对。录音仅用于本次识别，不会保存在学习记录中。</div>
@@ -321,7 +537,16 @@ function SentencesTab({ sentences }: { sentences: BankSentence[] }) {
               <Mic size={28} />
             </button>
             <div className="text-sm text-gray-500">点击开始录音（最多6秒）</div>
-            <div className="text-xs text-gray-400 text-center max-w-xs">录音会发送到 Supabase 并交由 OpenAI 转写核对；不会保存为录音档案。</div>
+            {recognizeUnsupported ? (
+              <div className="text-xs text-amber-600 text-center max-w-xs leading-relaxed">
+                这个浏览器不支持语音识别，可以录音回放，但不会自动打分。<br />
+                建议用 Chrome / Edge 打开（华为平板可用自带浏览器或 Chrome）。
+              </div>
+            ) : (
+              <div className="text-xs text-gray-400 text-center max-w-xs">
+                录音只用于回放，打分由浏览器本地把你说的话转成文字后比对；不会上传或留存录音。
+              </div>
+            )}
           </div>
         )}
 

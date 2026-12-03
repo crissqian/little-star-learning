@@ -1,11 +1,14 @@
-const CACHE_NAME = 'star-island-v5';
+// 注意：这里全部用相对路径。App 可能被挂在带参数的分享链接下
+// （例如 /?sharecode=xxx），绝对路径 /xxx 会 403。
+
+const CACHE_NAME = 'star-island-v10';
 const APP_SHELL = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/icon.svg',
-  '/icon-192.png',
-  '/icon-512.png',
+  './',
+  './index.html',
+  './manifest.json',
+  './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -32,7 +35,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   const isNavigate = req.mode === 'navigate';
-  const isAsset = url.pathname.startsWith('/assets/');
+  const isAsset = url.pathname.includes('/assets/');
 
   if (isNavigate || isAsset) {
     // network-first for navigation and assets so new deploys are visible
@@ -46,7 +49,7 @@ self.addEventListener('fetch', (event) => {
         .catch(() =>
           caches.match(req).then((cached) => {
             if (cached) return cached;
-            if (isNavigate) return caches.match('/index.html');
+            if (isNavigate) return caches.match('./index.html');
             return new Response('', { status: 504 });
           })
         )

@@ -28,7 +28,10 @@ export interface BankData {
   ENCY?: BankExtraReading[];
   CLASSIC?: BankExtraReading[];
   WEEKLY?: BankWeeklyGroup[];
+  meta?: { grade?: string; version?: string; source?: string; [k: string]: unknown };
 }
+
+const BANK_META_KEY = 'xxs_bank_meta';
 
 function readCache(): BankData | null {
   try {
@@ -44,6 +47,26 @@ function readCache(): BankData | null {
 
 function writeCache(data: BankData): void {
   try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch { /* ignore */ }
+}
+
+function cachedVersion(): string {
+  try {
+    const v = localStorage.getItem(BANK_META_KEY);
+    if (v) return v;
+    return readCache()?.meta?.version ?? '';
+  } catch { return ''; }
+}
+
+function rememberVersion(version: string): void {
+  try { localStorage.setItem(BANK_META_KEY, version); } catch { /* ignore */ }
+}
+
+/**
+ * 只读地看一眼本机缓存，用于「先渲染再静默更新」：
+ * 打开 App 立刻有题可做，后台再拉最新题库，发现版本变了才替换。
+ */
+export function peekBank(): BankData | null {
+  return readCache();
 }
 
 async function fetchBank(): Promise<BankData> {
@@ -64,7 +87,15 @@ export function loadBank(): Promise<BankData> {
     const cached = readCache();
     try {
       const data = await fetchBank();
+      const before = cachedVersion();
+      const after = String(data.meta?.version ?? '');
+      // payload 变了但 meta.version 没更新时，用内容长度兜底，避免孩子一直看旧题库
+      if (after && before && after === before && cached) {
+        const sameSize = JSON.stringify(cached).length === JSON.stringify(data).length;
+        if (sameSize) return cached;
+      }
       writeCache(data);
+      rememberVersion(after);
       return data;
     } catch (err) {
       bankPromise = null;
@@ -76,8 +107,13 @@ export function loadBank(): Promise<BankData> {
   return bankPromise;
 }
 
+/** 让下一次 loadBank() 重新走网络（题库版本检查 / 手动刷新用） */
+export function invalidateBank(): void {
+  bankPromise = null;
+}
+
 export function useBank(): { data: BankData | null; loading: boolean; error: string } {
-  const [data, setData] = useState<BankData | null>(null);
+  const [data, setData] = useState<BankData | null>(() => readCache());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -85,7 +121,13 @@ export function useBank(): { data: BankData | null; loading: boolean; error: str
     let mounted = true;
     loadBank()
       .then((d) => { if (mounted) { setData(d); setLoading(false); } })
-      .catch((e) => { if (mounted) { setError(e instanceof Error ? e.message : '题库加载失败'); setLoading(false); } });
+      .catch((e) => {
+        if (mounted) {
+          setData((prev) => prev ?? readCache());
+          setError(e instanceof Error ? e.message : '题库加载失败');
+          setLoading(false);
+        }
+      });
     return () => { mounted = false; };
   }, []);
 

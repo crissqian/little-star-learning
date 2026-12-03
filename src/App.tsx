@@ -140,7 +140,7 @@ export default function App() {
       case 'home': return <HomePage state={state} navigate={(p) => setPage(p as Page)} />;
       case 'literacy': return <LiteracyPage state={state} />;
       case 'reading': return <ReadingPage state={state} />;
-      case 'english': return <EnglishPage />;
+      case 'english': return <EnglishPage state={state} familyCode={getStoredFamilyCode()} />;
       case 'math': return <MathPage state={state} />;
       case 'shop': return <ShopPage state={state} />;
       case 'garden': return <GardenPage state={state} />;

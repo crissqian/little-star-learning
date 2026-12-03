@@ -1,0 +1,230 @@
+/**
+ * 跨平台语音朗读工具
+ *
+ * 为什么不再直接用 window.speechSynthesis.speak()：
+ *  - WKWebView（Mac App）与部分安卓/鸿蒙内核里，getVoices() 首次返回空数组，
+ *    此时直接 speak() 会静默失败，完全没声音也不报错。
+ *  - 必须等 voices 加载完（voiceschanged 事件），并显式指定一个英语 voice。
+ *  - 部分内核还要求 speak 发生在用户手势的同步调用栈里，否则被静音。
+ */
+
+type SpeakOptions = {
+  lang?: 'en' | 'zh';
+  rate?: number;
+};
+
+export type SpeakResult = {
+  ok: boolean;
+  reason?: 'unsupported' | 'no_voice' | 'error';
+  message?: string;
+};
+
+const isBrowser = typeof window !== 'undefined';
+
+// ---------- 语音列表就绪 ----------
+
+let cachedVoices: SpeechSynthesisVoice[] = [];
+let voicesReady: Promise<SpeechSynthesisVoice[]> | null = null;
+
+/** 等到语音列表真正可用；超时就返回当前拿到的（可能是空） */
+export function primeVoices(timeoutMs = 2500): Promise<SpeechSynthesisVoice[]> {
+  if (!isBrowser || !('speechSynthesis' in window)) {
+    return Promise.resolve([]);
+  }
+  if (voicesReady) return voicesReady;
+
+  voicesReady = new Promise<SpeechSynthesisVoice[]>((resolve) => {
+    const synth = window.speechSynthesis;
+    const immediate = synth.getVoices();
+    if (immediate.length > 0) {
+      cachedVoices = immediate;
+      resolve(immediate);
+      return;
+    }
+
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      const list = synth.getVoices();
+      cachedVoices = list;
+      synth.removeEventListener('voiceschanged', onChange);
+      resolve(list);
+    };
+    const onChange = () => {
+      if (window.speechSynthesis.getVoices().length > 0) finish();
+    };
+
+    synth.addEventListener('voiceschanged', onChange);
+    // 保险：某些内核不触发 voiceschanged，直接轮询几次
+    const started = Date.now();
+    const poll = window.setInterval(() => {
+      if (window.speechSynthesis.getVoices().length > 0) {
+        window.clearInterval(poll);
+        finish();
+      } else if (Date.now() - started > timeoutMs) {
+        window.clearInterval(poll);
+        finish();
+      }
+    }, 200);
+    // 硬超时
+    window.setTimeout(() => {
+      window.clearInterval(poll);
+      finish();
+    }, timeoutMs);
+  });
+
+  return voicesReady;
+}
+
+/** 从语音列表里挑一个最合适的 */
+function pickVoice(voices: SpeechSynthesisVoice[], lang: 'en' | 'zh'): SpeechSynthesisVoice | null {
+  if (voices.length === 0) return null;
+  const prefix = lang === 'en' ? 'en' : 'zh';
+  const pool = voices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
+  if (pool.length === 0) return null;
+
+  // 评分：优先 en-US/zh-CN，其次本地语音（离线可用），再避开系统「特效语音」
+  const whitelist = lang === 'en' ? ['en-US', 'en_US', 'en-GB', 'en_GB'] : ['zh-CN', 'zh_CN'];
+  const score = (v: SpeechSynthesisVoice) => {
+    let s = 0;
+    const tag = `${v.lang}`.replace('_', '-').toLowerCase();
+    if (whitelist.some((w) => tag === w.toLowerCase())) s += 100;
+    if (v.localService) s += 30;
+    // 特效语音名字（Bells/Bubbles/Boing…）扣分
+    if (/^(Bells|Bubbles|Boing|Cellos|Wobble|Albert|Bad News|Good News|Bahh|Jester|Organ|Superstar|Trinoids|Whisper|Zarvox)$/i.test(v.name)) {
+      s -= 50;
+    }
+    // 常见优质语音名加分
+    if (/^(Samantha|Alex|Ava|Allison|Susan|Tom|Karen|Daniel|Moira|Tessa)$/i.test(v.name)) s += 40;
+    return s;
+  };
+
+  return pool.slice().sort((a, b) => score(b) - score(a))[0];
+}
+
+// ---------- 播放 ----------
+
+let currentAudio: HTMLAudioElement | null = null;
+
+function stopAudio() {
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio.src = '';
+    currentAudio = null;
+  }
+}
+
+/** 用 <audio> 播放一段音频（用于将来的云端 TTS，现在留作扩展点） */
+export function playAudioUrl(url: string): Promise<void> {
+  stopAudio();
+  return new Promise((resolve, reject) => {
+    const audio = new Audio(url);
+    audio.preload = 'auto';
+    currentAudio = audio;
+    audio.onended = () => resolve();
+    audio.onerror = () => reject(new Error('音频播放失败'));
+    void audio.play().catch(reject);
+  });
+}
+
+function synthSpeak(text: string, opts: SpeakOptions): Promise<SpeakResult> {
+  const synth = window.speechSynthesis;
+  const lang = opts.lang ?? 'en';
+  const voice = pickVoice(cachedVoices, lang);
+
+  return new Promise((resolve) => {
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = lang === 'en' ? 'en-US' : 'zh-CN';
+    utter.rate = opts.rate ?? 0.85;
+    utter.pitch = 1;
+    utter.volume = 1;
+    if (voice) utter.voice = voice;
+
+    let done = false;
+    const settle = (r: SpeakResult) => {
+      if (done) return;
+      done = true;
+      resolve(r);
+    };
+
+    utter.onend = () => settle({ ok: true });
+    utter.onerror = (e) => {
+      settle({
+        ok: false,
+        reason: 'error',
+        message: (e as SpeechSynthesisErrorEvent)?.error || 'speak error',
+      });
+    };
+
+    try {
+      synth.cancel();
+      synth.speak(utter);
+    } catch (err) {
+      settle({ ok: false, reason: 'error', message: String(err) });
+      return;
+    }
+
+    // 没 voice 时大概率会静默失败，2 秒内没有 onstart 就判定失败
+    if (!voice) {
+      window.setTimeout(() => settle({ ok: false, reason: 'no_voice', message: '没有可用的英语语音' }), 2000);
+    }
+  });
+}
+
+/**
+ * 朗读一段文字。
+ * 必须在用户点击的同步调用栈里调用（不要在 await 之后才调），否则部分内核会拒绝发声。
+ */
+export async function speakText(text: string, opts: SpeakOptions = {}): Promise<SpeakResult> {
+  if (!isBrowser || !('speechSynthesis' in window)) {
+    return { ok: false, reason: 'unsupported', message: '当前环境不支持语音朗读' };
+  }
+
+  stopAudio();
+
+  // 语音列表可能还是空的（首次）。先把 speak 立刻发出去，
+  // 因为部分内核要求手势内同步调用；同时并行等 voices 补齐。
+  const first = await synthSpeak(text, opts);
+  if (first.ok) return first;
+
+  // 失败 → 等 voices 就绪后再试一次
+  await primeVoices(2500);
+  const second = await synthSpeak(text, opts);
+  if (second.ok) return second;
+
+  // 仍旧失败，换个语言 tag 再兜一次（有的内核只认 en_GB 形式）
+  const third = await synthSpeak(text, { ...opts, lang: opts.lang ?? 'en' });
+  if (third.ok) return third;
+
+  return {
+    ok: false,
+    reason: second.reason ?? 'error',
+    message:
+      second.reason === 'no_voice'
+        ? '设备上没有安装英语语音包'
+        : second.message ?? '朗读失败',
+  };
+}
+
+/** 停止当前朗读 */
+export function stopSpeaking() {
+  stopAudio();
+  if (isBrowser && 'speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+/** 供 UI 显示：当前设备是否装了英语语音 */
+export async function hasEnglishVoice(): Promise<boolean> {
+  if (!isBrowser || !('speechSynthesis' in window)) return false;
+  const voices = await primeVoices(2000);
+  return pickVoice(voices, 'en') !== null;
+}
+
+/** 供 UI 显示：当前选中的英语语音名 */
+export async function currentEnglishVoiceName(): Promise<string | null> {
+  if (!isBrowser || !('speechSynthesis' in window)) return null;
+  const voices = await primeVoices(2000);
+  return pickVoice(voices, 'en')?.name ?? null;
+}

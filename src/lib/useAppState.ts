@@ -93,7 +93,7 @@ export type LearningSubject = 'chinese' | 'reading' | 'english' | 'math';
 export const DAILY_SUBJECT_STAR_CAPS: Record<LearningSubject, number> = {
   chinese: 10,
   reading: 5,
-  english: 5,
+  english: 12,
   math: 10,
 };
 export const DAILY_LEARNING_STAR_CAP = 30;
@@ -105,7 +105,14 @@ export function getWeekLearningStars(state: AppState, week = weekLabel()): numbe
     .reduce((sum, r) => sum + (r.learningStarsEarned ?? 0), 0);
 }
 
-export function recordAnswer(correct: boolean, starReward: number, subject: LearningSubject, penalizeWrong = true) {
+/**
+ * 记一次答题，返回**实际**拿到的星星数。
+ *
+ * 返回值很重要：有每日/每周上限，孩子答对了也可能只拿到 0 颗，
+ * 界面必须如实告诉他真相，不能一律显示「+1⭐」骗他。
+ */
+export function recordAnswer(correct: boolean, starReward: number, subject: LearningSubject, penalizeWrong = true): number {
+  let earned = 0;
   updateState((s) => {
     const today = todayStr();
     let rec = s.answerRecords.find((r) => r.date === today);
@@ -129,6 +136,7 @@ export function recordAnswer(correct: boolean, starReward: number, subject: Lear
       rec.starsEarned += eligible;
       rec.learningStarsEarned = dayEarned + eligible;
       bySubject[subject] = subjectEarned + eligible;
+      earned = eligible;
     } else {
       rec.wrong += 1;
       if (penalizeWrong) {
@@ -137,5 +145,18 @@ export function recordAnswer(correct: boolean, starReward: number, subject: Lear
       }
     }
   });
+  return earned;
+}
+
+/** 今天某个学科已经拿到多少星 / 还能拿多少星（用于界面展示真实进度） */
+export function subjectStarStatus(state: AppState, subject: LearningSubject) {
+  const today = todayStr();
+  const rec = state.answerRecords.find((r) => r.date === today);
+  const earned = rec?.starsBySubject?.[subject] ?? 0;
+  const cap = DAILY_SUBJECT_STAR_CAPS[subject];
+  const dayEarned = rec?.learningStarsEarned ?? 0;
+  // 每日总上限也可能先卡住，取两者较小的剩余
+  const remaining = Math.max(0, Math.min(cap - earned, DAILY_LEARNING_STAR_CAP - dayEarned));
+  return { earned, cap, remaining };
 }
 

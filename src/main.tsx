@@ -11,6 +11,7 @@ createRoot(document.getElementById('root')!).render(
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    // 相对路径：App 可能被挂在带 query 的分享链接下
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
 }

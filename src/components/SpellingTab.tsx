@@ -1,0 +1,344 @@
+/**
+ * 英语拼写 / 默写练习
+ *
+ * 三种难度：
+ *   easy   看词拼写（单词明示）
+ *   normal 首字母提示
+ *   hard   纯默写（听音 + 看中文）
+ *
+ * 流程：选难度 → 一题一题做 → 结算页，错词自动进「错词袋」，下次优先出。
+ */
+
+import { useState, useEffect, useRef, useMemo } from 'react';
+import { Card, Button } from '@/components/ui';
+import type { BankWord } from '@/lib/bank';
+import { speakText } from '@/lib/speech';
+import {
+  SPELL_MODES, getMode, buildQuestions, checkSpelling,
+  addWrongWord, easeWrongWord, pickWrongWords, wrongBagSize,
+  type SpellMode, type SpellQuestion, type SpellCheck,
+} from '@/lib/spelling';
+import { recordAnswer } from '@/lib/useAppState';
+import { Volume2, RotateCcw, ChevronLeft, Check, X, Star, Delete } from 'lucide-react';
+
+const QUESTIONS_PER_ROUND = 10;
+
+interface Props {
+  words: BankWord[];
+  familyCode: string;
+  onEarn: (stars: number) => void;
+}
+
+type Phase = 'pick' | 'quiz' | 'result';
+
+export function SpellingTab({ words, familyCode, onEarn }: Props) {
+  const [phase, setPhase] = useState<Phase>('pick');
+  const [mode, setMode] = useState<SpellMode>('normal');
+  const [questions, setQuestions] = useState<SpellQuestion[]>([]);
+  const [qIdx, setQIdx] = useState(0);
+  const [input, setInput] = useState('');
+  const [checked, setChecked] = useState<SpellCheck | null>(null);
+  const [results, setResults] = useState<{ word: string; ok: boolean; score: number }[]>([]);
+  const [starsEarned, setStarsEarned] = useState(0);
+  const [bagSize, setBagSize] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setBagSize(wrongBagSize(familyCode));
+  }, [familyCode, phase]);
+
+  const wrongBag = useMemo(() => pickWrongWords(familyCode, 20), [familyCode, phase]);
+
+  const start = (m: SpellMode) => {
+    const qs = buildQuestions(words, QUESTIONS_PER_ROUND, pickWrongWords(familyCode, 20));
+    if (qs.length === 0) return;
+    setMode(m);
+    setQuestions(qs);
+    setQIdx(0);
+    setInput('');
+    setChecked(null);
+    setResults([]);
+    setStarsEarned(0);
+    setPhase('quiz');
+    setTimeout(() => inputRef.current?.focus(), 100);
+  };
+
+  const q = questions[qIdx];
+  const cfg = getMode(mode);
+
+  /** 首次显示题目时自动念一遍（hard 模式必须靠听） */
+  useEffect(() => {
+    if (phase !== 'quiz' || !q) return;
+    if (mode === 'hard') {
+      void speakText(q.word, { lang: 'en', rate: 0.75 });
+    }
+    // 只在切题时触发一次
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, qIdx]);
+
+  const submit = () => {
+    if (!q || checked) return;
+    const c = checkSpelling(input, q.word);
+    setChecked(c);
+
+    // 记录错词：correct/case 视为掌握，near/wrong 进错词袋
+    if (c.verdict === 'correct' || c.verdict === 'case') {
+      easeWrongWord(familyCode, q.word);
+    } else {
+      addWrongWord(familyCode, q.word);
+    }
+
+    const ok = c.score >= 60;
+    // 拼对给 1 星，写反/漏字母这类「差一点」的只算掌握、不给星
+    const reward = c.verdict === 'correct' || c.verdict === 'case' ? 1 : 0;
+    if (reward > 0) {
+      const got = recordAnswer(true, reward, 'english');
+      if (got > 0) {
+        setStarsEarned((s) => s + got);
+        onEarn(got);
+      }
+    }
+    setResults((r) => [...r, { word: q.word, ok, score: c.score }]);
+  };
+
+  const next = () => {
+    if (qIdx + 1 < questions.length) {
+      setQIdx(qIdx + 1);
+      setInput('');
+      setChecked(null);
+      setTimeout(() => inputRef.current?.focus(), 100);
+    } else {
+      setPhase('result');
+    }
+  };
+
+  const replay = () => {
+    if (!q) return;
+    void speakText(q.word, { lang: 'en', rate: 0.75 });
+  };
+
+  /* ---------------- 难度选择页 ---------------- */
+  if (phase === 'pick') {
+    return (
+      <div className="space-y-3">
+        {bagSize > 0 && (
+          <Card className="p-4 bg-amber-50 border-amber-200">
+            <div className="text-sm font-semibold text-amber-700">
+              错词袋里还有 {bagSize} 个词
+            </div>
+            <div className="text-xs text-amber-600 mt-1">
+              每次练习会优先挑出一半的错词复习，拼对了就慢慢移出去。
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1">
+              {wrongBag.slice(0, 8).map((w) => (
+                <span key={w} className="text-xs bg-white text-amber-700 border border-amber-200 rounded-full px-2 py-0.5">{w}</span>
+              ))}
+              {bagSize > 8 && <span className="text-xs text-amber-500">…</span>}
+            </div>
+          </Card>
+        )}
+
+        <div className="text-sm text-gray-500">选一个难度，每轮 {QUESTIONS_PER_ROUND} 个词：</div>
+
+        <div className="space-y-2">
+          {SPELL_MODES.map((m) => (
+            <button
+              key={m.id}
+              onClick={() => start(m.id)}
+              className="w-full text-left p-4 rounded-xl border-2 border-gray-100 bg-white hover:border-orange-200 hover:bg-orange-50 transition-all active:scale-[0.99]"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="font-bold text-gray-800 text-sm">{m.name}</div>
+                  <div className="text-xs text-gray-400 mt-0.5">{m.desc}</div>
+                </div>
+                <ChevronLeft size={18} className="text-gray-300 rotate-180" />
+              </div>
+            </button>
+          ))}
+        </div>
+
+        <div className="text-[11px] text-gray-400 leading-relaxed">
+          提示：拼对了得 1 颗星（每天英语最多 12 颗）。写反字母、漏一个字母算「差一点」，
+          不给星但会计入掌握；完全不认识会进错词袋，下次优先复习。
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------------- 结算页 ---------------- */
+  if (phase === 'result') {
+    const correctCount = results.filter((r) => r.ok).length;
+    const total = results.length || 1;
+    const rate = Math.round((correctCount / total) * 100);
+    return (
+      <div className="space-y-3">
+        <Card className="p-6 text-center">
+          <div className="text-4xl mb-2">{rate >= 80 ? '🎉' : rate >= 50 ? '💪' : '🌱'}</div>
+          <div className="text-lg font-bold text-gray-800">
+            {correctCount} / {results.length} 个词写对了
+          </div>
+          <div className="text-sm text-gray-400 mt-1">正确率 {rate}%</div>
+          <div className="mt-3 inline-flex items-center gap-1 text-amber-600 font-bold text-lg">
+            <Star size={18} className="fill-amber-400 text-amber-400" /> 本轮获得 {starsEarned} 颗星
+          </div>
+        </Card>
+
+        <Card className="p-4">
+          <div className="text-sm font-semibold text-gray-700 mb-2">本轮结果</div>
+          <div className="flex flex-wrap gap-1.5">
+            {results.map((r, i) => (
+              <span
+                key={`${r.word}-${i}`}
+                className={`text-xs px-2 py-1 rounded-lg border ${
+                  r.ok
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                    : 'bg-rose-50 border-rose-200 text-rose-600 line-through'
+                }`}
+              >
+                {r.word}
+              </span>
+            ))}
+          </div>
+        </Card>
+
+        <div className="flex gap-2">
+          <Button className="flex-1" onClick={() => start(mode)}>再练一轮</Button>
+          <Button variant="secondary" className="flex-1" onClick={() => setPhase('pick')}>换难度</Button>
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------------- 答题页 ---------------- */
+  if (!q) return null;
+
+  const isRight = checked ? (checked.verdict === 'correct' || checked.verdict === 'case') : false;
+  const showLetters = cfg.lettersVisible;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <button onClick={() => setPhase('pick')} className="text-orange-500 font-medium text-sm">← 换难度</button>
+        <span className="text-sm text-gray-400">第 {qIdx + 1} / {questions.length} 题</span>
+      </div>
+
+      <Card className="p-5">
+        {/* 题目区 */}
+        <div className="text-center py-3">
+          {q.emoji && <div className="text-4xl mb-1">{q.emoji}</div>}
+          <div className="text-base font-semibold text-gray-700">{q.zh}</div>
+
+          {showLetters && (
+            <div className="mt-2 text-2xl font-bold tracking-[0.2em] text-orange-500">{q.word}</div>
+          )}
+
+          {!showLetters && cfg.prefixHint > 0 && (
+            <div className="mt-2 text-2xl font-bold tracking-[0.3em] text-gray-700">
+              {q.word.slice(0, cfg.prefixHint)}
+              <span className="text-gray-300">{'_'.repeat(q.word.length - cfg.prefixHint)}</span>
+            </div>
+          )}
+
+          <button
+            onClick={replay}
+            className="mt-3 inline-flex items-center gap-1 text-sm text-orange-500 font-medium"
+          >
+            <Volume2 size={16} /> 听发音
+          </button>
+        </div>
+
+        {/* 输入区 */}
+        <div className="mt-3">
+          {checked ? (
+            <div className="text-center">
+              <div
+                className={`text-2xl font-bold tracking-widest mb-1 ${
+                  isRight ? 'text-emerald-600' : checked.verdict === 'near' ? 'text-amber-600' : 'text-rose-500'
+                }`}
+              >
+                {input || '（空）'}
+              </div>
+
+              {!isRight && (
+                <div className="text-xl font-bold tracking-widest text-emerald-600 mb-2">
+                  {q.word}
+                </div>
+              )}
+
+              <div
+                className={`inline-flex items-center gap-1.5 text-sm font-semibold px-3 py-1.5 rounded-full ${
+                  isRight
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : checked.verdict === 'near'
+                      ? 'bg-amber-50 text-amber-700'
+                      : 'bg-rose-50 text-rose-600'
+                }`}
+              >
+                {isRight ? <Check size={16} /> : <X size={16} />}
+                {checked.hint}
+              </div>
+
+              {checked.verdict === 'near' && (
+                <div className="text-xs text-amber-600 mt-2">差一点，把 <b>{q.word}</b> 再抄一遍记住它</div>
+              )}
+            </div>
+          ) : (
+            <>
+              <input
+                ref={inputRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value.replace(/[^A-Za-z]/g, ''))}
+                onKeyDown={(e) => { if (e.key === 'Enter') submit(); }}
+                placeholder="在这里拼写"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                className="w-full text-center text-2xl font-bold tracking-widest py-3 rounded-xl border-2 border-gray-200 focus:border-orange-400 focus:outline-none"
+              />
+              <div className="text-center text-xs text-gray-400 mt-2">
+                共 {q.word.length} 个字母
+              </div>
+            </>
+          )}
+        </div>
+      </Card>
+
+      {/* 键盘 / 按钮 */}
+      {!checked ? (
+        <div className="space-y-2">
+          {/* 平板没有物理键盘，给一个字母键盘比调系统键盘更省事 */}
+          <div className="grid grid-cols-7 gap-1.5">
+            {'abcdefghijklmnopqrstuvwxyz'.split('').map((ch) => (
+              <button
+                key={ch}
+                onClick={() => setInput((s) => (s.length < 20 ? s + ch : s))}
+                className="py-2.5 rounded-lg bg-gray-50 hover:bg-orange-50 text-base font-semibold text-gray-700 border border-gray-100 active:scale-95 transition-all"
+              >
+                {ch}
+              </button>
+            ))}
+            <button
+              onClick={() => setInput((s) => s.slice(0, -1))}
+              className="py-2.5 rounded-lg bg-gray-100 text-gray-600 border border-gray-200 active:scale-95 transition-all flex items-center justify-center col-span-3"
+            >
+              <Delete size={18} />
+            </button>
+            <button
+              onClick={() => setInput('')}
+              className="py-2.5 rounded-lg bg-gray-100 text-gray-600 border border-gray-200 active:scale-95 transition-all flex items-center justify-center"
+            >
+              <RotateCcw size={16} />
+            </button>
+          </div>
+          <Button className="w-full" onClick={submit} disabled={!input}>确认</Button>
+        </div>
+      ) : (
+        <Button className="w-full" onClick={next}>
+          {qIdx + 1 < questions.length ? '下一个词 →' : '看结果'}
+        </Button>
+      )}
+    </div>
+  );
+}

@@ -62,7 +62,12 @@ function WeeklyPetStatusCard({ pets, stickers }: { pets: Pet[]; stickers: string
 }
 
 export function JournalPage({ state }: JournalPageProps) {
+  // editing: 正在编辑的那条（本周已有的周记），可能为 null
+  // composing: 是否处于「写周记」界面。必须单独用一个开关，
+  //            不能靠 text 是否为空来判断 —— 否则本周第一次写周记时
+  //            editing 为 null 且 text 为空，界面永远不切换，按钮就是死的。
   const [editing, setEditing] = useState<JournalEntry | null>(null);
+  const [composing, setComposing] = useState(false);
   const [text, setText] = useState('');
   const [mood, setMood] = useState('😊');
   const [recording, setRecording] = useState(false);
@@ -92,6 +97,15 @@ export function JournalPage({ state }: JournalPageProps) {
     setMood(existing?.mood || '😊');
     setError('');
     setJournalClip(null);
+    setComposing(true);
+  };
+
+  const closeComposer = () => {
+    setComposing(false);
+    setEditing(null);
+    setText('');
+    setJournalClip(null);
+    setError('');
   };
 
   const clearCountdown = () => {
@@ -173,7 +187,10 @@ export function JournalPage({ state }: JournalPageProps) {
   };
 
   const save = () => {
-    if (!text.trim()) return;
+    if (!text.trim()) {
+      setError('先写一点内容再保存吧～');
+      return;
+    }
     const clipDataUrl = journalClip?.dataUrl;
     updateState((s) => {
       const existing = s.journals.find((j) => j.weekLabel === weekLabel());
@@ -206,6 +223,7 @@ export function JournalPage({ state }: JournalPageProps) {
       }
     });
     setEditing(null);
+    setComposing(false);
     setText('');
     setJournalClip(null);
   };
@@ -216,14 +234,14 @@ export function JournalPage({ state }: JournalPageProps) {
     });
   };
 
-  if (editing !== null || (editing === null && text)) {
+  if (composing) {
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <button onClick={() => { setEditing(null); setText(''); setJournalClip(null); }} className="text-teal-500 font-medium">
+          <button onClick={closeComposer} className="text-teal-500 font-medium">
             ← 返回
           </button>
-          <span className="text-sm text-gray-400">本周周记</span>
+          <span className="text-sm text-gray-400">{editing ? '编辑本周周记' : '本周周记'}</span>
         </div>
 
         <Card className="p-4">
@@ -346,12 +364,25 @@ export function JournalPage({ state }: JournalPageProps) {
                   <div className="text-xs text-gray-400">{new Date(j.date).toLocaleDateString('zh-CN')}</div>
                 </div>
               </div>
-              <button
-                onClick={() => deleteEntry(j.id)}
-                className="text-gray-300 hover:text-rose-500"
-              >
-                <Trash2 size={16} />
-              </button>
+              <div className="flex items-center gap-3">
+                {/* 只有本周的周记可以继续编辑 */}
+                {j.weekLabel === weekLabel() && (
+                  <button
+                    onClick={startNew}
+                    className="text-xs text-teal-500 font-medium"
+                  >
+                    编辑
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    if (window.confirm(`确定删除「${j.weekLabel}」的周记吗？`)) deleteEntry(j.id);
+                  }}
+                  className="text-gray-300 hover:text-rose-500"
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
             </div>
             <p className="text-sm text-gray-600 leading-relaxed line-clamp-4">{j.text}</p>
           </Card>
