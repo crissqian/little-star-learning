@@ -67,7 +67,7 @@ export default function App() {
   const handleEnterCode = () => {
     const code = normalizeFamilyCode(codeInput);
     if (!isValidFamilyCode(code)) {
-      setCodeError('家庭码需 6–32 位字母或数字');
+      setCodeError('家庭码需 8 位字母或数字');
       return;
     }
     setCodeError('');
@@ -283,7 +283,6 @@ function FamilyCodeEntry({
         <input
           type="text"
           value={value}
-          maxLength={8}
           autoCapitalize="characters"
           autoCorrect="off"
           autoComplete="off"
