@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAppState } from '@/lib/useAppState';
 import { getStoredFamilyCode, setStoredFamilyCode, hasConflict, clearConflict, getInitError } from '@/lib/syncEngine';
-import { isValidFamilyCode, normalizeFamilyCode } from '@/lib/supabaseClient';
+import { isValidFamilyCode, normalizeFamilyCode, resolveFamilyCode } from '@/lib/supabaseClient';
 import { HomePage } from '@/pages/HomePage';
 import { LiteracyPage } from '@/pages/LiteracyPage';
 import { ReadingPage } from '@/pages/ReadingPage';
@@ -65,7 +65,7 @@ export default function App() {
   }, [state]);
 
   const handleEnterCode = () => {
-    const code = normalizeFamilyCode(codeInput);
+    const code = resolveFamilyCode(codeInput);
     if (!isValidFamilyCode(code)) {
       setCodeError('家庭码需 8 位字母或数字');
       return;
@@ -300,7 +300,7 @@ function FamilyCodeEntry({
         <Button
           className="w-full"
           size="lg"
-          disabled={!isValidFamilyCode(value)}
+          disabled={!isValidFamilyCode(resolveFamilyCode(value))}
           onClick={onSubmit}
         >
           进入

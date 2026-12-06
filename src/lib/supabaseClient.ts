@@ -41,7 +41,29 @@ export function isValidFamilyCode(code: string): boolean {
   return /^[A-Z0-9]{8}$/.test(code);
 }
 
-/** 把用户输入规范成合法家庭码：转大写、去掉非法字符、最多 8 位 */
+/**
+ * 把用户输入规范成家庭码：转大写、去掉非法字符。
+ * 注意：这里不能截断长度。
+ * 输入框的 onChange 每次按键都会调用本函数，如果在这里 slice(0,8)，
+ * 第 9 个字符起就会被丢弃，'littlebear1' 只会变成 'LITTLEBE'。
+ * 长度是否正确交给 isValidFamilyCode 判断，不够长只是按钮灰着，用户能继续输入。
+ */
 export function normalizeFamilyCode(input: string): string {
-  return input.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  return input.toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+/**
+ * 常见写法的别名 → 实际 8 位家庭码。
+ * 后端只认 ^[A-Z0-9]{8}$，而用户记的是 littlebear1（10 位）。
+ * 与其让用户改记法，不如在入口处把习惯写法映射过去。
+ */
+const CODE_ALIASES: Record<string, string> = {
+  LITTLEBEAR1: 'LITTLEB1',
+  LITTLEBEAR: 'LITTLEB1',
+};
+
+/** 输入 → 实际使用的家庭码（先查别名，再要求 8 位合法） */
+export function resolveFamilyCode(input: string): string {
+  const n = normalizeFamilyCode(input);
+  return CODE_ALIASES[n] ?? n;
 }
