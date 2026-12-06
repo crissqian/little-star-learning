@@ -80,6 +80,26 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
     }
   };
 
+  const handleExport = () => {
+    try {
+      const json = JSON.stringify(state, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const d = new Date();
+      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      a.href = url;
+      a.download = `小星星备份_${state.familyCode}_${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setImportMsg('已导出，请妥善保存该文件');
+    } catch {
+      setImportMsg('导出失败');
+    }
+  };
+
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -236,7 +256,7 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
         >
           <div className="flex items-center gap-3">
             <Upload className="text-emerald-500" size={20} />
-            <span className="font-medium text-gray-700">导入旧存档</span>
+            <span className="font-medium text-gray-700">数据备份 / 恢复</span>
           </div>
           <ChevronRight className="text-gray-300" size={18} />
         </button>
@@ -259,11 +279,15 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
       </Modal>
 
       {/* Import modal */}
-      <Modal open={showImport} onClose={() => setShowImport(false)} title="导入旧存档">
+      <Modal open={showImport} onClose={() => setShowImport(false)} title="数据备份">
         <div className="space-y-3">
           <div className="text-sm text-gray-500">
-            导入旧版 localStorage 导出的 JSON 数据。系统会自动补齐品种和 ID 字段，并写入云端。导入前会自动创建一条快照备份。
+            换设备、换网址或重装前，先导出一份 JSON 存好；换好之后再导入回来。导入会自动补齐品种和 ID 字段，并写入云端。
           </div>
+          <Button variant="secondary" className="w-full" onClick={handleExport}>
+            <span className="inline-flex items-center gap-2"><Download size={16} /> 导出当前数据</span>
+          </Button>
+          <div className="text-xs text-center text-gray-400">—— 以下为导入 ——</div>
           <input
             ref={fileRef}
             type="file"

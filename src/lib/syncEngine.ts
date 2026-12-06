@@ -491,7 +491,17 @@ export async function importOldArchive(
       p_device: currentDevice,
     });
 
-    if (error) return false;
+    if (error) {
+      // 云端不可用（接口未建 / 断网）：至少把数据落到本机，别让导入白做。
+      // 首页的「云端未同步」提示会告诉用户这份数据还没上云。
+      cloudOk = false;
+      cloudError = error.message || '云端未连接';
+      merged.rev = currentRev;
+      currentState = merged;
+      saveLocalCache(merged);
+      notifyListeners();
+      return true;
+    }
 
     const result = extractRpc(data);
     if (result.payload) {
