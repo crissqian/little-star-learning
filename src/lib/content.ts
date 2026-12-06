@@ -295,6 +295,8 @@ export const shopItems: import('@/types').ShopItemDef[] = [
   { id: 'checkup1', name: '体检套餐', type: 'checkup', cost: 10, icon: '🩺', description: '全面体检，预防疾病', effect: { health: 10 } },
   { id: 'toy1', name: '毛线球', type: 'toy', cost: 10, icon: '🧶', description: '增加快乐值25', effect: { happiness: 25 } },
   { id: 'toy2', name: '逗猫棒', type: 'toy', cost: 12, icon: '🎀', description: '增加快乐值30', effect: { happiness: 30 } },
+  { id: 'clean1', name: '小刷子', type: 'toy', cost: 3, icon: '🧽', description: '刷毛洗澡，清洁度 +25', effect: { cleanliness: 25 } },
+  { id: 'clean2', name: '泡泡浴', type: 'toy', cost: 6, icon: '🛁', description: '洗个澡，清洁度 +50，快乐 +5', effect: { cleanliness: 50, happiness: 5 } },
   { id: 'acc_hat_crown', name: '皇冠', type: 'accessory', cost: 30, icon: '👑', description: '给宠物戴的皇冠', accessorySlot: 'hat' },
   { id: 'acc_hat_cap', name: '棒球帽', type: 'accessory', cost: 15, icon: '🧢', description: '给宠物戴的帽子', accessorySlot: 'hat' },
   { id: 'acc_hat_bow', name: '蝴蝶结', type: 'accessory', cost: 12, icon: '🎀', description: '可爱的蝴蝶结', accessorySlot: 'hat' },

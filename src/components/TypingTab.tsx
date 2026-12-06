@@ -258,7 +258,7 @@ export function TypingTab({ words, onEarn }: Props) {
         </div>
 
         <div className="text-[11px] text-gray-400 leading-relaxed">
-          每关打完 20 个字符，准确率到 {Math.round(STAR_ACCURACY * 100)}% 得 1 颗星（每天英语最多 12 颗）。
+          每关打完 20 个字符，准确率到 {Math.round(STAR_ACCURACY * 100)}% 得 1 颗星（每天英语最多 20 颗）。
           用电脑键盘或平板接蓝牙键盘练才有意义；平板上直接点屏幕也能玩，但练不到手指。
         </div>
       </div>

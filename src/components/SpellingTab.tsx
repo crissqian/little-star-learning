@@ -89,8 +89,8 @@ export function SpellingTab({ words, familyCode, onEarn }: Props) {
     }
 
     const ok = c.score >= 60;
-    // 拼对给 1 星，写反/漏字母这类「差一点」的只算掌握、不给星
-    const reward = c.verdict === 'correct' || c.verdict === 'case' ? 1 : 0;
+    // 拼对给 2 星（拼写比认读难，鼓励孩子啃硬骨头），写反/漏字母这类「差一点」的只算掌握、不给星
+    const reward = c.verdict === 'correct' || c.verdict === 'case' ? 2 : 0;
     if (reward > 0) {
       const got = recordAnswer(true, reward, 'english');
       if (got > 0) {
@@ -159,7 +159,7 @@ export function SpellingTab({ words, familyCode, onEarn }: Props) {
         </div>
 
         <div className="text-[11px] text-gray-400 leading-relaxed">
-          提示：拼对了得 1 颗星（每天英语最多 12 颗）。写反字母、漏一个字母算「差一点」，
+          提示：拼对了得 2 颗星（每天英语最多 20 颗，也就是拼对 10 题）。写反字母、漏一个字母算「差一点」，
           不给星但会计入掌握；完全不认识会进错词袋，下次优先复习。
         </div>
       </div>

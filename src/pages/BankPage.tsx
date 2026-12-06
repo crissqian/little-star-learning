@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { AppState } from '@/types';
 import { Card, Button, StarBadge, Modal } from '@/components/ui';
 import { updateState } from '@/lib/syncEngine';
+import { nextInterestInDays, nextInterestAmount, INTEREST_PERIOD_DAYS } from '@/lib/dailySettle';
 import { PiggyBank, TrendingUp, Lock, Unlock } from 'lucide-react';
 
 interface BankPageProps {
@@ -107,9 +108,16 @@ export function BankPage({ state }: BankPageProps) {
           <Button size="sm" variant="secondary" className="flex-1" onClick={() => setShowWithdraw('fixed')}>取出</Button>
         </div>
         {state.bank.fixed > 0 && (
-          <div className="mt-3 bg-amber-100/50 rounded-lg p-2 text-xs text-amber-700 flex items-center gap-1">
-            <TrendingUp size={14} />
-            预计到期收益：+{Math.floor(state.bank.fixed * state.bank.fixedInterestRate)} ⭐
+          <div className="mt-3 bg-amber-100/50 rounded-lg p-2 text-xs text-amber-700 space-y-1">
+            <div className="flex items-center gap-1">
+              <TrendingUp size={14} />
+              每 {INTEREST_PERIOD_DAYS} 天结一次息：+{nextInterestAmount(state)} ⭐
+            </div>
+            <div className="text-amber-600/80">
+              {nextInterestInDays(state) === 0
+                ? '今天就会结息，下次打开小金库就能看到'
+                : `还有 ${nextInterestInDays(state)} 天结息`}
+            </div>
           </div>
         )}
       </Card>

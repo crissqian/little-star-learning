@@ -111,6 +111,7 @@ export function getPetStatusTags(pet: import('@/types').Pet) {
   if (pet.thirst > 70) tags.push({ status: 'warning', text: '渴了' });
   if (pet.happiness < 30) tags.push({ status: 'warning', text: '不开心' });
   if (pet.cleanliness < 40) tags.push({ status: 'warning', text: '该洗澡了' });
+  if (!pet.accessories?.clothes) tags.push({ status: 'warning', text: '该添衣服了' });
   if (pet.health > 80 && tags.length === 0) tags.push({ status: 'good', text: '健康' });
   return tags;
 }
