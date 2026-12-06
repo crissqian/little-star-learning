@@ -283,12 +283,12 @@ function FamilyCodeEntry({
         <input
           type="text"
           value={value}
-          maxLength={32}
-          autoCapitalize="none"
+          maxLength={8}
+          autoCapitalize="characters"
           autoCorrect="off"
           autoComplete="off"
           spellCheck={false}
-          placeholder="例如 littlebear1"
+          placeholder="例如 LITTLEB1"
           onChange={(e) => onChange(normalizeFamilyCode(e.target.value))}
           onKeyDown={(e) => {
             if (e.key === 'Enter') onSubmit();
@@ -310,7 +310,7 @@ function FamilyCodeEntry({
           输入新的家庭码可创建新家庭，相同的家庭码可在不同设备间同步
         </p>
         <p className="text-xs text-gray-300 text-center mt-1">
-          示例：littlebear1
+          8 位大写字母或数字，例如 LITTLEB1
         </p>
         <p className="text-xs text-gray-400 text-center mt-2">
           第一次使用：自己起一个 6–32 位字母+数字的家庭码，就能创建新家庭。
