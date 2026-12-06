@@ -27,6 +27,8 @@ export interface BankAccount {
   fixed: number;        // 定期
   fixedDepositDate?: string;
   fixedInterestRate: number;
+  /** 上次结息日期（YYYY-MM-DD），每满 30 天结一次 5% */
+  lastInterestDate?: string;
 }
 
 export interface TalentScore {
@@ -62,6 +64,15 @@ export interface WeeklyRewardClaim {
   week: string;
   rewardId: string;
   claimedAt: string;
+}
+
+/** 兑换流水：余额够就能兑，不再限制每周次数，所以用流水代替「本周已兑换」标记 */
+export interface RedeemRecord {
+  id: string;
+  rewardId: string;
+  name: string;
+  cost: number;
+  at: string;
 }
 
 export interface GardenPlot {
@@ -116,6 +127,8 @@ export interface AppState {
   journals: JournalEntry[];
   rewards: RewardItem[];
   weeklyRewardClaim?: WeeklyRewardClaim;
+  /** 最近的兑换记录，最新的在最前面 */
+  redeemHistory?: RedeemRecord[];
   garden: { plots: GardenPlot[] };
   inventory: InventoryItem[];
   answerRecords: AnswerRecord[];
@@ -124,6 +137,8 @@ export interface AppState {
   stickers: string[];
   lastBackupDate: string;
   lastVetCheckDate: string;
+  /** 宠物状态上次按天结算的日期（YYYY-MM-DD），用于补算漏掉的日子 */
+  lastPetTick?: string;
   createdAt: string;
   rev: number;
 }

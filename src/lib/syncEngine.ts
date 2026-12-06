@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabaseClient';
 import type { AppState } from '@/types';
-import { createDefaultState } from '@/lib/defaultState';
+import { createDefaultState, migrateRewardCatalog } from '@/lib/defaultState';
 
 const LOCAL_KEY = 'star_island_state';
 const CODE_KEY = 'star_island_family_code';
@@ -35,7 +35,12 @@ function loadLocalCache(): AppState | null {
   try {
     const raw = localStorage.getItem(LOCAL_KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as AppState;
+    const parsed = JSON.parse(raw) as AppState;
+    // 旧缓存里的奖励价目表要就地升级（只改价格/名称，余额不动）
+    if (migrateRewardCatalog(parsed)) {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(parsed));
+    }
+    return parsed;
   } catch {
     return null;
   }
@@ -110,6 +115,8 @@ function mergePayload(familyCode: string, payload: Record<string, unknown> | nul
   if (!rawGarden || typeof rawGarden !== 'object' || !Array.isArray((rawGarden as { plots?: unknown }).plots)) {
     merged.garden = def.garden;
   }
+  // 云端旧数据里的奖励价目表同样升级到当前版本（只动价格/名称，余额与记录保留）
+  migrateRewardCatalog(merged);
   return merged;
 }
 
@@ -433,6 +440,7 @@ export async function importOldArchive(
 
     const def = createDefaultState(familyCode);
     const merged = { ...def, ...oldData, familyCode } as AppState;
+    migrateRewardCatalog(merged);
 
     // Fix pets: ensure breed + id
     if (Array.isArray(merged.pets)) {

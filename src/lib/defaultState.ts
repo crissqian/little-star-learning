@@ -48,15 +48,54 @@ function createDefaultGarden(): { plots: GardenPlot[] } {
   };
 }
 
+/**
+ * 奖励价目表（唯一权威来源）。
+ *
+ * 价格按「余额够就能兑」的口径设定，不再和每周学习星星上限挂钩。
+ * 改价只改这里；已经存进本地缓存 / 云端的旧状态由 migrateRewardCatalog 覆盖，
+ * 迁移只动 name/cost/icon，绝不碰 stars、bank 等余额字段。
+ */
+export const REWARD_CATALOG: Array<Pick<RewardItem, 'id' | 'name' | 'cost' | 'icon'>> = [
+  { id: 'r1', name: '看动画片20分钟', cost: 200, icon: '📺' },
+  { id: 'r2', name: '去公园玩', cost: 300, icon: '🌳' },
+  { id: 'r3', name: '选一个小玩具', cost: 500, icon: '🧸' },
+  { id: 'r4', name: '吃一次冰激凌', cost: 300, icon: '🍦' },
+  { id: 'r5', name: '去游乐场', cost: 1000, icon: '🎡' },
+  { id: 'r6', name: '睡前多讲一个故事', cost: 10, icon: '📖' },
+];
+
 function createDefaultRewards(): RewardItem[] {
-  return [
-    { id: 'r1', name: '看动画片30分钟', cost: 20, icon: '📺', claimed: false },
-    { id: 'r2', name: '去公园玩', cost: 30, icon: '🌳', claimed: false },
-    { id: 'r3', name: '选一个小玩具', cost: 50, icon: '🧸', claimed: false },
-    { id: 'r4', name: '吃一次冰激凌', cost: 15, icon: '🍦', claimed: false },
-    { id: 'r5', name: '去游乐场', cost: 100, icon: '🎡', claimed: false },
-    { id: 'r6', name: '睡前多讲一个故事', cost: 10, icon: '📖', claimed: false },
-  ];
+  return REWARD_CATALOG.map((r) => ({ ...r, claimed: false }));
+}
+
+/**
+ * 把已存在的状态里的奖励项对齐到 REWARD_CATALOG。
+ * - 同 id：覆盖名称/价格/图标，保留 claimed、claimedDate
+ * - 缺失项：补进列表
+ * - 用户自己加的（不在 catalog 里的 id）：原样保留，不删
+ * 返回值表示是否有改动，方便调用方决定是否回写。
+ */
+export function migrateRewardCatalog(state: AppState): boolean {
+  if (!Array.isArray(state.rewards)) {
+    state.rewards = createDefaultRewards();
+    return true;
+  }
+  let changed = false;
+  for (const item of REWARD_CATALOG) {
+    const existing = state.rewards.find((r) => r.id === item.id);
+    if (!existing) {
+      state.rewards.push({ ...item, claimed: false });
+      changed = true;
+      continue;
+    }
+    if (existing.name !== item.name || existing.cost !== item.cost || existing.icon !== item.icon) {
+      existing.name = item.name;
+      existing.cost = item.cost;
+      existing.icon = item.icon;
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 export function createDefaultState(familyCode: string): AppState {
