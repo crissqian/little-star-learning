@@ -31,6 +31,15 @@ export const SUPABASE_CONFIG = {
   anonKey: SUPABASE_ANON_KEY,
 };
 
+/**
+ * 家庭码就是访问凭证，长度太短容易被猜。
+ * 允许 6–32 位小写字母或数字（输入时统一转小写，避免大小写混用造成两个家庭）。
+ */
 export function isValidFamilyCode(code: string): boolean {
-  return /^[A-Z0-9]{8}$/.test(code);
+  return /^[a-z0-9]{6,32}$/.test(code);
+}
+
+/** 把用户输入规范成合法家庭码：转小写、去掉非法字符 */
+export function normalizeFamilyCode(input: string): string {
+  return input.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 32);
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAppState } from '@/lib/useAppState';
 import { getStoredFamilyCode, setStoredFamilyCode, hasConflict, clearConflict, getInitError } from '@/lib/syncEngine';
-import { isValidFamilyCode } from '@/lib/supabaseClient';
+import { isValidFamilyCode, normalizeFamilyCode } from '@/lib/supabaseClient';
 import { HomePage } from '@/pages/HomePage';
 import { LiteracyPage } from '@/pages/LiteracyPage';
 import { ReadingPage } from '@/pages/ReadingPage';
@@ -65,13 +65,13 @@ export default function App() {
   }, [state]);
 
   const handleEnterCode = () => {
-    const upper = codeInput.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (!isValidFamilyCode(upper)) {
-      setCodeError('家庭码必须是 8 位大写字母或数字');
+    const code = normalizeFamilyCode(codeInput);
+    if (!isValidFamilyCode(code)) {
+      setCodeError('家庭码需 6–32 位字母或数字');
       return;
     }
     setCodeError('');
-    setStoredFamilyCode(upper);
+    setStoredFamilyCode(code);
     setNeedFamilyCode(false);
     // reinit sets loading=true internally, then re-runs the effect
     reinit();
@@ -278,45 +278,30 @@ function FamilyCodeEntry({
         <div className="text-center mb-6">
           <div className="text-6xl mb-3">⭐</div>
           <h1 className="text-2xl font-bold text-gray-800">小星星学习岛</h1>
-          <p className="text-sm text-gray-400 mt-2">请输入 8 位家庭码开始</p>
+          <p className="text-sm text-gray-400 mt-2">请输入家庭码开始</p>
         </div>
-        <div className="flex justify-center gap-1.5 mb-4">
-          {Array.from({ length: 8 }, (_, i) => (
-            <input
-              key={i}
-              type="text"
-              maxLength={1}
-              value={value[i] || ''}
-              onChange={(e) => {
-                const ch = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-                const newVal = value.split('');
-                newVal[i] = ch;
-                onChange(newVal.join('').slice(0, 8));
-                if (ch && i < 7) {
-                  const next = e.target.nextElementSibling as HTMLInputElement;
-                  next?.focus();
-                }
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Backspace' && !value[i] && i > 0) {
-                  const prev = e.currentTarget.previousElementSibling as HTMLInputElement;
-                  prev?.focus();
-                }
-                if (e.key === 'Enter') {
-                  onSubmit();
-                }
-              }}
-              className="w-9 h-12 text-center text-xl font-bold rounded-lg border-2 border-gray-200 focus:border-sky-400 focus:outline-none uppercase"
-            />
-          ))}
-        </div>
+        <input
+          type="text"
+          value={value}
+          maxLength={32}
+          autoCapitalize="none"
+          autoCorrect="off"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="例如 littlebear1"
+          onChange={(e) => onChange(normalizeFamilyCode(e.target.value))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') onSubmit();
+          }}
+          className="w-full text-center text-xl font-bold tracking-wider rounded-xl border-2 border-gray-200 focus:border-sky-400 focus:outline-none px-3 py-3 mb-4"
+        />
         {error && (
           <div className="text-center text-sm text-rose-600 bg-rose-50 rounded-lg p-2 mb-4">{error}</div>
         )}
         <Button
           className="w-full"
           size="lg"
-          disabled={value.length !== 8}
+          disabled={!isValidFamilyCode(value)}
           onClick={onSubmit}
         >
           进入
@@ -325,10 +310,10 @@ function FamilyCodeEntry({
           输入新的家庭码可创建新家庭，相同的家庭码可在不同设备间同步
         </p>
         <p className="text-xs text-gray-300 text-center mt-1">
-          示例：ABCD2345
+          示例：littlebear1
         </p>
         <p className="text-xs text-gray-400 text-center mt-2">
-          第一次使用：自己起一个 8 位字母+数字的家庭码，就能创建新家庭。
+          第一次使用：自己起一个 6–32 位字母+数字的家庭码，就能创建新家庭。
         </p>
       </Card>
     </div>

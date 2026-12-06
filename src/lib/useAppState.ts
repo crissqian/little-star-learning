@@ -3,6 +3,9 @@ import type { AppState } from '@/types';
 import { todayStr } from '@/lib/defaultState';
 import { weekLabel } from '@/lib/defaultState';
 import { subscribeState, initState, getStoredFamilyCode, setConflictHandler, updateState, peekLocalCache } from '@/lib/syncEngine';
+import { settleDaily } from '@/lib/dailySettle';
+
+import { isValidFamilyCode } from '@/lib/supabaseClient';
 
 export function useAppState(): [AppState | null, (updater: (s: AppState) => void) => void, boolean, () => void] {
   const [state, setState] = useState<AppState | null>(null);
@@ -14,7 +17,7 @@ export function useAppState(): [AppState | null, (updater: (s: AppState) => void
     mountedRef.current = true;
     const code = getStoredFamilyCode();
 
-    if (!code || !/^[A-Z0-9]{8}$/.test(code)) {
+    if (!isValidFamilyCode(code)) {
       setLoading(false);
       return;
     }
@@ -43,6 +46,14 @@ export function useAppState(): [AppState | null, (updater: (s: AppState) => void
         setState(s);
         setLoading(false);
       }
+      // 按天结算：宠物会变饿变渴变脏、定期存款满 30 天结息。
+      // 先在副本上试算，确实有变化才写回云端，避免每次打开都推 rev。
+      try {
+        const probe = JSON.parse(JSON.stringify(s)) as AppState;
+        if (settleDaily(probe)) {
+          updateState((draft) => { settleDaily(draft); });
+        }
+      } catch { /* 结算失败不影响正常使用 */ }
     }).catch(() => {
       if (mountedRef.current) {
         setLoading(false);
@@ -93,11 +104,11 @@ export type LearningSubject = 'chinese' | 'reading' | 'english' | 'math';
 export const DAILY_SUBJECT_STAR_CAPS: Record<LearningSubject, number> = {
   chinese: 10,
   reading: 5,
-  english: 12,
+  english: 20,
   math: 10,
 };
-export const DAILY_LEARNING_STAR_CAP = 30;
-export const WEEKLY_LEARNING_STAR_CAP = 200;
+export const DAILY_LEARNING_STAR_CAP = 50;
+export const WEEKLY_LEARNING_STAR_CAP = 300;
 
 export function getWeekLearningStars(state: AppState, week = weekLabel()): number {
   return state.answerRecords
