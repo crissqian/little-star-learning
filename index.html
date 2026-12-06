@@ -2,9 +2,9 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <link rel="manifest" href="/manifest.json" />
-    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" content="#FF8FB1" />
@@ -17,7 +17,9 @@
     -->
     <script>
       (function () {
-        var PRESET = 'STAR2026';
+        // 公开部署版必须留空：一旦预置，任何人打开网址都会自动以这个家庭码
+        // 加载云端数据，等于把孩子的记录公开。打包版由构建脚本另行注入。
+        var PRESET = '';
         try {
           if (!PRESET) return;
           if (!localStorage.getItem('star_island_family_code')) {
