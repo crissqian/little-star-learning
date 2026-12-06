@@ -3,6 +3,7 @@ import type { AppState } from '@/types';
 import { Card, StarBadge, ProgressBar, StatusTag, getPetStatusTags } from '@/components/ui';
 import { PetSVG, getMoodLabel } from '@/components/PetSVG';
 import { todayStr } from '@/lib/defaultState';
+import { getCloudStatus } from '@/lib/syncEngine';
 import { Home, BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText } from 'lucide-react';
 
 interface HomePageProps {
@@ -13,6 +14,7 @@ interface HomePageProps {
 export function HomePage({ state, navigate }: HomePageProps) {
   const [selectedPet, setSelectedPet] = useState(0);
   const pet = state.pets[selectedPet];
+  const cloud = getCloudStatus();
 
   const quickActions = [
     { icon: BookOpen, label: '识字', page: 'literacy', color: 'bg-sky-100 text-sky-600' },
@@ -35,6 +37,9 @@ export function HomePage({ state, navigate }: HomePageProps) {
           <div>
             <div className="font-bold text-gray-800">{state.childName}</div>
             <div className="text-xs text-gray-400">家庭码: {state.familyCode}</div>
+            {!cloud.ok && (
+              <div className="text-[11px] text-amber-600 mt-0.5">云端未同步 · 数据只存本机</div>
+            )}
           </div>
         </div>
         <StarBadge amount={state.stars} size="lg" />

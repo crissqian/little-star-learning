@@ -18,6 +18,15 @@ let conflictHandler: ConflictHandler | null = null;
 let conflictBanner = false;
 let initError = '';
 
+// 云端连通状态：早期版本同步失败是静默的，界面上完全看不出来，
+// 结果孩子攒的星星只在本地存了一周。这里显式记录，首页给出提示。
+let cloudOk = true;
+let cloudError = '';
+
+export function getCloudStatus(): { ok: boolean; error: string } {
+  return { ok: cloudOk, error: cloudError };
+}
+
 // ---- Device ID ----
 
 function getDeviceId(): string {
@@ -152,6 +161,8 @@ export async function initState(familyCode: string): Promise<AppState> {
 
     if (loadError) {
       // Network or RPC error — fall back to local cache
+      cloudOk = false;
+      cloudError = loadError.message || '云端未连接';
       const cached = loadLocalCache();
       if (cached) {
         currentState = cached;
@@ -165,25 +176,34 @@ export async function initState(familyCode: string): Promise<AppState> {
     }
 
     const lr = extractRpc(loadData);
+    cloudOk = true;
+    cloudError = '';
     const hasPayload = lr.payload && Object.keys(lr.payload).length > 0;
 
     // 2) If empty / no row → create_family
     if (!hasPayload) {
       const def = createDefaultState(familyCode);
 
+      // 关键：云端还没有这个家庭时，优先把「本机已有数据」推上去。
+      // 早期版本这里直接用 def（默认 50 星），云端一接通就会把孩子攒的星星冲掉。
+      const cached = loadLocalCache();
+      const initial = cached ?? def;
+
       // Try create_family
       const { data: createData, error: createError } = await supabase.rpc('create_family', {
         p_code: familyCode,
-        p_child: def.childName,
+        p_child: initial.childName,
       });
 
       let familyExists = false;
 
       if (createError) {
-        // Network error — fall back to local default
-        currentState = def;
-        currentRev = 0;
-        saveLocalCache(def);
+        // Network error — fall back to local state
+        cloudOk = false;
+        cloudError = createError.message || '云端未连接';
+        currentState = initial;
+        currentRev = initial.rev || 0;
+        saveLocalCache(initial);
         return currentState;
       }
 
@@ -195,9 +215,9 @@ export async function initState(familyCode: string): Promise<AppState> {
           familyExists = true;
         } else {
           initError = cr.err || '创建家庭失败';
-          currentState = def;
-          currentRev = 0;
-          saveLocalCache(def);
+          currentState = initial;
+          currentRev = initial.rev || 0;
+          saveLocalCache(initial);
           return currentState;
         }
       }
@@ -218,15 +238,15 @@ export async function initState(familyCode: string): Promise<AppState> {
             return currentState;
           }
         }
-        // Fallback: use default
-        currentState = def;
-        currentRev = 0;
-        saveLocalCache(def);
+        // Fallback: 云端仍为空，退回本机数据
+        currentState = initial;
+        currentRev = initial.rev || 0;
+        saveLocalCache(initial);
         return currentState;
       }
 
-      // New family created — save initial state
-      const payload = JSON.parse(JSON.stringify(def)) as Record<string, unknown>;
+      // New family created — save initial state（把本机数据推上云）
+      const payload = JSON.parse(JSON.stringify(initial)) as Record<string, unknown>;
       const { data: saveData, error: saveError } = await supabase.rpc('save_state', {
         p_code: familyCode,
         p_payload: payload,
@@ -238,11 +258,11 @@ export async function initState(familyCode: string): Promise<AppState> {
         const sr = extractRpc(saveData);
         if (sr.rev && sr.rev > 0 && !sr.payload) {
           currentRev = sr.rev;
-          def.rev = sr.rev;
+          initial.rev = sr.rev;
         }
       }
-      currentState = def;
-      saveLocalCache(def);
+      currentState = initial;
+      saveLocalCache(initial);
       return currentState;
     }
 
@@ -307,7 +327,14 @@ async function pushToCloud(): Promise<void> {
       p_device: currentDevice,
     });
 
-    if (error) return;
+    if (error) {
+      cloudOk = false;
+      cloudError = error.message || '云端写入失败';
+      return;
+    }
+
+    cloudOk = true;
+    cloudError = '';
 
     const result = extractRpc(data);
 
