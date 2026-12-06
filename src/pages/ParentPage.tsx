@@ -15,6 +15,8 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
   const [backups, setBackups] = useState<BackupInfo[]>([]);
   const [restoreConfirm, setRestoreConfirm] = useState<BackupInfo | null>(null);
   const [restoreMsg, setRestoreMsg] = useState('');
+  const [starInput, setStarInput] = useState(String(state.stars));
+  const [starSaved, setStarSaved] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -311,6 +313,39 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
                   </button>
                 ))}
               </div>
+            </div>
+          </Card>
+
+          <Card className="p-4 space-y-3">
+            <div>
+              <div className="font-bold text-gray-800 mb-1">星星余额修正</div>
+              <div className="text-xs text-gray-500 mb-2 leading-relaxed">
+                当前 {state.stars} 颗。用于换设备、误扣或补发时手工校正，改完立即生效并同步到云端。
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  min={0}
+                  value={starInput}
+                  onChange={(e) => { setStarInput(e.target.value); setStarSaved(false); }}
+                  className="flex-1 p-2 rounded-lg border border-gray-200 focus:border-sky-400 focus:outline-none"
+                />
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    const raw = Number(starInput);
+                    if (!Number.isFinite(raw)) return;
+                    const v = Math.max(0, Math.min(999999, Math.floor(raw)));
+                    updateState((s) => { s.stars = v; });
+                    setStarInput(String(v));
+                    setStarSaved(true);
+                  }}
+                >
+                  保存
+                </Button>
+              </div>
+              {starSaved && <div className="text-xs text-emerald-600 mt-1">已保存</div>}
             </div>
           </Card>
 
