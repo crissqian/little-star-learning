@@ -148,6 +148,47 @@ function extractRpc(data: unknown): RpcResult {
   return { ok: false, err: 'unknown format' };
 }
 
+// ---- 回到前台时补拉云端 ----
+//
+// 为什么需要：页面长时间开着不动时，云端被别的设备改了，本机完全感知不到，
+// 会一直显示旧的数字（孩子会以为星星丢了）。这里在重新获得焦点时拉一次，
+// 只有云端 rev 更大才覆盖本地，避免把刚改还没推上去的内容冲掉。
+
+export async function pullFromCloud(): Promise<boolean> {
+  const code = getStoredFamilyCode();
+  if (!code || !currentState) return false;
+  // 有本地改动还在等推送（2 秒防抖）时不要拉，否则会覆盖掉刚做的操作
+  if (isSyncing || debounceTimer) return false;
+  isSyncing = true;
+  try {
+    const { data, error } = await supabase.rpc('load_state', { p_code: code });
+    if (error) {
+      cloudOk = false;
+      cloudError = error.message || '云端未连接';
+      return false;
+    }
+    cloudOk = true;
+    cloudError = '';
+    const lr = extractRpc(data);
+    const hasPayload = !!lr.payload && Object.keys(lr.payload).length > 0;
+    const remoteRev = lr.rev || 0;
+    if (hasPayload && remoteRev > currentRev) {
+      const remote = mergePayload(code, lr.payload);
+      remote.rev = remoteRev;
+      currentState = remote;
+      currentRev = remoteRev;
+      saveLocalCache(remote);
+      notifyListeners();
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  } finally {
+    isSyncing = false;
+  }
+}
+
 // ---- Init: load_state, create_family if empty ----
 
 export async function initState(familyCode: string): Promise<AppState> {

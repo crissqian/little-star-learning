@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import type { AppState } from '@/types';
 import { todayStr } from '@/lib/defaultState';
 import { weekLabel } from '@/lib/defaultState';
-import { subscribeState, initState, getStoredFamilyCode, setConflictHandler, updateState, peekLocalCache } from '@/lib/syncEngine';
+import { subscribeState, initState, getStoredFamilyCode, setConflictHandler, updateState, peekLocalCache, pullFromCloud } from '@/lib/syncEngine';
 import { settleDaily } from '@/lib/dailySettle';
 
 import { isValidFamilyCode } from '@/lib/supabaseClient';
@@ -66,6 +66,17 @@ export function useAppState(): [AppState | null, (updater: (s: AppState) => void
       }
     });
 
+    // 回到前台/重新可见时补拉一次云端，避免页面开着不动一直显示旧数字
+    let lastPull = Date.now();
+    const pull = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - lastPull < 20000) return;
+      lastPull = Date.now();
+      void pullFromCloud();
+    };
+    document.addEventListener('visibilitychange', pull);
+    window.addEventListener('focus', pull);
+
     // Conflict handler — cloud wins, banner shown by App
     setConflictHandler(() => {
       // The sync engine already replaced local state with remote.
@@ -75,6 +86,8 @@ export function useAppState(): [AppState | null, (updater: (s: AppState) => void
     return () => {
       mountedRef.current = false;
       unsub();
+      document.removeEventListener('visibilitychange', pull);
+      window.removeEventListener('focus', pull);
     };
   }, [initTick]);
 
