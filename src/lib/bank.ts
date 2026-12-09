@@ -1,6 +1,15 @@
 import { useState, useEffect } from 'react';
 
-const BANK_URL = 'https://fscnzyihywubexjydxpz.supabase.co/storage/v1/object/public/stickers/pets/content/bank_g2.webp';
+/**
+ * 题库地址，两个来源按顺序试：
+ *   1) 同目录的 bank_g2.json —— 跟着代码一起发版，Git 里能看 diff、可回滚；
+ *      之前存 Supabase Storage，但那个桶的 RLS 只给了读权限，改题要动服务端密钥，太脆。
+ *   2) 老地址（Supabase Storage）—— 本地文件缺失时兜底，保证老版本不会白屏。
+ */
+const BANK_URLS = [
+  './bank_g2.json',
+  'https://fscnzyihywubexjydxpz.supabase.co/storage/v1/object/public/stickers/pets/content/bank_g2.webp',
+];
 const CACHE_KEY = 'xxs_bank_g2';
 
 export interface BankChar { z: string; p: string; w: string; }
@@ -70,12 +79,21 @@ export function peekBank(): BankData | null {
 }
 
 async function fetchBank(): Promise<BankData> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12_000);
-  const resp = await fetch(BANK_URL, { signal: controller.signal, cache: 'no-cache' }).finally(() => clearTimeout(timeout));
-  if (!resp.ok) throw new Error(`题库加载失败（${resp.status}）`);
-  const text = await resp.text();
-  return JSON.parse(text) as BankData;
+  let lastErr: unknown = null;
+  for (const url of BANK_URLS) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12_000);
+    try {
+      const resp = await fetch(url, { signal: controller.signal, cache: 'no-cache' }).finally(() => clearTimeout(timeout));
+      if (!resp.ok) throw new Error(`题库加载失败（${resp.status}）`);
+      const text = await resp.text();
+      return JSON.parse(text) as BankData;
+    } catch (e) {
+      lastErr = e;
+      clearTimeout(timeout);
+    }
+  }
+  throw lastErr ?? new Error('题库加载失败');
 }
 
 let bankPromise: Promise<BankData> | null = null;
