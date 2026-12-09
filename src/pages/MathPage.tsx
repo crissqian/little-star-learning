@@ -3,7 +3,7 @@ import { Card, Button, StarBadge } from '@/components/ui';
 import { recordAnswer } from '@/lib/useAppState';
 import type { AppState } from '@/types';
 import { todayStr } from '@/lib/defaultState';
-import { loadBank, peekBank, type BankReading } from '@/lib/bank';
+import { loadBank, peekBank, type BankPlay, type BankReading } from '@/lib/bank';
 import { Calculator, RotateCcw, Delete, BookOpenText, Check } from 'lucide-react';
 
 type Level = 'addsub' | 'mul' | 'mixed' | 'challenge';
@@ -159,6 +159,97 @@ function pickRound(pool: BankReading[]): BankReading[] {
   return picked.slice(0, WORD_ROUND);
 }
 
+/**
+ * 搭配类的卡片互动：真的用手配一遍，而不是选一个数字。
+ * 二上「数学广角·搭配」真正难的是「不重不漏」——这个背不出来，得自己配着数。
+ * 配满全部组合算通关；配重复、或同一张卡重复用，当场提示，不扣分。
+ */
+function PlayBoard({ def, onComplete }: { def: BankPlay; onComplete: () => void }) {
+  const total = def.total ?? def.left.length * def.right.length;
+  const [pickL, setPickL] = useState<number | null>(null);
+  const [pairs, setPairs] = useState<{ l: number; r: number }[]>([]);
+  const [tip, setTip] = useState('');
+
+  const label = (p: { l: number; r: number }) =>
+    def.concat ? `${def.left[p.l]}${def.right[p.r]}` : `${def.left[p.l]} + ${def.right[p.r]}`;
+
+  const tapL = (i: number) => { setPickL(i); setTip(''); };
+  const tapR = (j: number) => {
+    if (pickL === null) { setTip('先点左边的一张'); return; }
+    if (def.noSame && pickL === j) { setTip('同一张卡片只能用一次，换一张'); return; }
+    if (def.mustMatch && pickL !== j) { setTip('这两只不是同一双，再找找'); return; }
+    if (pairs.some((p) => p.l === pickL && p.r === j)) { setTip('这条配过了，换一条'); return; }
+    const np = [...pairs, { l: pickL, r: j }];
+    setPairs(np);
+    setPickL(null);
+    setTip('');
+    if (np.length >= total) onComplete();
+  };
+
+  return (
+    <div className="space-y-3">
+      <Card className="p-4 space-y-3">
+        {def.prompt && <div className="text-sm text-gray-600 leading-relaxed">{def.prompt}</div>}
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-gray-400">已配 {pairs.length} / {total}</span>
+          {pairs.length >= total && <span className="text-xs font-bold text-emerald-600">全部配完</span>}
+        </div>
+        <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
+          <div className="h-full bg-blue-400 transition-all" style={{ width: `${Math.min(100, (pairs.length / total) * 100)}%` }} />
+        </div>
+
+        <div>
+          <div className="text-[11px] text-gray-400 mb-1.5">{def.leftLabel ?? '左边'}</div>
+          <div className="flex flex-wrap gap-2">
+            {def.left.map((t, i) => {
+              const used = pairs.filter((p) => p.l === i).length;
+              return (
+                <button
+                  key={`${t}-${i}`}
+                  onClick={() => tapL(i)}
+                  className={`px-3 py-2 rounded-xl border text-sm font-medium transition-all active:scale-95 ${
+                    pickL === i ? 'bg-blue-500 border-blue-500 text-white' : 'bg-white border-gray-200 text-gray-700'
+                  }`}
+                >
+                  {t}
+                  {used > 0 && <span className="ml-1 text-[10px] opacity-60">×{used}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <div className="text-[11px] text-gray-400 mb-1.5">{def.rightLabel ?? '右边'}</div>
+          <div className="flex flex-wrap gap-2">
+            {def.right.map((t, j) => (
+              <button
+                key={`${t}-${j}`}
+                onClick={() => tapR(j)}
+                className="px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-700 transition-all active:scale-95"
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {tip && <div className="text-xs text-amber-600">{tip}</div>}
+
+        {pairs.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {pairs.map((p, i) => (
+              <span key={i} className="text-[11px] px-2 py-1 rounded-full bg-emerald-50 text-emerald-700">
+                {label(p)}
+              </span>
+            ))}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
 function WordTab() {
   const [pool, setPool] = useState<BankReading[] | null>(null);
   const [round, setRound] = useState<BankReading[]>([]);
@@ -236,7 +327,7 @@ function WordTab() {
             </div>
           );
         })}
-        <div className="text-xs text-gray-400 text-center">每轮 5 题，五个角度各一题</div>
+        <div className="text-xs text-gray-400 text-center">每轮 5 题，五个角度各一题；搭配类是用卡片自己配，不是选答案</div>
         <Button className="w-full" onClick={() => begin(pool)}>开始</Button>
       </div>
     );
@@ -267,6 +358,14 @@ function WordTab() {
     }
   };
 
+  const completePlay = () => {
+    if (picked) return;
+    setPicked(ask.a);
+    setCorrectCount((c) => c + 1);
+    setEarned((e) => e + 1);
+    recordAnswer(true, 1, 'math');
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -283,6 +382,9 @@ function WordTab() {
         <div className="text-base font-bold text-gray-900">{ask.q}</div>
       </Card>
 
+      {q.play ? (
+        <PlayBoard key={q.id} def={q.play} onComplete={completePlay} />
+      ) : (
       <div className="space-y-2">
         {ask.o.map((opt) => {
           const chosen = picked === opt;
@@ -308,6 +410,7 @@ function WordTab() {
           );
         })}
       </div>
+      )}
 
       {picked !== null && (
         <>

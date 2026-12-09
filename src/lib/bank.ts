@@ -17,7 +17,23 @@ export interface BankConfuse { s: string; a: string; o: string[]; }
 export interface BankDuoyin { z: string; r: [string, string][]; }
 export interface BankLogic { q: string; o: string[]; a: string; why: string; }
 export interface BankReadingQ { q: string; o: string[]; a: string; why: string; }
-export interface BankReading { id: string; t: string; lv: string; text: string; qs: BankReadingQ[]; }
+/**
+ * 卡片互动（目前只用在「搭配」）：
+ * 左边点一张、右边点一张，配成一条；配满 total 条就算通关。
+ * noSame: 左右不能用同一张卡（数字卡拼两位数时用）；mustMatch: 只有左右同一张才配得成（配袜子用）；concat: 配好的组合显示成拼接（如 1+2 → 12）
+ */
+export interface BankPlay {
+  prompt?: string;
+  leftLabel?: string;
+  rightLabel?: string;
+  left: string[];
+  right: string[];
+  total?: number;
+  noSame?: boolean;
+  mustMatch?: boolean;
+  concat?: boolean;
+}
+export interface BankReading { id: string; t: string; lv: string; text: string; qs: BankReadingQ[]; play?: BankPlay; }
 export interface BankBookQ { q: string; o: string[]; a: string; why: string; }
 export interface BankBook { n: number; t: string; qs: BankBookQ[]; }
 export interface BankWord { w: string; zh: string; e: string; }
