@@ -3,8 +3,9 @@ import type { AppState } from '@/types';
 import { Card, StarBadge, ProgressBar, StatusTag, getPetStatusTags } from '@/components/ui';
 import { PetSVG, getMoodLabel } from '@/components/PetSVG';
 import { todayStr } from '@/lib/defaultState';
-import { getCloudStatus } from '@/lib/syncEngine';
-import { Home, BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText } from 'lucide-react';
+import { getCloudStatus, updateState } from '@/lib/syncEngine';
+import { buildTodayGrid, dayNumber, SUBJECT_LABEL, SUBJECT_PAGE, type GridSubject } from '@/lib/threeGrid';
+import { Home, BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Check } from 'lucide-react';
 
 interface HomePageProps {
   state: AppState;
@@ -13,8 +14,19 @@ interface HomePageProps {
 
 export function HomePage({ state, navigate }: HomePageProps) {
   const [selectedPet, setSelectedPet] = useState(0);
+  const [freeOpen, setFreeOpen] = useState(false);
   const pet = state.pets[selectedPet];
   const cloud = getCloudStatus();
+  const today = todayStr();
+  const grid = buildTodayGrid(state, today);
+
+  const chooseFree = (s: GridSubject) => {
+    updateState((draft) => {
+      draft.todayGrid = { date: today, free: s };
+    });
+    setFreeOpen(false);
+    navigate(SUBJECT_PAGE[s]);
+  };
 
   const quickActions = [
     { icon: BookOpen, label: '识字', page: 'literacy', color: 'bg-sky-100 text-sky-600' },
@@ -44,6 +56,115 @@ export function HomePage({ state, navigate }: HomePageProps) {
         </div>
         <StarBadge amount={state.stars} size="lg" />
       </div>
+
+      {/* 今天的三格：强项打头（决定她今天来不来），弱项写清理由，自由格留出口 */}
+      <Card className="p-4">
+        <div className="flex items-center justify-between mb-3">
+          <span className="font-bold text-gray-800">今天的三格</span>
+          <span className="text-xs text-gray-400">第 {dayNumber(state, today)} 天</span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          {/* ① 强项格 */}
+          <button
+            onClick={() => navigate(SUBJECT_PAGE[grid.strong.subject])}
+            className={`rounded-2xl px-2 py-3 text-center transition-all ${
+              grid.strong.finished ? 'bg-gray-50 text-gray-400' : 'bg-[#FF8FB1] text-white shadow-sm'
+            }`}
+          >
+            <div className="text-sm font-bold truncate">
+              {grid.strong.finished && <Check size={13} className="inline mr-0.5" />}
+              {SUBJECT_LABEL[grid.strong.subject]}
+            </div>
+            <div className="text-[11px] mt-1 opacity-90">
+              {grid.strong.finished ? '完成' : `${grid.strong.count} 题`}
+            </div>
+            <div className="text-[11px] opacity-75">
+              {grid.strong.finished
+                ? `做了 ${grid.strong.done} 题`
+                : `还差 ${Math.max(1, grid.strong.count - grid.strong.done)} 题`}
+            </div>
+          </button>
+
+          {/* ② 弱项格 */}
+          <button
+            onClick={() => navigate(SUBJECT_PAGE[grid.weak.subject])}
+            className={`rounded-2xl px-2 py-3 text-center border transition-all ${
+              grid.weak.finished
+                ? 'bg-gray-50 border-gray-200 text-gray-400'
+                : 'bg-white border-amber-300 text-amber-700'
+            }`}
+          >
+            <div className="text-sm font-bold truncate">
+              {grid.weak.finished && <Check size={13} className="inline mr-0.5" />}
+              {SUBJECT_LABEL[grid.weak.subject]}
+            </div>
+            <div className="text-[11px] mt-1">
+              {grid.weak.finished ? '完成' : `${grid.weak.count} 题`}
+            </div>
+            <div className="text-[11px] opacity-75">
+              {grid.weak.finished
+                ? `做了 ${grid.weak.done} 题`
+                : grid.weak.accPct !== null
+                  ? grid.weak.reason === 'low-acc'
+                    ? `上次 ${grid.weak.accPct}%`
+                    : `巩固 ${grid.weak.accPct}%`
+                  : '先复习一遍'}
+            </div>
+          </button>
+
+          {/* ③ 自由格 */}
+          <button
+            onClick={() => {
+              if (grid.freeChosen) navigate(SUBJECT_PAGE[grid.freeChosen]);
+              else setFreeOpen((v) => !v);
+            }}
+            className={`rounded-2xl px-2 py-3 text-center border transition-all ${
+              grid.free?.finished
+                ? 'bg-gray-50 border-gray-200 text-gray-400'
+                : grid.freeChosen
+                  ? 'bg-white border-sky-300 text-sky-600'
+                  : 'bg-white border-gray-200 text-gray-600'
+            }`}
+          >
+            <div className="text-sm font-bold truncate">
+              {grid.free?.finished && <Check size={13} className="inline mr-0.5" />}
+              {grid.freeChosen ? SUBJECT_LABEL[grid.freeChosen] : '你挑'}
+            </div>
+            <div className="text-[11px] mt-1">
+              {grid.free?.finished
+                ? '完成'
+                : grid.free
+                  ? `${grid.free.count} 题`
+                  : `${grid.freeCandidates.length} 选 1`}
+            </div>
+            <div className="text-[11px] opacity-75">
+              {grid.free?.finished ? `做了 ${grid.free.done} 题` : grid.freeChosen ? '点进去' : '自己决定'}
+            </div>
+          </button>
+        </div>
+
+        {/* 自由格：点一下弹出候选，孩子自己选 */}
+        {freeOpen && !grid.freeChosen && (
+          <div className="flex gap-2 mt-3">
+            {grid.freeCandidates.map((s) => (
+              <button
+                key={s}
+                onClick={() => chooseFree(s)}
+                className="flex-1 py-2 rounded-xl bg-sky-50 text-sky-600 text-sm font-medium border border-sky-200"
+              >
+                做 {SUBJECT_LABEL[s]}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {grid.allDone && (
+          <div className="mt-3 text-center text-sm font-medium text-emerald-600">
+            今天通关了 🎉
+          </div>
+        )}
+      </Card>
 
       {/* Pet display */}
       <Card className="overflow-hidden">

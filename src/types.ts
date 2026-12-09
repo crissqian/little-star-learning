@@ -88,6 +88,8 @@ export interface AnswerRecord {
   starsLost: number;
   learningStarsEarned?: number;
   starsBySubject?: Partial<Record<'chinese' | 'reading' | 'english' | 'math', number>>;
+  /** 每科当天对错数，供「每日三格」做诊断（老数据没有这个字段，按无样本处理） */
+  bySubject?: Partial<Record<'chinese' | 'reading' | 'english' | 'math', { correct: number; wrong: number }>>;
 }
 
 /**
@@ -161,6 +163,8 @@ export interface AppState {
   lastVetCheckDate: string;
   /** 宠物状态上次按天结算的日期（YYYY-MM-DD），用于补算漏掉的日子 */
   lastPetTick?: string;
+  /** 今天的「每日三格」：只记孩子自己挑的那一格，其余每天自动算 */
+  todayGrid?: { date: string; free?: 'chinese' | 'reading' | 'english' | 'math' };
   createdAt: string;
   rev: number;
 }

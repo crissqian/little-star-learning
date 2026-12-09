@@ -133,6 +133,9 @@ export function recordAnswer(correct: boolean, starReward: number, subject: Lear
     }
     if (correct) {
       rec.correct += 1;
+      const per = rec.bySubject ?? (rec.bySubject = {});
+      const cell = per[subject] ?? (per[subject] = { correct: 0, wrong: 0 });
+      cell.correct += 1;
       const bySubject = rec.starsBySubject ?? (rec.starsBySubject = {});
       const subjectEarned = bySubject[subject] ?? 0;
       const dayEarned = rec.learningStarsEarned ?? 0;
@@ -150,6 +153,9 @@ export function recordAnswer(correct: boolean, starReward: number, subject: Lear
       earned = eligible;
     } else {
       rec.wrong += 1;
+      const per = rec.bySubject ?? (rec.bySubject = {});
+      const cell = per[subject] ?? (per[subject] = { correct: 0, wrong: 0 });
+      cell.wrong += 1;
       if (penalizeWrong) {
         s.stars = Math.max(0, s.stars - 1);
         rec.starsLost += 1;

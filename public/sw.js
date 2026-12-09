@@ -1,7 +1,7 @@
 // 注意：这里全部用相对路径。App 可能被挂在带参数的分享链接下
 // （例如 /?sharecode=xxx），绝对路径 /xxx 会 403。
 
-const CACHE_NAME = 'star-island-v19';
+const CACHE_NAME = 'star-island-v20';
 const APP_SHELL = [
   './',
   './index.html',
