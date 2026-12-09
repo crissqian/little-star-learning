@@ -1,11 +1,13 @@
 import type { AppState, Pet } from '@/types';
 import { todayStr } from '@/lib/defaultState';
+import { INTEREST_PERIOD_DAYS, INTEREST_RATE_PER_PERIOD } from '@/lib/economy';
+import { grantSideIncome } from '@/lib/sideIncome';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** 最长补算天数：孩子长时间不打开也不会一次算爆 */
 const MAX_CATCHUP_DAYS = 30;
-/** 定期存款结息周期（天） */
-export const INTEREST_PERIOD_DAYS = 30;
+
+export { INTEREST_PERIOD_DAYS };
 
 /** 取 ISO 字符串的日期部分（fixedDepositDate 是完整 ISO，可能是 "2026-12-03T05:22:56.210Z"） */
 function dayPart(v: string): string {
@@ -68,18 +70,32 @@ export function settleDaily(s: AppState): boolean {
   }
 
   // ---------- 定期存款结息 ----------
+  //
+  // 利息以前是「直接加进定期本金」，等于凭空生星星、不受任何上限约束。
+  // 现在改成：利息进「副业」额度池（每周 100 星的一部分），
+  // 而且本金只在结息时才增长 —— 提前支取不会把利息一起拿走。
   if (s.bank.fixed > 0) {
     const base = s.bank.lastInterestDate ?? s.bank.fixedDepositDate;
     if (base) {
       const d = daysBetween(base, today);
       if (d >= INTEREST_PERIOD_DAYS) {
         const cycles = Math.min(Math.floor(d / INTEREST_PERIOD_DAYS), 12);
+        let granted = 0;
         for (let i = 0; i < cycles; i += 1) {
-          const interest = Math.floor(s.bank.fixed * s.bank.fixedInterestRate);
-          s.bank.fixed += interest;
+          const interest = Math.floor(s.bank.fixed * INTEREST_RATE_PER_PERIOD);
+          if (interest <= 0) break;
+          const got = grantSideIncome(s, 'interest', interest, `第 ${i + 1} 期利息`, today);
+          if (got <= 0) break; // 本周副业额度用完，利息顺延到下周
+          granted += got;
         }
-        s.bank.lastInterestDate = today;
-        changed = true;
+        if (granted > 0) {
+          s.bank.lastInterestDate = today;
+          changed = true;
+        } else if (cycles > 0) {
+          // 额度满了也要记下日期，否则下次打开会一遍遍重算
+          s.bank.lastInterestDate = today;
+          changed = true;
+        }
       }
     }
   }
@@ -95,10 +111,10 @@ export function nextInterestInDays(s: AppState): number {
   return Math.max(0, INTEREST_PERIOD_DAYS - daysBetween(base, todayStr()));
 }
 
-/** 本次结息预计能拿到的星星（按当前定期本金算） */
+/** 本次结息预计能拿到的星星（按当前定期本金算，未扣除本周副业额度） */
 export function nextInterestAmount(s: AppState): number {
   if (s.bank.fixed <= 0) return 0;
-  return Math.floor(s.bank.fixed * s.bank.fixedInterestRate);
+  return Math.floor(s.bank.fixed * INTEREST_RATE_PER_PERIOD);
 }
 
 /** 宠物身上「今天该做什么」的提醒 */

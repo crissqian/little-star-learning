@@ -4,6 +4,8 @@ import { Card, Button, Modal } from '@/components/ui';
 import { listBackups, restoreBackup, type BackupInfo } from '@/lib/syncEngine';
 import { updateState } from '@/lib/syncEngine';
 import { Shield, RotateCcw, History, UserCog, AlertTriangle, Play, ThumbsUp, ThumbsDown, Volume2 } from 'lucide-react';
+import { PARENT_PRAISE_STAR_REWARD } from '@/lib/economy';
+import { grantSideIncome, sideQuotaLeft } from '@/lib/sideIncome';
 
 interface ParentPageProps {
   state: AppState;
@@ -182,9 +184,20 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
                   <div className="flex gap-2">
                     <button
                       onClick={() => {
+                        // 同一条录音只发一次奖励；再点只是改评价，不重复发星。
+                        // 以前这里没有去重，家长手滑多点几下就多出几十颗。
+                        if (review === 'good') return;
                         updateState((s) => {
+                          const prev = s.parentReview[note.id];
                           s.parentReview[note.id] = 'good';
-                          s.stars += 2;
+                          if (prev !== 'good') {
+                            grantSideIncome(
+                              s,
+                              'parent',
+                              PARENT_PRAISE_STAR_REWARD,
+                              '家长点赞',
+                            );
+                          }
                         });
                       }}
                       className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-medium transition-all ${
@@ -193,7 +206,7 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
                           : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
                       }`}
                     >
-                      <ThumbsUp size={16} /> 好 (+2⭐)
+                      <ThumbsUp size={16} /> 好 (+{PARENT_PRAISE_STAR_REWARD}⭐)
                     </button>
                     <button
                       onClick={() => {
@@ -321,6 +334,9 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
               <div className="font-bold text-gray-800 mb-1">星星余额修正</div>
               <div className="text-xs text-gray-500 mb-2 leading-relaxed">
                 当前 {state.stars} 颗。用于换设备、误扣或补发时手工校正，改完立即生效并同步到云端。
+              </div>
+              <div className="text-xs text-sky-600 bg-sky-50 rounded-lg p-2 mb-2 leading-relaxed">
+                本周副业星还剩 {sideQuotaLeft(state)} 颗（副业上限 100 颗/周，含周记、花园、利息、家长点赞）。
               </div>
               <div className="flex gap-2">
                 <input

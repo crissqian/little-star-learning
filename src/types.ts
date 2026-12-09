@@ -90,6 +90,22 @@ export interface AnswerRecord {
   starsBySubject?: Partial<Record<'chinese' | 'reading' | 'english' | 'math', number>>;
 }
 
+/**
+ * 副业收入流水（周记 / 花园 / 利息 / 家长奖励）。
+ * 每周副业收入上限按这张表重算，不额外存计数器 —— 有计数器就能被删除操作绕过。
+ */
+export interface SideIncomeRecord {
+  id: string;
+  /** YYYY-MM-DD（Asia/Shanghai） */
+  date: string;
+  /** YYYY-Www */
+  week: string;
+  source: 'journal' | 'garden' | 'interest' | 'parent';
+  amount: number;
+  /** 说明，例如「写周记 2026-W50」「收获玉米」 */
+  note: string;
+}
+
 export interface ShopItemDef {
   id: string;
   name: string;
@@ -132,6 +148,10 @@ export interface AppState {
   garden: { plots: GardenPlot[] };
   inventory: InventoryItem[];
   answerRecords: AnswerRecord[];
+  /** 副业收入流水（周记/花园/利息/家长奖励），按周汇总后受 WEEKLY_SIDE_STAR_CAP 限制 */
+  sideIncomeLog?: SideIncomeRecord[];
+  /** 最近一次提交周记的日期（YYYY-MM-DD），用于「每天只能写一次」，删掉周记也不回滚 */
+  journalSubmittedDate?: string;
   voiceNotes: VoiceNote[];
   parentReview: Record<string, 'good' | 'needs_work'>;
   stickers: string[];

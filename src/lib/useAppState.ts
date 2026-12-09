@@ -6,6 +6,11 @@ import { subscribeState, initState, getStoredFamilyCode, setConflictHandler, upd
 import { settleDaily } from '@/lib/dailySettle';
 
 import { isValidFamilyCode } from '@/lib/supabaseClient';
+import {
+  DAILY_SUBJECT_STAR_CAPS as SUBJECT_CAPS,
+  DAILY_LEARNING_STAR_CAP,
+  WEEKLY_LEARNING_STAR_CAP,
+} from '@/lib/economy';
 
 export function useAppState(): [AppState | null, (updater: (s: AppState) => void) => void, boolean, () => void] {
   const [state, setState] = useState<AppState | null>(null);
@@ -101,14 +106,9 @@ export function awardStars(amount: number) {
 
 export type LearningSubject = 'chinese' | 'reading' | 'english' | 'math';
 
-export const DAILY_SUBJECT_STAR_CAPS: Record<LearningSubject, number> = {
-  chinese: 10,
-  reading: 5,
-  english: 20,
-  math: 10,
-};
-export const DAILY_LEARNING_STAR_CAP = 50;
-export const WEEKLY_LEARNING_STAR_CAP = 300;
+// 上限统一由 lib/economy.ts 定义（那里是唯一权威来源），这里只是转出去，
+// 避免同一组数字在几个文件里各写一遍、改一处漏一处。
+export { DAILY_SUBJECT_STAR_CAPS, DAILY_LEARNING_STAR_CAP, WEEKLY_LEARNING_STAR_CAP } from '@/lib/economy';
 
 export function getWeekLearningStars(state: AppState, week = weekLabel()): number {
   return state.answerRecords
@@ -139,7 +139,7 @@ export function recordAnswer(correct: boolean, starReward: number, subject: Lear
       const weekEarned = getWeekLearningStars(s);
       const eligible = Math.max(0, Math.min(
         starReward,
-        DAILY_SUBJECT_STAR_CAPS[subject] - subjectEarned,
+        SUBJECT_CAPS[subject] - subjectEarned,
         DAILY_LEARNING_STAR_CAP - dayEarned,
         WEEKLY_LEARNING_STAR_CAP - weekEarned,
       ));
@@ -164,7 +164,7 @@ export function subjectStarStatus(state: AppState, subject: LearningSubject) {
   const today = todayStr();
   const rec = state.answerRecords.find((r) => r.date === today);
   const earned = rec?.starsBySubject?.[subject] ?? 0;
-  const cap = DAILY_SUBJECT_STAR_CAPS[subject];
+  const cap = SUBJECT_CAPS[subject];
   const dayEarned = rec?.learningStarsEarned ?? 0;
   // 每日总上限也可能先卡住，取两者较小的剩余
   const remaining = Math.max(0, Math.min(cap - earned, DAILY_LEARNING_STAR_CAP - dayEarned));

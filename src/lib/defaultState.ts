@@ -98,6 +98,33 @@ export function migrateRewardCatalog(state: AppState): boolean {
   return changed;
 }
 
+/**
+ * 旧数据兼容：补齐新版本新增的字段。
+ *
+ * 只做「补缺」，绝不改余额、不改已有记录 —— 迁移一旦动了钱，
+ * 家长就再也说不清账了。
+ */
+export function migrateAppState(state: AppState): boolean {
+  let changed = false;
+
+  if (!Array.isArray(state.sideIncomeLog)) {
+    state.sideIncomeLog = [];
+    changed = true;
+  }
+  if (!Array.isArray(state.answerRecords)) {
+    state.answerRecords = [];
+    changed = true;
+  }
+  // 花园地块数量固定 6 块，旧版本可能少于 6
+  if (state.garden && Array.isArray(state.garden.plots) && state.garden.plots.length < 6) {
+    while (state.garden.plots.length < 6) {
+      state.garden.plots.push({ seedId: null, plantedAt: null });
+    }
+    changed = true;
+  }
+  return changed;
+}
+
 export function createDefaultState(familyCode: string): AppState {
   return {
     familyCode,
@@ -126,6 +153,7 @@ export function createDefaultState(familyCode: string): AppState {
     garden: createDefaultGarden(),
     inventory: [],
     answerRecords: [],
+    sideIncomeLog: [],
     voiceNotes: [],
     parentReview: {},
     stickers: [],

@@ -2,9 +2,14 @@ import { useState, useRef, useEffect } from 'react';
 import type { AppState, JournalEntry, VoiceNote, Pet } from '@/types';
 import { Card, Button, StarBadge } from '@/components/ui';
 import { updateState } from '@/lib/syncEngine';
-import { genId, weekLabel } from '@/lib/defaultState';
+import { genId, weekLabel, todayStr } from '@/lib/defaultState';
 import { VoiceRecorder, isRecordingSupported, type RecordingResult } from '@/lib/voiceUtils';
 import { getPackByBreed, type Mood } from '@/lib/stickers';
+import {
+  JOURNAL_STAR_REWARD,
+  JOURNAL_MIN_CHARS,
+} from '@/lib/economy';
+import { hasSubmittedJournalToday, grantSideIncome, revokeJournalIncome, sideQuotaLeft } from '@/lib/sideIncome';
 import { PetSVG, getExpression, getMoodLabel } from '@/components/PetSVG';
 import { BookText, Mic, Square, Save, Trash2, Play, Clock } from 'lucide-react';
 
@@ -14,6 +19,11 @@ interface JournalPageProps {
 
 const moodEmojis = ['😄', '😊', '😐', '😢', '😡', '🤔', '😴', '🥳'];
 const MAX_RECORD_MS = 6000;
+
+/** 数「有效字数」：去掉所有空白再算，避免孩子拿空格凑数 */
+function countChars(t: string): number {
+  return t.replace(/\s/g, '').length;
+}
 
 function WeeklyPetStatusCard({ pets, stickers }: { pets: Pet[]; stickers: string[] }) {
   return (
@@ -75,6 +85,7 @@ export function JournalPage({ state }: JournalPageProps) {
   const [error, setError] = useState('');
   const [unsupported, setUnsupported] = useState(false);
   const [journalClip, setJournalClip] = useState<RecordingResult | null>(null);
+  const [toast, setToast] = useState('');
   const recorderRef = useRef<VoiceRecorder | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const countdownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -82,6 +93,12 @@ export function JournalPage({ state }: JournalPageProps) {
   useEffect(() => {
     if (!isRecordingSupported()) setUnsupported(true);
   }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(''), 3000);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   useEffect(() => {
     return () => {
@@ -187,33 +204,58 @@ export function JournalPage({ state }: JournalPageProps) {
   };
 
   const save = () => {
-    if (!text.trim()) {
+    const chars = countChars(text);
+    if (chars === 0) {
       setError('先写一点内容再保存吧～');
       return;
     }
+    if (chars < JOURNAL_MIN_CHARS) {
+      setError(`再写 ${JOURNAL_MIN_CHARS - chars} 个字就能保存啦（至少要 ${JOURNAL_MIN_CHARS} 个字）`);
+      return;
+    }
+
+    // 今天已经提交过了（哪怕后来删掉）—— 这条要挡在发星之前，
+    // 否则「写—保存—删掉—再写」就是无限刷星的循环。
+    if (hasSubmittedJournalToday(state)) {
+      setError('今天已经写过周记啦，明天再来写吧～');
+      return;
+    }
+
     const clipDataUrl = journalClip?.dataUrl;
+    let earned = 0;
+    let quotaFull = false;
+
     updateState((s) => {
       const existing = s.journals.find((j) => j.weekLabel === weekLabel());
       if (existing) {
+        // 本周已有周记：只更新内容，**不再发星**。
+        // 以前这里无条件 s.stars += 3，改一个字保存一次就能刷一次。
         existing.text = text;
         existing.mood = mood;
         existing.hasVoice = !!clipDataUrl;
-      } else {
-        s.journals.push({
-          id: genId('journal'),
-          weekLabel: weekLabel(),
-          date: new Date().toISOString(),
-          text,
-          mood,
-          hasVoice: !!clipDataUrl,
-        });
+        earned = 0;
+        return;
       }
-      s.stars += 3;
+
+      const wk = weekLabel();
+      s.journals.push({
+        id: genId('journal'),
+        weekLabel: wk,
+        date: new Date().toISOString(),
+        text,
+        mood,
+        hasVoice: !!clipDataUrl,
+      });
+
+      // 走副业额度池：每周副业合计 100 星，写周记只是其中一项
+      s.journalSubmittedDate = todayStr();
+      earned = grantSideIncome(s, 'journal', JOURNAL_STAR_REWARD, `写周记 ${wk}`);
+      if (earned === 0) quotaFull = true;
 
       if (clipDataUrl && journalClip) {
         const note: VoiceNote = {
           id: genId('voice'),
-          word: `周记 ${weekLabel()}`,
+          word: `周记 ${wk}`,
           createdAt: new Date().toISOString(),
           durationMs: journalClip.durationMs,
           mime: journalClip.mime,
@@ -222,16 +264,27 @@ export function JournalPage({ state }: JournalPageProps) {
         s.voiceNotes = [note, ...s.voiceNotes].slice(0, 3);
       }
     });
-    setEditing(null);
-    setComposing(false);
-    setText('');
-    setJournalClip(null);
+
+    closeComposer();
+    if (quotaFull) {
+      setToast('周记保存好了！不过这周的副业星星已经赚满，这回没有加星');
+    } else if (earned > 0) {
+      setToast(`周记保存好了！+${earned}⭐`);
+    } else {
+      setToast('周记已经更新好啦（本周的星星之前已经拿过）');
+    }
   };
 
   const deleteEntry = (id: string) => {
+    let refunded = 0;
     updateState((s) => {
+      const target = s.journals.find((j) => j.id === id);
       s.journals = s.journals.filter((j) => j.id !== id);
+      // 删掉周记要把当周拿到的那几颗星一起退回，
+      // 否则「写了拿星、删了再写」还是能刷。
+      if (target) refunded = revokeJournalIncome(s, target.weekLabel);
     });
+    if (refunded > 0) setToast(`周记已删除，同时退回了 ${refunded}⭐`);
   };
 
   if (composing) {
@@ -266,9 +319,22 @@ export function JournalPage({ state }: JournalPageProps) {
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="这周发生了什么有趣的事？"
+            placeholder={`这周发生了什么有趣的事？（至少写 ${JOURNAL_MIN_CHARS} 个字）`}
             className="w-full p-3 rounded-xl border border-gray-200 text-base focus:border-teal-400 focus:outline-none min-h-[150px]"
           />
+          <div className="mt-1 flex items-center justify-between text-xs">
+            <span className={countChars(text) >= JOURNAL_MIN_CHARS ? 'text-emerald-600' : 'text-gray-400'}>
+              {countChars(text)} / {JOURNAL_MIN_CHARS} 字
+            </span>
+            {!editing && (
+              <span className="text-gray-400">本周还剩 {sideQuotaLeft(state)} 颗副业星</span>
+            )}
+          </div>
+          {editing && (
+            <div className="mt-2 text-xs text-amber-600 bg-amber-50 rounded-lg p-2">
+              本周的周记已经写过了，这次只更新内容，不会再重复加星。
+            </div>
+          )}
 
           {/* Voice recording */}
           {unsupported ? (
@@ -324,8 +390,12 @@ export function JournalPage({ state }: JournalPageProps) {
           )}
 
           <Button className="w-full mt-3" onClick={save}>
-            <Save size={16} className="mr-1" /> 保存 (+3⭐)
+            <Save size={16} className="mr-1" />{' '}
+            {editing ? '保存修改' : `保存 (+${JOURNAL_STAR_REWARD}⭐)`}
           </Button>
+          <div className="mt-2 text-[11px] text-gray-400 leading-relaxed">
+            每周写一次，一次 {JOURNAL_STAR_REWARD} 颗。周记和花园、存款利息加起来，一周最多 100 颗。
+          </div>
         </Card>
 
         <audio ref={audioRef} />
@@ -388,6 +458,12 @@ export function JournalPage({ state }: JournalPageProps) {
           </Card>
         ))}
       </div>
+
+      {toast && (
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-gray-800 text-white px-4 py-2 rounded-xl text-sm z-40 max-w-[85%] text-center">
+          {toast}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { AppState } from '@/types';
 import { Card, StarBadge } from '@/components/ui';
-import { SEEDS, getSeedById } from '@/lib/seeds';
+import { SEEDS, getSeedById, seedGrowMs, seedProfit, growText } from '@/lib/seeds';
 import { updateState } from '@/lib/syncEngine';
+import { grantSideIncome, sideQuotaLeft } from '@/lib/sideIncome';
+import { SEED_MIN_GROW_HOURS, WEEKLY_SIDE_STAR_CAP } from '@/lib/economy';
 import { Flower2, Sprout } from 'lucide-react';
 
 interface GardenPageProps {
@@ -29,7 +31,9 @@ export function GardenPage({ state }: GardenPageProps) {
     if (!plot.seedId || !plot.plantedAt) return 0;
     const seed = getSeedById(plot.seedId);
     if (!seed) return 0;
-    return Math.min(1, (Date.now() - plot.plantedAt) / (seed.growMin * 60000));
+    // 用 seedGrowMs 而不是 growMin * 60000：这样 12 小时的硬下限
+    // 在任何地方都生效，改种子表也不会绕过它。
+    return Math.min(1, (Date.now() - plot.plantedAt) / seedGrowMs(seed));
   }, []);
 
   const handlePlotClick = (index: number) => {
@@ -53,18 +57,29 @@ export function GardenPage({ state }: GardenPageProps) {
         s.garden.plots[index] = { seedId: selectedSeed, plantedAt: Date.now() };
       });
       setSelectedSeed(null);
-      showToast(`种下了${seed.name}！`);
+      if (sideQuotaLeft(state) <= 0) {
+        showToast(`种下了${seed.name}！不过这周副业星赚满了，收成会等到下周`);
+      } else {
+        showToast(`种下了${seed.name}！`);
+      }
     } else {
       // Occupied plot — harvest if ready
       const progress = getProgress(plot);
       if (progress >= 1) {
         const seed = getSeedById(plot.seedId!);
         if (!seed) return;
+        let got = 0;
         updateState((s) => {
-          s.stars += seed.reward;
+          // 先把地清空，再发星：这样即使发星被额度卡掉，
+          // 也不会出现「地还占着、星星也没到」的中间态。
           s.garden.plots[index] = { seedId: null, plantedAt: null };
+          got = grantSideIncome(s, 'garden', seed.reward, `收获${seed.name}`);
         });
-        showToast(`收获${seed.name}！+${seed.reward}⭐`);
+        if (got > 0) {
+          showToast(`收获${seed.name}！+${got}⭐`);
+        } else {
+          showToast(`收获${seed.name}！这周的副业星星已经赚满，下周再来`);
+        }
       }
     }
   };
@@ -147,8 +162,10 @@ export function GardenPage({ state }: GardenPageProps) {
             })}
           </div>
         </div>
-        <div className="mt-3 text-sm text-gray-400 text-center">
-          选种子，点空格种下；成熟后点击收获星星！
+        <div className="mt-3 text-xs text-gray-400 text-center leading-relaxed">
+          选种子，点空格种下；成熟后点击收获星星！<br />
+          最短要 {SEED_MIN_GROW_HOURS} 小时才成熟，一天只能收一茬。<br />
+          花园、周记、利息加起来，一周最多 {WEEKLY_SIDE_STAR_CAP} 颗。
         </div>
       </Card>
 
@@ -189,6 +206,9 @@ export function GardenPage({ state }: GardenPageProps) {
                 <div className="text-xs font-medium text-gray-700 text-center mt-1">{seed.name}</div>
                 <div className="flex items-center justify-center gap-0.5 mt-0.5">
                   <StarBadge amount={seed.cost} size="sm" />
+                </div>
+                <div className="text-[10px] text-center mt-0.5 text-emerald-600">
+                  +{seedProfit(seed)} · {growText(seed)}
                 </div>
               </button>
             );
