@@ -24,6 +24,7 @@ export interface BankWord { w: string; zh: string; e: string; }
 export interface BankSentence { en: string; cn: string; }
 export interface BankExtraReading { t: string; cat: string; text: string; qs: BankReadingQ[]; }
 export interface BankWeeklyGroup { tag: string; a: { t: string; text: string; qs: BankReadingQ[] }[]; }
+/** 数学应用题：text=情境，qs[0].q=问题，qs[0].o=选项（四个），a=正确选项，why=为什么这么想 */
 
 export interface BankData {
   CHARS: BankChar[];
@@ -37,6 +38,7 @@ export interface BankData {
   ENCY?: BankExtraReading[];
   CLASSIC?: BankExtraReading[];
   WEEKLY?: BankWeeklyGroup[];
+  MATH?: BankReading[];
   meta?: { grade?: string; version?: string; source?: string; [k: string]: unknown };
 }
 

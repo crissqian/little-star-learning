@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, Button, StarBadge } from '@/components/ui';
 import { recordAnswer } from '@/lib/useAppState';
 import type { AppState } from '@/types';
 import { todayStr } from '@/lib/defaultState';
-import { Calculator, RotateCcw, Delete } from 'lucide-react';
+import { loadBank, peekBank, type BankReading } from '@/lib/bank';
+import { Calculator, RotateCcw, Delete, BookOpenText, Check } from 'lucide-react';
 
 type Level = 'addsub' | 'mul' | 'mixed' | 'challenge';
 
@@ -96,7 +97,7 @@ function kouJiu(a: number, b: number): string {
 }
 
 export function MathPage({ state }: { state: AppState }) {
-  const [tab, setTab] = useState<'quiz' | 'table'>('quiz');
+  const [tab, setTab] = useState<'word' | 'quiz' | 'table'>('word');
 
   return (
     <div className="space-y-4">
@@ -110,16 +111,217 @@ export function MathPage({ state }: { state: AppState }) {
 
       <div className="flex gap-2">
         <button
+          onClick={() => setTab('word')}
+          className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${tab === 'word' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-500'}`}
+        >应用题</button>
+        <button
           onClick={() => setTab('quiz')}
           className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${tab === 'quiz' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-500'}`}
-        >口算闯关</button>
+        >口算热身</button>
         <button
           onClick={() => setTab('table')}
           className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${tab === 'table' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-500'}`}
-        >乘法口诀表</button>
+        >口诀表</button>
       </div>
 
-      {tab === 'quiz' ? <QuizTab /> : <TableTab />}
+      {tab === 'word' ? <WordTab /> : tab === 'quiz' ? <QuizTab /> : <TableTab />}
+    </div>
+  );
+}
+
+/**
+ * 应用题：先读题、再想用哪一步，最后才动笔算。
+ * 二年级的难点从来不是算得快，而是「有没有读懂、知不知道先做什么」。
+ * 所以这里只给选择题，不给孩子键盘——键盘会把她推回「见数就算」。
+ * 每道题答完都讲一句 why，答错也知道错在哪。
+ */
+const WORD_CATS = ['两步应用', '逆向', '搭配', '时间与长度', '数感'];
+const WORD_ROUND = 5;
+
+function pickRound(pool: BankReading[]): BankReading[] {
+  // 每一类各取一题：一轮里换着角度想，不让她连着做五道同型
+  const byCat: Record<string, BankReading[]> = {};
+  for (const q of pool) {
+    const cat = q.lv || '两步应用';
+    (byCat[cat] ?? (byCat[cat] = [])).push(q);
+  }
+  const picked: BankReading[] = [];
+  for (const cat of WORD_CATS) {
+    const list = byCat[cat];
+    if (list?.length) picked.push(list[Math.floor(Math.random() * list.length)]);
+  }
+  for (const cat of Object.keys(byCat)) {
+    if (picked.length >= WORD_ROUND) break;
+    if (WORD_CATS.includes(cat)) continue;
+    const list = byCat[cat];
+    picked.push(list[Math.floor(Math.random() * list.length)]);
+  }
+  return picked.slice(0, WORD_ROUND);
+}
+
+function WordTab() {
+  const [pool, setPool] = useState<BankReading[] | null>(null);
+  const [round, setRound] = useState<BankReading[]>([]);
+  const [idx, setIdx] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [earned, setEarned] = useState(0);
+  const [finished, setFinished] = useState(false);
+  const [started, setStarted] = useState(false);
+
+  const begin = (p: BankReading[]) => {
+    setPool(p);
+    setRound(pickRound(p));
+    setIdx(0);
+    setPicked(null);
+    setCorrectCount(0);
+    setEarned(0);
+    setFinished(false);
+    setStarted(true);
+  };
+
+  useEffect(() => {
+    let alive = true;
+    const cached = peekBank();
+    if (cached?.MATH?.length) setPool(cached.MATH);
+    loadBank()
+      .then((d) => { if (alive && d.MATH?.length) setPool(d.MATH); })
+      .catch(() => { /* 离线时用缓存，缓存也没有就提示联网 */ });
+    return () => { alive = false; };
+  }, []);
+
+  if (finished) {
+    const acc = Math.round((correctCount / Math.max(1, round.length)) * 100);
+    return (
+      <Card className="p-8 text-center space-y-3">
+        <div className="text-5xl">{acc >= 80 ? '🎉' : acc >= 60 ? '👍' : '💪'}</div>
+        <div className="font-bold text-lg text-gray-800">应用题完成！</div>
+        <div className="text-gray-500">答对 {correctCount} / {round.length} 题，正确率 {acc}%</div>
+        <StarBadge amount={earned} size="lg" />
+        <div className="flex gap-2 justify-center pt-2">
+          <Button variant="secondary" onClick={() => setStarted(false)}>换一组</Button>
+          <Button onClick={() => pool && begin(pool)}><RotateCcw size={16} className="mr-1" />再来一轮</Button>
+        </div>
+      </Card>
+    );
+  }
+
+  if (!started) {
+    if (!pool) {
+      return (
+        <Card className="p-8 text-center text-sm text-gray-400">
+          题目还在路上，请联网后再打开这一页
+        </Card>
+      );
+    }
+    return (
+      <div className="space-y-3">
+        <Card className="p-5">
+          <div className="flex items-center gap-3">
+            <div className="w-14 h-14 rounded-2xl bg-blue-100 flex items-center justify-center text-blue-600">
+              <BookOpenText size={26} />
+            </div>
+            <div>
+              <div className="font-bold text-gray-800">应用题闯关</div>
+              <div className="text-sm text-gray-400">先读题，想清楚用哪一步，再选答案</div>
+            </div>
+          </div>
+        </Card>
+        {WORD_CATS.map((cat) => {
+          const n = pool.filter((q) => q.lv === cat).length;
+          return (
+            <div key={cat} className="flex items-center justify-between bg-white rounded-2xl px-4 py-3 shadow-sm">
+              <span className="text-sm font-medium text-gray-700">{cat}</span>
+              <span className="text-xs text-gray-400">{n} 题</span>
+            </div>
+          );
+        })}
+        <div className="text-xs text-gray-400 text-center">每轮 5 题，五个角度各一题</div>
+        <Button className="w-full" onClick={() => begin(pool)}>开始</Button>
+      </div>
+    );
+  }
+
+  const q = round[idx];
+  const ask = q.qs[0];
+  const isRight = picked !== null && picked === ask.a;
+
+  const choose = (opt: string) => {
+    if (picked) return;
+    setPicked(opt);
+    if (opt === ask.a) {
+      setCorrectCount((c) => c + 1);
+      setEarned((e) => e + 1);
+      recordAnswer(true, 1, 'math');
+    } else {
+      recordAnswer(false, 0, 'math');
+    }
+  };
+
+  const next = () => {
+    if (idx + 1 < round.length) {
+      setIdx(idx + 1);
+      setPicked(null);
+    } else {
+      setFinished(true);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <button onClick={() => setStarted(false)} className="text-blue-500 font-medium text-sm">← 返回</button>
+        <span className="text-sm text-gray-400">第 {idx + 1} / {round.length} 题</span>
+      </div>
+
+      <Card className="p-5 space-y-3">
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-medium text-blue-600 bg-blue-50 rounded-full px-2 py-0.5">{q.lv}</span>
+          <span className="text-[11px] text-gray-400">{q.t}</span>
+        </div>
+        <div className="text-base leading-relaxed text-gray-800">{q.text}</div>
+        <div className="text-base font-bold text-gray-900">{ask.q}</div>
+      </Card>
+
+      <div className="space-y-2">
+        {ask.o.map((opt) => {
+          const chosen = picked === opt;
+          const good = opt === ask.a;
+          const style = picked === null
+            ? 'bg-white border-gray-200 text-gray-700'
+            : good
+              ? 'bg-emerald-50 border-emerald-400 text-emerald-700'
+              : chosen
+                ? 'bg-rose-50 border-rose-300 text-rose-600'
+                : 'bg-white border-gray-200 text-gray-400';
+          return (
+            <button
+              key={opt}
+              onClick={() => choose(opt)}
+              className={`w-full text-left px-4 py-3 rounded-2xl border text-sm font-medium transition-all active:scale-[0.99] ${style}`}
+            >
+              <span className="inline-flex items-center gap-2">
+                {picked !== null && good && <Check size={15} />}
+                {opt}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {picked !== null && (
+        <>
+          <Card className={`p-4 ${isRight ? 'bg-emerald-50/60' : 'bg-amber-50/60'}`}>
+            <div className={`text-sm font-bold mb-1 ${isRight ? 'text-emerald-700' : 'text-amber-700'}`}>
+              {isRight ? '答对了' : '再想想'}
+            </div>
+            <div className="text-sm text-gray-700 leading-relaxed">{ask.why}</div>
+          </Card>
+          <Button className="w-full" onClick={next}>
+            {idx + 1 < round.length ? '下一题' : '看结果'}
+          </Button>
+        </>
+      )}
     </div>
   );
 }
