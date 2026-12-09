@@ -165,6 +165,15 @@ async function readyPlotIndex(page) {
   const [page] = await browser.pages();
   page.on('dialog', (d) => d.accept());
 
+  // 拦掉所有 Supabase REST（load_state / save_state）请求：
+  // 测试必须跑在「纯本地」状态上，否则云端会把我们刚灌进去的测试数据覆盖掉，
+  // 用例就会莫名其妙地变成 stars=50。题库（storage 路径）仍然放行。
+  await page.setRequestInterception(true);
+  page.on('request', (req) => {
+    if (req.url().includes('/rest/v1/')) return req.abort();
+    return req.continue();
+  });
+
   await page.goto(DIST, { waitUntil: 'domcontentloaded' });
 
   /* ---------------- 用例 1：周记 ---------------- */
@@ -211,7 +220,7 @@ async function readyPlotIndex(page) {
   // 删除按钮：周记卡片右侧那个没有文字、只有一个 svg 的按钮
   const deleted = await page.evaluate(() => {
     const btns = [...document.querySelectorAll('button')];
-    const cand = btns.filter((b) => !b.textContent.trim() && b.querySelector('svg.lucide-trash-2'));
+    const cand = btns.filter((b) => !b.textContent.trim() && b.querySelector('svg[class*="trash"]'));
     if (!cand.length) return false;
     cand[0].click();
     return true;
@@ -267,7 +276,9 @@ async function readyPlotIndex(page) {
     );
     localStorage.setItem('star_island_state', JSON.stringify(s));
   });
-  await nav(page, '首页');
+  // 写完 localStorage 必须重载，否则页面还在用内存里的旧 state，注入等于没写
+  await page.reload({ waitUntil: 'networkidle2' });
+  await wait(1200);
   await nav(page, '花园');
   const idx = await readyPlotIndex(page);
   check('21 小时后显示成熟', idx >= 0, `index=${idx}`);
