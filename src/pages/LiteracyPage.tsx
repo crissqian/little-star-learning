@@ -6,6 +6,7 @@ import { todayStr } from '@/lib/defaultState';
 import { useBank } from '@/lib/bank';
 import type { BankChar, BankConfuse, BankLogic } from '@/lib/bank';
 import { BookOpen, Check, X, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { STAR_VALUE_MAIN } from '@/lib/economy';
 
 type Tab = 'chars' | 'confuse' | 'duoyin' | 'logic';
 
@@ -84,11 +85,11 @@ function CharsTab({ chars, onLearned }: { chars: BankChar[]; onLearned: () => vo
           disabled={isLearned}
           onClick={() => {
             setLearnedSet((prev) => new Set(prev).add(detail.z));
-            recordAnswer(true, 1, 'chinese');
+            recordAnswer(true, STAR_VALUE_MAIN, 'chinese');
             onLearned();
           }}
         >
-          {isLearned ? <><Check size={16} className="mr-1" />已记住</> : '记住了 +1⭐'}
+          {isLearned ? <><Check size={16} className="mr-1" />已记住</> : '记住了 +2⭐'}
         </Button>
         <Button variant="ghost" onClick={() => setDetail(null)}>返回列表</Button>
       </Card>
@@ -160,7 +161,7 @@ function ConfuseTab({ items, onScore }: { items: BankConfuse[]; onScore: (correc
     setSelected(opt);
     setShowResult(true);
     const correct = opt === q.a;
-    recordAnswer(correct, 1, 'chinese');
+    recordAnswer(correct, STAR_VALUE_MAIN, 'chinese');
     onScore(correct);
   };
 
@@ -250,7 +251,7 @@ function LogicTab({ items, onScore }: { items: BankLogic[]; onScore: (correct: b
     setSelected(opt);
     setShowResult(true);
     const correct = opt === q.a;
-    recordAnswer(correct, 1, 'chinese');
+    recordAnswer(correct, STAR_VALUE_MAIN, 'chinese');
     onScore(correct);
   };
 

@@ -5,6 +5,8 @@ import { PetSVG, getMoodLabel } from '@/components/PetSVG';
 import { shopItems } from '@/lib/content';
 import { SHOP_ICONS } from '@/lib/shopIcons';
 import { updateState } from '@/lib/syncEngine';
+import { chargeStars } from '@/lib/spend';
+import { FEED_STAR_COST, WATER_STAR_COST, BATH_STAR_COST, VET_STAR_COST } from '@/lib/economy';
 import { PawPrint, Droplet, Utensils, Stethoscope, ShowerHead, Sparkles } from 'lucide-react';
 
 interface PetHospitalPageProps {
@@ -55,26 +57,54 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
     showMessage(`${item.name} 已使用！`);
   };
 
+  /**
+   * 三个快捷按钮都要花星（v3 起）。
+   * 以前是免费的，等于「养猫不要钱」，星星在宠物这条线上没有出口；
+   * 现在喂一口 2 星、洗澡 2 星，买猫粮（5 星 −30）比按按钮划算，孩子自己会算。
+   */
   const feedFree = () => {
+    let ok = false;
     updateState((s) => {
+      if (!chargeStars(s, FEED_STAR_COST)) return;
       s.pets[selectedPet].hunger = Math.max(0, s.pets[selectedPet].hunger - 10);
+      ok = true;
     });
-    showMessage('喂了一点食物');
+    showMessage(ok ? `喂了一点食物 −${FEED_STAR_COST}⭐` : `星星不够啦，还差 ${FEED_STAR_COST - state.stars} 颗`);
   };
 
   const waterFree = () => {
+    let ok = false;
     updateState((s) => {
+      if (!chargeStars(s, WATER_STAR_COST)) return;
       s.pets[selectedPet].thirst = Math.max(0, s.pets[selectedPet].thirst - 10);
+      ok = true;
     });
-    showMessage('给了一些水');
+    showMessage(ok ? `喝了一点水 −${WATER_STAR_COST}⭐` : `星星不够啦，还差 ${WATER_STAR_COST - state.stars} 颗`);
   };
 
   const cleanPet = () => {
+    let ok = false;
     updateState((s) => {
+      if (!chargeStars(s, BATH_STAR_COST)) return;
       s.pets[selectedPet].cleanliness = Math.min(100, s.pets[selectedPet].cleanliness + 20);
       s.pets[selectedPet].happiness = Math.min(100, s.pets[selectedPet].happiness + 5);
+      ok = true;
     });
-    showMessage('洗了个澡，干净多了！');
+    showMessage(ok ? `洗了个澡，干净多了 −${BATH_STAR_COST}⭐` : `星星不够啦，还差 ${BATH_STAR_COST - state.stars} 颗`);
+  };
+
+  /** 生病了必须带去看病：15 星，健康回到 60 并立即痊愈 */
+  const visitVet = () => {
+    let ok = false;
+    updateState((s) => {
+      if (!chargeStars(s, VET_STAR_COST)) return;
+      const p = s.pets[selectedPet];
+      p.health = Math.min(100, Math.max(60, p.health + 40));
+      p.isSick = false;
+      p.sicknessReason = undefined;
+      ok = true;
+    });
+    showMessage(ok ? `带去看病了，花了 ${VET_STAR_COST}⭐` : `星星不够看医生，还差 ${VET_STAR_COST - state.stars} 颗`);
   };
 
   // Inventory items by type
@@ -149,18 +179,34 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
         <ProgressBar value={pet.cleanliness} label="清洁" color="sky" />
       </Card>
 
+      {message && (
+        <div className="text-center text-sm font-medium text-amber-700 bg-amber-50 rounded-xl py-2">{message}</div>
+      )}
+
       {/* Quick actions */}
       <div className="grid grid-cols-3 gap-2">
         <Button variant="secondary" size="sm" onClick={feedFree} className="flex flex-col items-center gap-1">
           <Utensils size={20} /> 喂食
+          <span className="text-[10px] text-amber-600 font-normal">−{FEED_STAR_COST}⭐</span>
         </Button>
         <Button variant="secondary" size="sm" onClick={waterFree} className="flex flex-col items-center gap-1">
           <Droplet size={20} /> 喂水
+          <span className="text-[10px] text-amber-600 font-normal">−{WATER_STAR_COST}⭐</span>
         </Button>
         <Button variant="secondary" size="sm" onClick={cleanPet} className="flex flex-col items-center gap-1">
           <ShowerHead size={20} /> 洗澡
+          <span className="text-[10px] text-amber-600 font-normal">−{BATH_STAR_COST}⭐</span>
         </Button>
       </div>
+
+      <Button
+        variant="secondary"
+        className={`w-full flex items-center justify-center gap-2 ${pet.isSick ? 'ring-2 ring-rose-300' : ''}`}
+        onClick={visitVet}
+      >
+        <Stethoscope size={20} /> 带它去看病
+        <span className="text-xs text-amber-600 font-normal">−{VET_STAR_COST}⭐</span>
+      </Button>
 
       {/* Inventory items */}
       {(foodItems.length > 0 || medItems.length > 0 || toyItems.length > 0) && (

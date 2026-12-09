@@ -90,6 +90,10 @@ export interface AnswerRecord {
   starsBySubject?: Partial<Record<'chinese' | 'reading' | 'english' | 'math', number>>;
   /** 每科当天对错数，供「每日三格」做诊断（老数据没有这个字段，按无样本处理） */
   bySubject?: Partial<Record<'chinese' | 'reading' | 'english' | 'math', { correct: number; wrong: number }>>;
+  /** 每科当天「非口算」答对数，用于递减计价（口算不占主科目的降价名额） */
+  slowCorrectBySubject?: Partial<Record<'chinese' | 'reading' | 'english' | 'math', number>>;
+  /** 今天已经在口算热身里拿到过星的题数（第 6 题起不给星） */
+  quickPaidToday?: number;
 }
 
 /**

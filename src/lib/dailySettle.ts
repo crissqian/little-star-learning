@@ -45,7 +45,7 @@ export function settleDaily(s: AppState): boolean {
       const dressed = !!p.accessories?.clothes;
       for (let i = 0; i < days; i += 1) {
         // 每天掉的状态：按「大约 3 天必须喂一次」的节奏设计
-        // 喂一次猫粮 -30，3 天涨回 54 → 又该喂了；5 天不喂就进入扣健康的区间
+        // 每天 +18，快捷喂食一次 −10、猫粮 −30；两天不喂就进扣健康的区间
         p.hunger = Math.min(100, p.hunger + 18);
         p.thirst = Math.min(100, p.thirst + 15);
         p.cleanliness = Math.max(0, p.cleanliness - 12);

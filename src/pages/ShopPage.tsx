@@ -3,6 +3,7 @@ import type { AppState, ShopItemDef } from '@/types';
 import { Card, Button, StarBadge, Modal } from '@/components/ui';
 import { shopItems } from '@/lib/content';
 import { updateState } from '@/lib/syncEngine';
+import { chargeStars } from '@/lib/spend';
 import { STICKER_PACKS } from '@/lib/stickers';
 import { SHOP_ICONS } from '@/lib/shopIcons';
 import { ShoppingBag, Check } from 'lucide-react';
@@ -38,7 +39,7 @@ export function ShopPage({ state }: ShopPageProps) {
     if (!selected) return;
     if (state.stars < selected.cost) return;
     updateState((s) => {
-      s.stars -= selected.cost;
+      if (!chargeStars(s, selected.cost)) return;
       const existing = s.inventory.find((i) => i.itemId === selected.id);
       if (existing) existing.quantity += 1;
       else s.inventory.push({ itemId: selected.id, quantity: 1 });
@@ -54,7 +55,7 @@ export function ShopPage({ state }: ShopPageProps) {
       return;
     }
     updateState((s) => {
-      s.stars -= price;
+      if (!chargeStars(s, price)) return;
       if (!s.stickers.includes(packId)) s.stickers.push(packId);
     });
     setStickerMsg('解锁成功！贴纸已加入收藏');

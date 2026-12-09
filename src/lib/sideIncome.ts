@@ -1,6 +1,6 @@
 import type { AppState } from '@/types';
 import { todayStr, weekLabel, genId } from '@/lib/defaultState';
-import { WEEKLY_SIDE_STAR_CAP, type SideIncomeSource } from '@/lib/economy';
+import { WEEKLY_SIDE_STAR_CAP, WEEKLY_PARENT_STAR_CAP, type SideIncomeSource } from '@/lib/economy';
 
 /* ==========================================================================
  * 副业收入记录（周记 / 花园 / 利息 / 家长奖励）
@@ -21,10 +21,20 @@ function sameWeek(dateStr: string, week: string): boolean {
   return weekLabel(new Date(`${d}T12:00:00Z`)) === week;
 }
 
-/** 本周各类副业收入合计 */
+/** 本周各类副业收入合计（不含家长奖励，家长走独立的 100 星池） */
 export function weekSideIncome(state: AppState, week = weekLabel()): number {
   const log = state.sideIncomeLog ?? [];
-  return log.filter((r) => sameWeek(r.date, week)).reduce((sum, r) => sum + r.amount, 0);
+  return log
+    .filter((r) => r.source !== 'parent' && sameWeek(r.date, week))
+    .reduce((sum, r) => sum + r.amount, 0);
+}
+
+/** 本周家长奖励池已用多少 */
+export function weekParentIncome(state: AppState, week = weekLabel()): number {
+  const log = state.sideIncomeLog ?? [];
+  return log
+    .filter((r) => r.source === 'parent' && sameWeek(r.date, week))
+    .reduce((sum, r) => sum + r.amount, 0);
 }
 
 /** 本周某个渠道已赚多少 */
@@ -66,8 +76,10 @@ export function grantSideIncome(
   if (want <= 0) return 0;
 
   const week = weekLabel(new Date(`${date}T12:00:00Z`));
-  const used = weekSideIncome(s, week);
-  const got = Math.max(0, Math.min(want, WEEKLY_SIDE_STAR_CAP - used));
+  // 家长奖励单独一个 100 星池；其余（周记/花园/利息）共用副业 100 星池
+  const cap = source === 'parent' ? WEEKLY_PARENT_STAR_CAP : WEEKLY_SIDE_STAR_CAP;
+  const used = source === 'parent' ? weekParentIncome(s, week) : weekSideIncome(s, week);
+  const got = Math.max(0, Math.min(want, cap - used));
   if (got <= 0) return 0;
 
   s.stars += got;

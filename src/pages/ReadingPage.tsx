@@ -6,6 +6,7 @@ import { todayStr } from '@/lib/defaultState';
 import { useBank } from '@/lib/bank';
 import type { BankReading, BankBook } from '@/lib/bank';
 import { BookText, Check, X, ArrowLeft } from 'lucide-react';
+import { STAR_VALUE_MAIN } from '@/lib/economy';
 
 type Tab = 'reading' | 'book' | 'extra';
 
@@ -50,18 +51,18 @@ export function ReadingPage({ state }: { state: AppState }) {
         >拓展阅读</button>
       </div>
 
-      {tab === 'reading' && <ReadingTab items={data.READING} onEarn={() => setEarned((e) => e + 1)} />}
-      {tab === 'book' && <BookTab items={data.BOOK} onEarn={() => setEarned((e) => e + 1)} />}
+      {tab === 'reading' && <ReadingTab items={data.READING} onEarn={(n) => setEarned((e) => e + n)} />}
+      {tab === 'book' && <BookTab items={data.BOOK} onEarn={(n) => setEarned((e) => e + n)} />}
       {tab === 'extra' && <ReadingTab items={[
         ...(data.ENCY ?? []).filter((r) => r.t !== '飞机为什么能飞').map((r, i) => ({ id: `ency-${i}`, t: r.t, lv: `科普 · ${r.cat}`, text: r.text, qs: r.qs })),
         ...(data.CLASSIC ?? []).map((r, i) => ({ id: `classic-${i}`, t: r.t, lv: `经典 · ${r.cat}`, text: r.text, qs: r.qs })),
         ...(data.WEEKLY ?? []).flatMap((group, gi) => group.a.map((r, i) => ({ id: `weekly-${gi}-${i}`, t: r.t, lv: `主题阅读 · ${group.tag}`, text: r.text, qs: r.qs }))),
-      ]} onEarn={() => setEarned((e) => e + 1)} />}
+      ]} onEarn={(n) => setEarned((e) => e + n)} />}
     </div>
   );
 }
 
-function ReadingTab({ items, onEarn }: { items: BankReading[]; onEarn: () => void }) {
+function ReadingTab({ items, onEarn }: { items: BankReading[]; onEarn: (n: number) => void }) {
   const [current, setCurrent] = useState<BankReading | null>(null);
 
   if (current) {
@@ -85,7 +86,7 @@ function ReadingTab({ items, onEarn }: { items: BankReading[]; onEarn: () => voi
   );
 }
 
-function ReadingView({ item, onBack, onEarn }: { item: BankReading; onBack: () => void; onEarn: () => void }) {
+function ReadingView({ item, onBack, onEarn }: { item: BankReading; onBack: () => void; onEarn: (n: number) => void }) {
   const [phase, setPhase] = useState<'reading' | 'quiz' | 'done'>('reading');
   const [qIdx, setQIdx] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
@@ -127,8 +128,8 @@ function ReadingView({ item, onBack, onEarn }: { item: BankReading; onBack: () =
     const correct = opt === q.a;
     if (correct) {
       setCorrectCount((c) => c + 1);
-      recordAnswer(true, 1, 'reading');
-      onEarn();
+      const got = recordAnswer(true, STAR_VALUE_MAIN, 'reading');
+      onEarn(got);
     } else {
       recordAnswer(false, 0, 'reading');
     }
@@ -182,7 +183,7 @@ function ReadingView({ item, onBack, onEarn }: { item: BankReading; onBack: () =
   );
 }
 
-function BookTab({ items, onEarn }: { items: BankBook[]; onEarn: () => void }) {
+function BookTab({ items, onEarn }: { items: BankBook[]; onEarn: (n: number) => void }) {
   const [current, setCurrent] = useState<BankBook | null>(null);
 
   if (current) {
@@ -211,7 +212,7 @@ function BookTab({ items, onEarn }: { items: BankBook[]; onEarn: () => void }) {
   );
 }
 
-function BookView({ item, onBack, onEarn }: { item: BankBook; onBack: () => void; onEarn: () => void }) {
+function BookView({ item, onBack, onEarn }: { item: BankBook; onBack: () => void; onEarn: (n: number) => void }) {
   const [qIdx, setQIdx] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [showResult, setShowResult] = useState(false);
@@ -237,8 +238,8 @@ function BookView({ item, onBack, onEarn }: { item: BankBook; onBack: () => void
     const correct = opt === q.a;
     if (correct) {
       setCorrectCount((c) => c + 1);
-      recordAnswer(true, 1, 'reading');
-      onEarn();
+      const got = recordAnswer(true, STAR_VALUE_MAIN, 'reading');
+      onEarn(got);
     } else {
       recordAnswer(false, 0, 'reading');
     }

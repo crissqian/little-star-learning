@@ -11,6 +11,7 @@ import { speakText, primeVoices, hasEnglishVoice } from '@/lib/speech';
 import { startListening, isSpeechRecognitionSupported, type ListenHandle, type ListenResult } from '@/lib/speechRecognition';
 import { SpellingTab } from '@/components/SpellingTab';
 import { TypingTab } from '@/components/TypingTab';
+import { STAR_VALUE_MAIN } from '@/lib/economy';
 
 const MAX_RECORD_MS = 6000;
 const WORDS_PER_PAGE = 20;
@@ -144,7 +145,7 @@ function WordsTab({ words, onEarn }: { words: BankWord[]; onEarn: (n: number) =>
   const handleLearned = (w: BankWord) => {
     if (learned.has(w.w)) return;
     setLearned((s) => new Set(s).add(w.w));
-    const got = recordAnswer(true, 1, 'english');
+    const got = recordAnswer(true, STAR_VALUE_MAIN, 'english');
     if (got > 0) {
       onEarn(got);
       setLastEarn({ word: w.w, stars: got });
@@ -199,7 +200,7 @@ function WordsTab({ words, onEarn }: { words: BankWord[]; onEarn: (n: number) =>
                     : 'border-gray-100 text-orange-500 hover:bg-orange-50 active:bg-orange-100'
                 }`}
               >
-                {done ? '✓ 已学会' : '我会读了 +1⭐'}
+                {done ? '✓ 已学会' : '我会读了 +2⭐'}
               </button>
             </div>
           );
@@ -289,7 +290,7 @@ function SentencesTab({ sentences, onEarn }: { sentences: BankSentence[]; onEarn
       setSpeechDetail(detail);
       setSpeechScore(detail.score);
       if (detail.score >= 75) {
-        const got = recordAnswer(true, 1, 'english');
+        const got = recordAnswer(true, STAR_VALUE_MAIN, 'english');
         setEarnedThisTurn(got);
         if (got > 0) onEarn(got);
       } else {

@@ -4,6 +4,7 @@ import { recordAnswer } from '@/lib/useAppState';
 import type { AppState } from '@/types';
 import { todayStr } from '@/lib/defaultState';
 import { loadBank, peekBank, type BankPlay, type BankReading } from '@/lib/bank';
+import { STAR_VALUE_MAIN } from '@/lib/economy';
 import { Calculator, RotateCcw, Delete, BookOpenText, Check } from 'lucide-react';
 
 type Level = 'addsub' | 'mul' | 'mixed' | 'challenge';
@@ -342,8 +343,8 @@ function WordTab() {
     setPicked(opt);
     if (opt === ask.a) {
       setCorrectCount((c) => c + 1);
-      setEarned((e) => e + 1);
-      recordAnswer(true, 1, 'math');
+      const got = recordAnswer(true, STAR_VALUE_MAIN, 'math');
+      setEarned((e) => e + got);
     } else {
       recordAnswer(false, 0, 'math');
     }
@@ -362,8 +363,8 @@ function WordTab() {
     if (picked) return;
     setPicked(ask.a);
     setCorrectCount((c) => c + 1);
-    setEarned((e) => e + 1);
-    recordAnswer(true, 1, 'math');
+    const got = recordAnswer(true, STAR_VALUE_MAIN, 'math');
+    setEarned((e) => e + got);
   };
 
   return (
@@ -438,6 +439,7 @@ function QuizTab() {
   const [correctCount, setCorrectCount] = useState(0);
   const [finished, setFinished] = useState(false);
   const [earned, setEarned] = useState(0);
+  const [lastGain, setLastGain] = useState(0);
 
   const startRound = (lv: Level) => {
     const qs = Array.from({ length: 10 }, () => genQuestion(lv));
@@ -449,6 +451,7 @@ function QuizTab() {
     setCorrectCount(0);
     setFinished(false);
     setEarned(0);
+    setLastGain(0);
   };
 
   if (!level || finished) {
@@ -494,8 +497,9 @@ function QuizTab() {
     setShowResult(true);
     if (isCorrect) {
       setCorrectCount((c) => c + 1);
-      setEarned((e) => e + 1);
-      recordAnswer(true, 1, 'math');
+      const got = recordAnswer(true, 1, 'math', { quick: true });
+      setLastGain(got);
+      setEarned((e) => e + got);
     } else {
       recordAnswer(false, 0, 'math');
     }
@@ -536,7 +540,7 @@ function QuizTab() {
         </div>
         {showResult && (
           <div className={`text-sm font-medium ${isCorrect ? 'text-emerald-600' : 'text-rose-600'}`}>
-            {isCorrect ? '答对了！+1⭐' : `答案是 ${q.answer}`}
+            {isCorrect ? (lastGain > 0 ? `答对了！+${lastGain}⭐` : '答对了！今天的口算额度用完了，接着练不给星') : `答案是 ${q.answer}`}
           </div>
         )}
       </Card>

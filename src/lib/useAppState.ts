@@ -10,6 +10,7 @@ import {
   DAILY_SUBJECT_STAR_CAPS as SUBJECT_CAPS,
   DAILY_LEARNING_STAR_CAP,
   WEEKLY_LEARNING_STAR_CAP,
+  planAnswer,
 } from '@/lib/economy';
 
 export function useAppState(): [AppState | null, (updater: (s: AppState) => void) => void, boolean, () => void] {
@@ -120,9 +121,14 @@ export function getWeekLearningStars(state: AppState, week = weekLabel()): numbe
  * 记一次答题，返回**实际**拿到的星星数。
  *
  * 返回值很重要：有每日/每周上限，孩子答对了也可能只拿到 0 颗，
- * 界面必须如实告诉他真相，不能一律显示「+1⭐」骗他。
+ * 界面必须如实告诉他真相，不能一律显示「+2⭐」骗他（实际可能只到账 1 颗或 0 颗）。
  */
-export function recordAnswer(correct: boolean, starReward: number, subject: LearningSubject, penalizeWrong = true): number {
+export function recordAnswer(
+  correct: boolean,
+  starReward: number,
+  subject: LearningSubject,
+  opts: { quick?: boolean } = {},
+): number {
   let earned = 0;
   updateState((s) => {
     const today = todayStr();
@@ -136,16 +142,28 @@ export function recordAnswer(correct: boolean, starReward: number, subject: Lear
       const per = rec.bySubject ?? (rec.bySubject = {});
       const cell = per[subject] ?? (per[subject] = { correct: 0, wrong: 0 });
       cell.correct += 1;
+
+      // 计价与四道闸门统一在 economy.planAnswer 里（纯函数，可单测）
+      const slow = rec.slowCorrectBySubject ?? (rec.slowCorrectBySubject = {});
       const bySubject = rec.starsBySubject ?? (rec.starsBySubject = {});
       const subjectEarned = bySubject[subject] ?? 0;
       const dayEarned = rec.learningStarsEarned ?? 0;
       const weekEarned = getWeekLearningStars(s);
-      const eligible = Math.max(0, Math.min(
-        starReward,
-        SUBJECT_CAPS[subject] - subjectEarned,
-        DAILY_LEARNING_STAR_CAP - dayEarned,
-        WEEKLY_LEARNING_STAR_CAP - weekEarned,
-      ));
+      const eligible = Math.min(starReward, planAnswer({
+        subject,
+        quick: opts.quick,
+        slowCorrectBefore: slow[subject] ?? 0,
+        quickPaidToday: rec.quickPaidToday ?? 0,
+        subjectStarsToday: subjectEarned,
+        dayStarsToday: dayEarned,
+        weekStars: weekEarned,
+      }));
+
+      if (opts.quick) {
+        if (eligible > 0) rec.quickPaidToday = (rec.quickPaidToday ?? 0) + 1;
+      } else {
+        slow[subject] = (slow[subject] ?? 0) + 1;
+      }
       s.stars += eligible;
       rec.starsEarned += eligible;
       rec.learningStarsEarned = dayEarned + eligible;
@@ -156,10 +174,9 @@ export function recordAnswer(correct: boolean, starReward: number, subject: Lear
       const per = rec.bySubject ?? (rec.bySubject = {});
       const cell = per[subject] ?? (per[subject] = { correct: 0, wrong: 0 });
       cell.wrong += 1;
-      if (penalizeWrong) {
-        s.stars = Math.max(0, s.stars - 1);
-        rec.starsLost += 1;
-      }
+      // 答错扣 1 星（有下限，不会扣成负数）；这是「乱点也要付代价」的那一半规则
+      s.stars = Math.max(0, s.stars - 1);
+      rec.starsLost += 1;
     }
   });
   return earned;
