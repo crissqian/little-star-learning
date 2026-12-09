@@ -4,7 +4,8 @@ import { recordAnswer } from '@/lib/useAppState';
 import type { AppState } from '@/types';
 import { todayStr } from '@/lib/defaultState';
 import { loadBank, peekBank, type BankPlay, type BankReading } from '@/lib/bank';
-import { STAR_VALUE_MAIN } from '@/lib/economy';
+import { STAR_VALUE_MAIN, STAR_VALUE_REVIEW } from '@/lib/economy';
+import { masteryOf, pickByPriority } from '@/lib/itemMemory';
 import { Calculator, RotateCcw, Delete, BookOpenText, Check } from 'lucide-react';
 
 type Level = 'addsub' | 'mul' | 'mixed' | 'challenge';
@@ -125,7 +126,7 @@ export function MathPage({ state }: { state: AppState }) {
         >口诀表</button>
       </div>
 
-      {tab === 'word' ? <WordTab /> : tab === 'quiz' ? <QuizTab /> : <TableTab />}
+      {tab === 'word' ? <WordTab state={state} /> : tab === 'quiz' ? <QuizTab /> : <TableTab />}
     </div>
   );
 }
@@ -140,7 +141,8 @@ const WORD_CATS = ['两步应用', '逆向', '搭配', '时间与长度', '数�
 const WORD_ROUND = 5;
 
 function pickRound(pool: BankReading[]): BankReading[] {
-  // 每一类各取一题：一轮里换着角度想，不让她连着做五道同型
+  // 每一类各取一题：一轮里换着角度想，不让她连着做五道同型。
+  // 类内部不再随机抽，而是挑「最该做的那道」——没做过 > 做错过 > 还没掌握。
   const byCat: Record<string, BankReading[]> = {};
   for (const q of pool) {
     const cat = q.lv || '两步应用';
@@ -149,15 +151,13 @@ function pickRound(pool: BankReading[]): BankReading[] {
   const picked: BankReading[] = [];
   for (const cat of WORD_CATS) {
     const list = byCat[cat];
-    if (list?.length) picked.push(list[Math.floor(Math.random() * list.length)]);
+    if (list?.length) picked.push(pickByPriority(list, (q) => q.id, 1)[0]);
   }
-  for (const cat of Object.keys(byCat)) {
-    if (picked.length >= WORD_ROUND) break;
-    if (WORD_CATS.includes(cat)) continue;
-    const list = byCat[cat];
-    picked.push(list[Math.floor(Math.random() * list.length)]);
+  const rest = pool.filter((q) => !picked.includes(q));
+  if (picked.length < WORD_ROUND) {
+    picked.push(...pickByPriority(rest, (q) => q.id, WORD_ROUND - picked.length));
   }
-  return picked.slice(0, WORD_ROUND);
+  return picked.filter(Boolean).slice(0, WORD_ROUND);
 }
 
 /**
@@ -251,8 +251,10 @@ function PlayBoard({ def, onComplete }: { def: BankPlay; onComplete: () => void 
   );
 }
 
-function WordTab() {
+function WordTab({ state }: { state: AppState }) {
   const [pool, setPool] = useState<BankReading[] | null>(null);
+  /** 每道题这一轮值几星：已经掌握的题只给复习价 */
+  const [prices, setPrices] = useState<Record<string, number>>({});
   const [round, setRound] = useState<BankReading[]>([]);
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -262,8 +264,14 @@ function WordTab() {
   const [started, setStarted] = useState(false);
 
   const begin = (p: BankReading[]) => {
+    const picked = pickRound(p);
+    const priceMap: Record<string, number> = {};
+    picked.forEach((q) => {
+      priceMap[q.id] = masteryOf(state, `m:${q.id}`) === 'mastered' ? STAR_VALUE_REVIEW : STAR_VALUE_MAIN;
+    });
+    setPrices(priceMap);
     setPool(p);
-    setRound(pickRound(p));
+    setRound(picked);
     setIdx(0);
     setPicked(null);
     setCorrectCount(0);
@@ -343,10 +351,10 @@ function WordTab() {
     setPicked(opt);
     if (opt === ask.a) {
       setCorrectCount((c) => c + 1);
-      const got = recordAnswer(true, STAR_VALUE_MAIN, 'math');
+      const got = recordAnswer(true, prices[q.id] ?? STAR_VALUE_MAIN, 'math', { itemId: `m:${q.id}` });
       setEarned((e) => e + got);
     } else {
-      recordAnswer(false, 0, 'math');
+      recordAnswer(false, 0, 'math', { itemId: `m:${q.id}` });
     }
   };
 
@@ -363,7 +371,7 @@ function WordTab() {
     if (picked) return;
     setPicked(ask.a);
     setCorrectCount((c) => c + 1);
-    const got = recordAnswer(true, STAR_VALUE_MAIN, 'math');
+    const got = recordAnswer(true, prices[q.id] ?? STAR_VALUE_MAIN, 'math', { itemId: `m:${q.id}` });
     setEarned((e) => e + got);
   };
 
@@ -377,6 +385,9 @@ function WordTab() {
       <Card className="p-5 space-y-3">
         <div className="flex items-center gap-2">
           <span className="text-[11px] font-medium text-blue-600 bg-blue-50 rounded-full px-2 py-0.5">{q.lv}</span>
+          {prices[q.id] === STAR_VALUE_REVIEW && (
+            <span className="text-[11px] font-medium text-amber-600 bg-amber-50 rounded-full px-2 py-0.5">复习 · 1⭐</span>
+          )}
           <span className="text-[11px] text-gray-400">{q.t}</span>
         </div>
         <div className="text-base leading-relaxed text-gray-800">{q.text}</div>

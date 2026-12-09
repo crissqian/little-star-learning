@@ -22,6 +22,23 @@ export interface Pet {
   };
 }
 
+/**
+ * 一道题的作答记忆（按题库里的 id 记，例如 m01 / r21 / 某道辨字题）。
+ * 用途：出题时避开「已经掌握」的题，并让熟题只能拿复习价。
+ */
+export interface ItemMemory {
+  /** 答对次数 */
+  c: number;
+  /** 答错次数 */
+  w: number;
+  /** 连续答对次数（答错清零） */
+  streak: number;
+  /** 这一串连对横跨了几个不同的日子（判「隔天还会」用，旧数据缺省按 1 算） */
+  sdays?: number;
+  /** 最后一次作答日期 YYYY-MM-DD */
+  last: string;
+}
+
 export interface BankAccount {
   checking: number;     // 活期
   fixed: number;        // 定期
@@ -167,6 +184,8 @@ export interface AppState {
   lastVetCheckDate: string;
   /** 宠物状态上次按天结算的日期（YYYY-MM-DD），用于补算漏掉的日子 */
   lastPetTick?: string;
+  /** 每道题的作答记忆：用于「不重复出会的题」和掌握度判定 */
+  itemLog?: Record<string, ItemMemory>;
   /** 今天的「每日三格」：只记孩子自己挑的那一格，其余每天自动算 */
   todayGrid?: { date: string; free?: 'chinese' | 'reading' | 'english' | 'math' };
   createdAt: string;

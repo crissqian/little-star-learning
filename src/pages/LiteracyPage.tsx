@@ -6,7 +6,9 @@ import { todayStr } from '@/lib/defaultState';
 import { useBank } from '@/lib/bank';
 import type { BankChar, BankConfuse, BankLogic } from '@/lib/bank';
 import { BookOpen, Check, X, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
-import { STAR_VALUE_MAIN } from '@/lib/economy';
+import { STAR_VALUE_MAIN, STAR_VALUE_REVIEW } from '@/lib/economy';
+import { masteryOf, pickByPriority } from '@/lib/itemMemory';
+import { getState } from '@/lib/syncEngine';
 
 type Tab = 'chars' | 'confuse' | 'duoyin' | 'logic';
 
@@ -134,8 +136,18 @@ function CharsTab({ chars, onLearned }: { chars: BankChar[]; onLearned: () => vo
   );
 }
 
+const CONFUSE_ROUND = 12;
+
 function ConfuseTab({ items, onScore }: { items: BankConfuse[]; onScore: (correct: boolean) => void }) {
-  const shuffled = useMemo(() => [...items].sort(() => Math.random() - 0.5), [items]);
+  // 一轮只出 12 道：原来一次把整库 80 多道全跑一遍，最后全在重复做会的。
+  // 出题按「没做过 > 做错过 > 还没掌握」，已掌握的要等 7 天后的复习轮才回来。
+  const [roundKey, setRoundKey] = useState(0);
+  const shuffled = useMemo(
+    () => pickByPriority(items, (i) => `cf:${i.s}`, Math.min(CONFUSE_ROUND, items.length)),
+    // roundKey 变了就重新挑一轮
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, roundKey],
+  );
   const [idx, setIdx] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [showResult, setShowResult] = useState(false);
@@ -146,7 +158,7 @@ function ConfuseTab({ items, onScore }: { items: BankConfuse[]; onScore: (correc
       <Card className="p-8 text-center">
         <div className="text-5xl mb-3">🎉</div>
         <div className="font-bold text-lg text-gray-800">辨字完成！</div>
-        <Button className="mt-4" onClick={() => { setIdx(0); setFinished(false); setSelected(null); setShowResult(false); }}>
+        <Button className="mt-4" onClick={() => { setRoundKey((k) => k + 1); setIdx(0); setFinished(false); setSelected(null); setShowResult(false); }}>
           <RotateCcw size={16} className="mr-1" /> 再来一轮
         </Button>
       </Card>
@@ -161,13 +173,17 @@ function ConfuseTab({ items, onScore }: { items: BankConfuse[]; onScore: (correc
     setSelected(opt);
     setShowResult(true);
     const correct = opt === q.a;
-    recordAnswer(correct, STAR_VALUE_MAIN, 'chinese');
+    const mastered = masteryOf(getState(), `cf:${q.s}`) === 'mastered';
+    recordAnswer(correct, mastered ? STAR_VALUE_REVIEW : STAR_VALUE_MAIN, 'chinese', { itemId: `cf:${q.s}` });
     onScore(correct);
   };
 
   return (
     <Card className="p-5">
-      <div className="text-xs text-gray-400 mb-3 text-center">{idx + 1} / {shuffled.length}</div>
+      <div className="text-xs text-gray-400 mb-3 text-center">
+        {idx + 1} / {shuffled.length}
+        {masteryOf(getState(), `cf:${q.s}`) === 'mastered' && <span className="ml-2 text-amber-600">复习 · 1⭐</span>}
+      </div>
       <div className="text-lg text-gray-800 text-center mb-5 leading-relaxed">{displaySentence}</div>
       <div className="grid grid-cols-2 gap-3">
         {q.o.map((opt) => {

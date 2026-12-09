@@ -115,6 +115,10 @@ export function migrateAppState(state: AppState): boolean {
     state.answerRecords = [];
     changed = true;
   }
+  if (!state.itemLog || typeof state.itemLog !== 'object') {
+    state.itemLog = {};
+    changed = true;
+  }
   // 花园地块数量固定 6 块，旧版本可能少于 6
   if (state.garden && Array.isArray(state.garden.plots) && state.garden.plots.length < 6) {
     while (state.garden.plots.length < 6) {

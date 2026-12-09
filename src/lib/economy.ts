@@ -36,6 +36,11 @@ export const STAR_VALUE_MAIN = 2;
 
 /** 口算热身每答对一题给多少星（单价更低，因为纯机械） */
 export const STAR_VALUE_QUICK = 1;
+/**
+ * 复习价：已经掌握的题再做时只给 1 星。
+ * 复习的价值是「不忘」，不是「挣钱」——不然她会一直刷熟题。
+ */
+export const STAR_VALUE_REVIEW = 1;
 
 /** 口算热身每天前几题给星（第 6 题起仍可练，但不给星） */
 export const QUICK_DAILY_PAID = 5;

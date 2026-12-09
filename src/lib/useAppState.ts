@@ -4,6 +4,7 @@ import { todayStr } from '@/lib/defaultState';
 import { weekLabel } from '@/lib/defaultState';
 import { subscribeState, initState, getStoredFamilyCode, setConflictHandler, updateState, peekLocalCache, pullFromCloud } from '@/lib/syncEngine';
 import { settleDaily } from '@/lib/dailySettle';
+import { recordItem } from '@/lib/itemMemory';
 
 import { isValidFamilyCode } from '@/lib/supabaseClient';
 import {
@@ -140,7 +141,7 @@ export function recordAnswer(
   correct: boolean,
   starReward: number,
   subject: LearningSubject,
-  opts: { quick?: boolean } = {},
+  opts: { quick?: boolean; itemId?: string } = {},
 ): number {
   let earned = 0;
   updateState((s) => {
@@ -191,6 +192,8 @@ export function recordAnswer(
       s.stars = Math.max(0, s.stars - 1);
       rec.starsLost += 1;
     }
+    // 记「这道题做过了」：下一轮出题会避开，也用来判掌握度
+    if (opts.itemId) recordItem(s, opts.itemId, correct);
   });
   return earned;
 }

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { Card, Button, StarBadge } from '@/components/ui';
 import { VoiceRecorder, isRecordingSupported, type RecordingResult } from '@/lib/voiceUtils';
 import { useBank } from '@/lib/bank';
@@ -11,7 +11,10 @@ import { speakText, primeVoices, hasEnglishVoice } from '@/lib/speech';
 import { startListening, isSpeechRecognitionSupported, type ListenHandle, type ListenResult } from '@/lib/speechRecognition';
 import { SpellingTab } from '@/components/SpellingTab';
 import { TypingTab } from '@/components/TypingTab';
-import { STAR_VALUE_MAIN } from '@/lib/economy';
+import { STAR_VALUE_MAIN, STAR_VALUE_REVIEW } from '@/lib/economy';
+import { masteryOf, pickByPriority } from '@/lib/itemMemory';
+import { getState } from '@/lib/syncEngine';
+import { todayStr } from '@/lib/defaultState';
 
 const MAX_RECORD_MS = 6000;
 const WORDS_PER_PAGE = 20;
@@ -130,9 +133,14 @@ function WordsTab({ words, onEarn }: { words: BankWord[]; onEarn: (n: number) =>
   // 单词跟读：点「我读会了」记一次掌握，当天前若干个词给星
   const [learned, setLearned] = useState<Set<string>>(new Set());
   const [lastEarn, setLastEarn] = useState<{ word: string; stars: number } | null>(null);
+  const [note, setNote] = useState('');
 
-  const totalPages = Math.ceil(words.length / WORDS_PER_PAGE);
-  const pageWords = words.slice(page * WORDS_PER_PAGE, (page + 1) * WORDS_PER_PAGE);
+  // 不再按字母表顺序翻页：没读过的排前面，已经掌握的排到最后，
+  // 这样她翻两页看到的都是「还不会」的词，而不是反复读会的那几十个。
+  const ordered = useMemo(() => pickByPriority(words, (w) => `en:${w.w}`, words.length), [words]);
+
+  const totalPages = Math.ceil(ordered.length / WORDS_PER_PAGE);
+  const pageWords = ordered.slice(page * WORDS_PER_PAGE, (page + 1) * WORDS_PER_PAGE);
 
   const handleSpeak = (w: BankWord) => {
     setSpeakErr('');
@@ -145,7 +153,15 @@ function WordsTab({ words, onEarn }: { words: BankWord[]; onEarn: (n: number) =>
   const handleLearned = (w: BankWord) => {
     if (learned.has(w.w)) return;
     setLearned((s) => new Set(s).add(w.w));
-    const got = recordAnswer(true, STAR_VALUE_MAIN, 'english');
+    const id = `en:${w.w}`;
+    // 一个词一天只算一次：不然点一遍「读会了」就能反复领星
+    if (getState()?.itemLog?.[id]?.last === todayStr()) {
+      setNote(`${w.w} 今天已经练过了，明天再来`);
+      setTimeout(() => setNote(''), 2500);
+      return;
+    }
+    const price = masteryOf(getState(), id) === 'mastered' ? STAR_VALUE_REVIEW : STAR_VALUE_MAIN;
+    const got = recordAnswer(true, price, 'english', { itemId: id });
     if (got > 0) {
       onEarn(got);
       setLastEarn({ word: w.w, stars: got });
@@ -159,6 +175,12 @@ function WordsTab({ words, onEarn }: { words: BankWord[]; onEarn: (n: number) =>
         <div className="flex items-center gap-2 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 text-xs text-rose-600">
           <VolumeX size={14} className="shrink-0" />
           <span>{speakErr}</span>
+        </div>
+      )}
+
+      {note && (
+        <div className="text-center text-xs font-medium text-gray-500 bg-gray-50 border border-gray-200 rounded-xl py-2">
+          {note}
         </div>
       )}
 
@@ -185,7 +207,10 @@ function WordsTab({ words, onEarn }: { words: BankWord[]; onEarn: (n: number) =>
                     {w.e && <span className="text-xl">{w.e}</span>}
                     <div>
                       <div className="font-bold text-gray-800 text-sm">{w.w}</div>
-                      <div className="text-xs text-gray-400">{w.zh}</div>
+                      <div className="text-xs text-gray-400">
+                        {w.zh}
+                        {masteryOf(getState(), `en:${w.w}`) === 'mastered' && <span className="ml-1 text-amber-500">· 复习</span>}
+                      </div>
                     </div>
                   </div>
                   <Volume2 size={16} className={`shrink-0 ${speaking === w.w ? 'text-orange-500' : 'text-gray-300'}`} />
