@@ -17,6 +17,8 @@ export function HomePage({ state, navigate }: HomePageProps) {
   const [freeOpen, setFreeOpen] = useState(false);
   const pet = state.pets[selectedPet];
   const cloud = getCloudStatus();
+  const bankTotal = (state.bank.checking || 0) + (state.bank.fixed || 0);
+  const grandTotal = state.stars + bankTotal;
   const today = todayStr();
   const grid = buildTodayGrid(state, today);
 
@@ -54,7 +56,12 @@ export function HomePage({ state, navigate }: HomePageProps) {
             )}
           </div>
         </div>
-        <StarBadge amount={state.stars} size="lg" />
+        <div className="text-right">
+          <StarBadge amount={grandTotal} size="lg" />
+          <div className="text-[11px] text-gray-400 mt-1">
+            手头 {state.stars} · 银行 {bankTotal}
+          </div>
+        </div>
       </div>
 
       {/* 今天的三格：强项打头（决定她今天来不来），弱项写清理由，自由格留出口 */}
