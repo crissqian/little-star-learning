@@ -115,7 +115,7 @@ function stopAudio() {
   }
 }
 
-/** 用 <audio> 播放一段音频（用于将来的云端 TTS，现在留作扩展点） */
+/** 用 <audio> 播放一段音频（用于云端 TTS） */
 export function playAudioUrl(url: string): Promise<void> {
   stopAudio();
   return new Promise((resolve, reject) => {
@@ -126,6 +126,52 @@ export function playAudioUrl(url: string): Promise<void> {
     audio.onerror = () => reject(new Error('音频播放失败'));
     void audio.play().catch(reject);
   });
+}
+
+/** 有道词典发声地址：不依赖设备语音包 */
+function youdaoUrl(text: string): string {
+  return `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&type=2`;
+}
+
+/**
+ * 播放云端音频，只等到「真的开始出声」就返回，不等播完。
+ * 为什么要这么写：鸿蒙平板上 getVoices() 是 0，系统 TTS 一句也不出，
+ * 而 Mac 上有语音包所以能响 —— 同一份代码两种表现。云端音频是唯一通吃的路。
+ */
+function playAudioStarted(url: string, waitMs = 1600): Promise<void> {
+  stopAudio();
+  return new Promise((resolve, reject) => {
+    const audio = new Audio(url);
+    audio.preload = 'auto';
+    currentAudio = audio;
+    let settled = false;
+    const finish = (err?: Error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (err) reject(err);
+      else resolve();
+    };
+    const timer = setTimeout(() => {
+      if (audio.readyState >= 2) finish();
+      else finish(new Error('音频加载超时'));
+    }, waitMs);
+    audio.onplaying = () => finish();
+    audio.onended = () => finish();
+    audio.onerror = () => finish(new Error('音频加载失败'));
+    void audio.play().catch((e) => finish(e as Error));
+  });
+}
+
+async function tryCloudSpeech(text: string, lang: 'en' | 'zh'): Promise<boolean> {
+  if (lang !== 'en') return false; // 目前只有英文音源稳定
+  if (!text.trim()) return false;
+  try {
+    await playAudioStarted(youdaoUrl(text));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function synthSpeak(text: string, opts: SpeakOptions): Promise<SpeakResult> {
@@ -177,11 +223,20 @@ function synthSpeak(text: string, opts: SpeakOptions): Promise<SpeakResult> {
  * 必须在用户点击的同步调用栈里调用（不要在 await 之后才调），否则部分内核会拒绝发声。
  */
 export async function speakText(text: string, opts: SpeakOptions = {}): Promise<SpeakResult> {
-  if (!isBrowser || !('speechSynthesis' in window)) {
+  if (!isBrowser) {
     return { ok: false, reason: 'unsupported', message: '当前环境不支持语音朗读' };
   }
 
   stopAudio();
+
+  // 0) 云端音频优先：平板（鸿蒙）没有系统语音包，这条是唯一能出声的路
+  if (await tryCloudSpeech(text, opts.lang ?? 'en')) {
+    return { ok: true };
+  }
+
+  if (!('speechSynthesis' in window)) {
+    return { ok: false, reason: 'unsupported', message: '当前环境不支持语音朗读' };
+  }
 
   // 语音列表可能还是空的（首次）。先把 speak 立刻发出去，
   // 因为部分内核要求手势内同步调用；同时并行等 voices 补齐。
