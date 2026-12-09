@@ -39,9 +39,15 @@ const TALENT_DIM: Record<GridSubject, (keyof TalentScore)[]> = {
   math: ['math', 'logic'],
 };
 
-export const STRONG_COUNT = 8;
-export const WEAK_COUNT = 5;
-export const FREE_COUNT = 5;
+/**
+ * 每天三格的题量（v3 起：10 + 6 + 6 = 22 题）。
+ * 为什么是 22 题：一周 7 天都要做，按 2 星/题算 22 × 2 = 44 星/天，
+ * 44 × 7 = 308，正好被周学习上限 300 卡住 —— 想拿满 300 就必须每天做满三格。
+ * 原来 8 + 5 + 5 = 18 题只有 126 星/周，怎么坚持都够不到 300。
+ */
+export const STRONG_COUNT = 10;
+export const WEAK_COUNT = 6;
+export const FREE_COUNT = 6;
 
 /** 少于这么多题，认为「没数据」，不参与排名 */
 const MIN_SAMPLE = 5;

@@ -84,11 +84,11 @@ function check(name: string, cond: boolean, extra?: unknown) {
 // ---- 用例 4：今天做够了 → 完成 ----
 {
   const g = buildTodayGrid(
-    state({ records: [{ date: TODAY, bySubject: { chinese: { correct: 8, wrong: 0 }, math: { correct: 5, wrong: 0 } } }] }),
+    state({ records: [{ date: TODAY, bySubject: { chinese: { correct: 10, wrong: 0 }, math: { correct: 6, wrong: 1 } } }] }),
     TODAY,
   );
-  check('4.1 强项格达标（今天做了 8 题）', g.strong.finished === true, g.strong);
-  check('4.2 弱项格达标（数学 5 题）', g.weak.finished === true, g.weak);
+  check('4.1 强项格达标（今天做了 10 题）', g.strong.finished === true, g.strong);
+  check('4.2 弱项格达标（数学 6 题）', g.weak.finished === true, g.weak);
   check('4.3 自由格还没挑，不算通关', g.allDone === false && g.free === null);
 }
 
@@ -96,7 +96,7 @@ function check(name: string, cond: boolean, extra?: unknown) {
 {
   const g = buildTodayGrid(
     state({
-      records: [{ date: TODAY, bySubject: { chinese: { correct: 8, wrong: 0 }, math: { correct: 5, wrong: 1 }, english: { correct: 5, wrong: 0 } } }],
+      records: [{ date: TODAY, bySubject: { chinese: { correct: 10, wrong: 0 }, math: { correct: 6, wrong: 1 }, english: { correct: 6, wrong: 0 } } }],
       todayGrid: { date: TODAY, free: 'english' },
     }),
     TODAY,

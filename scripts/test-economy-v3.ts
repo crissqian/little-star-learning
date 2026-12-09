@@ -59,14 +59,14 @@ const check = (name: string, got: unknown, want: unknown) => {
   console.log(`${ok ? '✅' : '❌'} ${name}  得到 ${JSON.stringify(got)}  期望 ${JSON.stringify(want)}`);
 };
 
-// 1. 每日三格 18 题（强项 8 + 弱项 5 + 自由 5，分三科）
+// 1. 每日三格 22 题（强项 10 + 弱项 6 + 自由 6，分三科）
 const day1 = simulateDay([
-  { subject: 'chinese', count: 8 },
-  { subject: 'math', count: 5 },
-  { subject: 'english', count: 5 },
+  { subject: 'chinese', count: 10 },
+  { subject: 'math', count: 6 },
+  { subject: 'english', count: 6 },
 ]);
-check('三格 18 题一天 = 36 星', day1.day, 36);
-check('分科明细 16/10/10', day1.bySubject, { chinese: 16, math: 10, english: 10 });
+check('三格 22 题一天 = 44 星', day1.day, 44);
+check('分科明细 20/12/12', day1.bySubject, { chinese: 20, math: 12, english: 12 });
 
 // 2. 一天狂做单科 20 题：第 7 题起 1 星，第 13 题起 0 星
 const day2 = simulateDay([{ subject: 'math', count: 20 }]);
@@ -92,12 +92,16 @@ const day5 = simulateDay([
 ]);
 check('口算 5 + 应用题 16 = 21（数学科额 24 够用）', day5.bySubject.math, 21);
 
-// 6. 一周 7 天各 36 星 = 252，不到 300（说明还得加练才能到 300）
+// 6. 一周 7 天各 44 星 = 308 → 第 7 天被周上限截到 300
 let week = 0;
 for (let d = 0; d < 7; d += 1) {
-  week += simulateDay([{ subject: 'chinese', count: 8 }, { subject: 'math', count: 5 }, { subject: 'english', count: 5 }], week).day;
+  week += simulateDay([
+    { subject: 'chinese', count: 10 },
+    { subject: 'math', count: 6 },
+    { subject: 'english', count: 6 },
+  ], week).day;
 }
-check('一周按三格节奏 = 252 星（离 300 还差 48）', week, 252);
+check('一周每天做满三格 = 300（第 7 天只补到 36）', week, 300);
 
 // 7. 一周每天拉满 45 → 会撞周上限 300
 let week2 = 0;
