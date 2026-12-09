@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import type { AppState } from '@/types';
+import type { AppState, VoiceNote } from '@/types';
 import { Card, Button, Modal } from '@/components/ui';
 import { listBackups, restoreBackup, type BackupInfo } from '@/lib/syncEngine';
 import { updateState } from '@/lib/syncEngine';
@@ -26,6 +26,79 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
       listBackups(state.familyCode).then(setBackups);
     }
   }, [tab, state.familyCode]);
+
+  /** 一条录音卡片：播放 + 手动批改（好 / 需再练） */
+  const renderNoteCard = (note: VoiceNote, excerpt?: string) => {
+    const review = state.parentReview[note.id];
+    return (
+      <Card key={note.id} className="p-3">
+        <div className="flex items-center gap-3 mb-2">
+          <button
+            onClick={() => {
+              if (audioRef.current) {
+                audioRef.current.src = note.dataUrl;
+                void audioRef.current.play();
+              }
+            }}
+            className="w-10 h-10 rounded-full flex items-center justify-center bg-sky-500 text-white shrink-0"
+          >
+            <Play size={18} />
+          </button>
+          <div className="flex-1 min-w-0">
+            <div className="font-medium text-gray-700 text-sm truncate">{note.word}</div>
+            <div className="text-xs text-gray-400">
+              {new Date(note.createdAt).toLocaleString('zh-CN')} · {Math.round(note.durationMs / 1000)}秒
+            </div>
+          </div>
+        </div>
+        {excerpt && (
+          <div className="text-xs text-gray-500 bg-gray-50 rounded-lg p-2 mb-2 whitespace-pre-wrap">
+            {excerpt}
+          </div>
+        )}
+        <div className="flex gap-2">
+          <button
+            onClick={() => {
+              // 同一条录音只发一次奖励；再点只是改评价，不重复发星。
+              // 以前这里没有去重，家长手滑多点几下就多出几十颗。
+              if (review === 'good') return;
+              updateState((s) => {
+                const prev = s.parentReview[note.id];
+                s.parentReview[note.id] = 'good';
+                if (prev !== 'good') {
+                  grantSideIncome(s, 'parent', PARENT_PRAISE_STAR_REWARD, '家长点赞');
+                }
+              });
+            }}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-medium transition-all ${
+              review === 'good'
+                ? 'bg-emerald-500 text-white'
+                : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
+            }`}
+          >
+            <ThumbsUp size={16} /> 好 (+{PARENT_PRAISE_STAR_REWARD}⭐)
+          </button>
+          <button
+            onClick={() => {
+              updateState((s) => {
+                s.parentReview[note.id] = 'needs_work';
+              });
+            }}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-medium transition-all ${
+              review === 'needs_work'
+                ? 'bg-amber-500 text-white'
+                : 'bg-amber-50 text-amber-600 hover:bg-amber-100'
+            }`}
+          >
+            <ThumbsDown size={16} /> 需再练
+          </button>
+        </div>
+      </Card>
+    );
+  };
+
+  const journalNotes = state.voiceNotes.filter((n) => n.kind === 'journal');
+  const repeatNotes = state.voiceNotes.filter((n) => n.kind !== 'journal');
 
   const handleRestore = async (backup: BackupInfo) => {
     const ok = await restoreBackup(state.familyCode, backup.id);
@@ -145,88 +218,37 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
       {tab === 'voice' && (
         <>
           <Card className="p-4">
-            <div className="font-bold text-gray-800 mb-2">英语跟读录音</div>
-            <div className="text-sm text-gray-400">
-              孩子最近录的英语跟读片段。点击播放试听，然后标记「好」或「需再练」。
+            <div className="font-bold text-gray-800 mb-2">录音批改</div>
+            <div className="text-sm text-gray-400 leading-relaxed">
+              听一遍，点「好」给 {PARENT_PRAISE_STAR_REWARD} 颗星，点「需再练」不发星。同一条录音只发一次。
             </div>
           </Card>
 
-          {state.voiceNotes.length === 0 && (
-            <Card className="p-6 text-center text-gray-400 text-sm">
-              还没有录音记录。孩子在英语跟读页面录音后，会在这里显示。
+          <div className="text-sm font-bold text-gray-600 pt-1">本周周记口述</div>
+          {journalNotes.length === 0 ? (
+            <Card className="p-5 text-center text-gray-400 text-sm">
+              还没有周记录音。孩子在周记页按一下麦克风就能录，最多 60 秒。
             </Card>
+          ) : (
+            <div className="space-y-2">
+              {journalNotes.map((note) => {
+                const wk = note.word.replace(/^周记\s*/, '');
+                const journal = state.journals.find((j) => j.weekLabel === wk);
+                return renderNoteCard(note, journal?.text);
+              })}
+            </div>
           )}
 
-          <div className="space-y-2">
-            {state.voiceNotes.map((note) => {
-              const review = state.parentReview[note.id];
-              return (
-                <Card key={note.id} className="p-3">
-                  <div className="flex items-center gap-3 mb-2">
-                    <button
-                      onClick={() => {
-                        if (audioRef.current) {
-                          audioRef.current.src = note.dataUrl;
-                          void audioRef.current.play();
-                        }
-                      }}
-                      className="w-10 h-10 rounded-full flex items-center justify-center bg-sky-500 text-white shrink-0"
-                    >
-                      <Play size={18} />
-                    </button>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium text-gray-700 text-sm truncate">{note.word}</div>
-                      <div className="text-xs text-gray-400">
-                        {new Date(note.createdAt).toLocaleString('zh-CN')} · {Math.round(note.durationMs / 1000)}秒
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => {
-                        // 同一条录音只发一次奖励；再点只是改评价，不重复发星。
-                        // 以前这里没有去重，家长手滑多点几下就多出几十颗。
-                        if (review === 'good') return;
-                        updateState((s) => {
-                          const prev = s.parentReview[note.id];
-                          s.parentReview[note.id] = 'good';
-                          if (prev !== 'good') {
-                            grantSideIncome(
-                              s,
-                              'parent',
-                              PARENT_PRAISE_STAR_REWARD,
-                              '家长点赞',
-                            );
-                          }
-                        });
-                      }}
-                      className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-medium transition-all ${
-                        review === 'good'
-                          ? 'bg-emerald-500 text-white'
-                          : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
-                      }`}
-                    >
-                      <ThumbsUp size={16} /> 好 (+{PARENT_PRAISE_STAR_REWARD}⭐)
-                    </button>
-                    <button
-                      onClick={() => {
-                        updateState((s) => {
-                          s.parentReview[note.id] = 'needs_work';
-                        });
-                      }}
-                      className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-medium transition-all ${
-                        review === 'needs_work'
-                          ? 'bg-amber-500 text-white'
-                          : 'bg-amber-50 text-amber-600 hover:bg-amber-100'
-                      }`}
-                    >
-                      <ThumbsDown size={16} /> 需再练
-                    </button>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
+          <div className="text-sm font-bold text-gray-600 pt-1">英语跟读</div>
+          {repeatNotes.length === 0 ? (
+            <Card className="p-5 text-center text-gray-400 text-sm">
+              还没有跟读录音。孩子在英语页录音后，会在这里显示。
+            </Card>
+          ) : (
+            <div className="space-y-2">
+              {repeatNotes.map((note) => renderNoteCard(note))}
+            </div>
+          )}
 
           <audio ref={audioRef} />
         </>

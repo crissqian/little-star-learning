@@ -18,7 +18,8 @@ interface JournalPageProps {
 }
 
 const moodEmojis = ['😄', '😊', '😐', '😢', '😡', '🤔', '😴', '🥳'];
-const MAX_RECORD_MS = 6000;
+// 周记是"口述一段话"，6 秒不够用；跟读才需要短。60 秒足够讲完一周的事。
+const MAX_RECORD_MS = 60000;
 
 /** 数「有效字数」：去掉所有空白再算，避免孩子拿空格凑数 */
 function countChars(t: string): number {
@@ -226,42 +227,48 @@ export function JournalPage({ state }: JournalPageProps) {
     let quotaFull = false;
 
     updateState((s) => {
+      const wk = weekLabel();
       const existing = s.journals.find((j) => j.weekLabel === weekLabel());
       if (existing) {
         // 本周已有周记：只更新内容，**不再发星**。
         // 以前这里无条件 s.stars += 3，改一个字保存一次就能刷一次。
         existing.text = text;
         existing.mood = mood;
-        existing.hasVoice = !!clipDataUrl;
+        // 之前录过音、这次只改文字，不能把 hasVoice 抹掉
+        existing.hasVoice = existing.hasVoice || !!clipDataUrl;
         earned = 0;
-        return;
+      } else {
+        s.journals.push({
+          id: genId('journal'),
+          weekLabel: wk,
+          date: new Date().toISOString(),
+          text,
+          mood,
+          hasVoice: !!clipDataUrl,
+        });
+
+        // 走副业额度池：每周副业合计 100 星，写周记只是其中一项
+        s.journalSubmittedDate = todayStr();
+        earned = grantSideIncome(s, 'journal', JOURNAL_STAR_REWARD, `写周记 ${wk}`);
+        if (earned === 0) quotaFull = true;
       }
 
-      const wk = weekLabel();
-      s.journals.push({
-        id: genId('journal'),
-        weekLabel: wk,
-        date: new Date().toISOString(),
-        text,
-        mood,
-        hasVoice: !!clipDataUrl,
-      });
-
-      // 走副业额度池：每周副业合计 100 星，写周记只是其中一项
-      s.journalSubmittedDate = todayStr();
-      earned = grantSideIncome(s, 'journal', JOURNAL_STAR_REWARD, `写周记 ${wk}`);
-      if (earned === 0) quotaFull = true;
-
       if (clipDataUrl && journalClip) {
+        const label = `周记 ${wk}`;
         const note: VoiceNote = {
           id: genId('voice'),
-          word: `周记 ${wk}`,
+          kind: 'journal',
+          word: label,
           createdAt: new Date().toISOString(),
           durationMs: journalClip.durationMs,
           mime: journalClip.mime,
           dataUrl: journalClip.dataUrl,
         };
-        s.voiceNotes = [note, ...s.voiceNotes].slice(0, 3);
+        // 同一周重录就替换旧那条；周记和英语跟读各留 3 条，互不挤占
+        const kept = s.voiceNotes.filter((n) => !(n.kind === 'journal' && n.word === label));
+        const journalNotes = [note, ...kept.filter((n) => n.kind === 'journal')].slice(0, 3);
+        const repeatNotes = kept.filter((n) => n.kind !== 'journal').slice(0, 3);
+        s.voiceNotes = [...journalNotes, ...repeatNotes];
       }
     });
 
@@ -381,7 +388,7 @@ export function JournalPage({ state }: JournalPageProps) {
               >
                 <Mic size={20} />
               </button>
-              <div className="text-sm text-gray-500">录音（最多6秒），保存后随周记一起上传</div>
+              <div className="text-sm text-gray-500">录音（最多60秒），可以念给爸爸妈妈听</div>
             </div>
           )}
 

@@ -125,6 +125,8 @@ export interface InventoryItem {
 export interface VoiceNote {
   id: string;
   word: string;
+  /** repeat=英语跟读片段（默认，老数据都按这个看）；journal=周记口述 */
+  kind?: 'repeat' | 'journal';
   createdAt: string;
   durationMs: number;
   mime: string;

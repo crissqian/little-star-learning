@@ -10,6 +10,18 @@ Deno.serve(async (req: Request) => {
     return new Response(null, { status: 200, headers: corsHeaders });
   }
 
+  // 【已停用】语音链路走方案 C：只录音 + 家长手动批改，不做自动转写。
+  // 这个函数从未部署过，且需要 OPENAI_API_KEY 与音频出境。
+  // 现在显式返回 501，避免任何误调用被当成"服务坏了"。
+  // 将来若要做（方案 B：国内 ASR + 备案域名），从这里恢复。
+  return new Response(
+    JSON.stringify({
+      disabled: true,
+      reason: "transcription disabled (plan C: record only, parent reviews)",
+    }),
+    { status: 501, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+  );
+
   try {
     const { audioUrl, audioBase64, mime, language } = await req.json();
 
