@@ -9965,6 +9965,256 @@
       "w": "box",
       "zh": "盒子",
       "e": "📦"
+    },
+    {
+      "w": "bake",
+      "zh": "烘烤",
+      "e": "🥐"
+    },
+    {
+      "w": "gate",
+      "zh": "大门",
+      "e": "🚧"
+    },
+    {
+      "w": "wave",
+      "zh": "海浪",
+      "e": "🌊"
+    },
+    {
+      "w": "bone",
+      "zh": "骨头",
+      "e": "🦴"
+    },
+    {
+      "w": "cone",
+      "zh": "圆锥",
+      "e": "🍦"
+    },
+    {
+      "w": "cube",
+      "zh": "正方体",
+      "e": "🧊"
+    },
+    {
+      "w": "rope",
+      "zh": "绳子",
+      "e": "🪢"
+    },
+    {
+      "w": "note",
+      "zh": "笔记",
+      "e": "📝"
+    },
+    {
+      "w": "snail",
+      "zh": "蜗牛",
+      "e": "🐌"
+    },
+    {
+      "w": "whale",
+      "zh": "鲸鱼",
+      "e": "🐋"
+    },
+    {
+      "w": "seal",
+      "zh": "海豹",
+      "e": "🦭"
+    },
+    {
+      "w": "goat",
+      "zh": "山羊",
+      "e": "🐐"
+    },
+    {
+      "w": "soap",
+      "zh": "肥皂",
+      "e": "🧼"
+    },
+    {
+      "w": "seed",
+      "zh": "种子",
+      "e": "🌱"
+    },
+    {
+      "w": "light",
+      "zh": "光亮",
+      "e": "💡"
+    },
+    {
+      "w": "bright",
+      "zh": "明亮的",
+      "e": "✨"
+    },
+    {
+      "w": "flight",
+      "zh": "飞行",
+      "e": "🛫"
+    },
+    {
+      "w": "storm",
+      "zh": "暴风雨",
+      "e": "⛈️"
+    },
+    {
+      "w": "shadow",
+      "zh": "影子",
+      "e": "👤"
+    },
+    {
+      "w": "story",
+      "zh": "故事",
+      "e": "📖"
+    },
+    {
+      "w": "idea",
+      "zh": "主意",
+      "e": "💭"
+    },
+    {
+      "w": "fact",
+      "zh": "事实",
+      "e": "📌"
+    },
+    {
+      "w": "reason",
+      "zh": "原因",
+      "e": "🔍"
+    },
+    {
+      "w": "question",
+      "zh": "问题",
+      "e": "❓"
+    },
+    {
+      "w": "answer",
+      "zh": "回答",
+      "e": "💬"
+    },
+    {
+      "w": "think",
+      "zh": "思考",
+      "e": "🤔"
+    },
+    {
+      "w": "learn",
+      "zh": "学习",
+      "e": "🎓"
+    },
+    {
+      "w": "share",
+      "zh": "分享",
+      "e": "🤝"
+    },
+    {
+      "w": "build",
+      "zh": "建造",
+      "e": "🧱"
+    },
+    {
+      "w": "measure",
+      "zh": "测量",
+      "e": "📏"
+    },
+    {
+      "w": "compare",
+      "zh": "比较",
+      "e": "⚖️"
+    },
+    {
+      "w": "find",
+      "zh": "寻找",
+      "e": "🔎"
+    },
+    {
+      "w": "guess",
+      "zh": "猜测",
+      "e": "🎯"
+    },
+    {
+      "w": "show",
+      "zh": "展示",
+      "e": "🖼️"
+    },
+    {
+      "w": "first",
+      "zh": "首先",
+      "e": "1️⃣"
+    },
+    {
+      "w": "next",
+      "zh": "接着",
+      "e": "➡️"
+    },
+    {
+      "w": "same",
+      "zh": "相同的",
+      "e": "🟰"
+    },
+    {
+      "w": "different",
+      "zh": "不同的",
+      "e": "🔀"
+    },
+    {
+      "w": "plant",
+      "zh": "植物",
+      "e": "🪴"
+    },
+    {
+      "w": "root",
+      "zh": "树根",
+      "e": "🌿"
+    },
+    {
+      "w": "soil",
+      "zh": "土壤",
+      "e": "🪨"
+    },
+    {
+      "w": "rock",
+      "zh": "岩石",
+      "e": "🪨"
+    },
+    {
+      "w": "sand",
+      "zh": "沙子",
+      "e": "🏖️"
+    },
+    {
+      "w": "earth",
+      "zh": "地球",
+      "e": "🌍"
+    },
+    {
+      "w": "planet",
+      "zh": "行星",
+      "e": "🪐"
+    },
+    {
+      "w": "ocean",
+      "zh": "海洋",
+      "e": "🌊"
+    },
+    {
+      "w": "desert",
+      "zh": "沙漠",
+      "e": "🏜️"
+    },
+    {
+      "w": "insect",
+      "zh": "昆虫",
+      "e": "🐞"
+    },
+    {
+      "w": "magnet",
+      "zh": "磁铁",
+      "e": "🧲"
+    },
+    {
+      "w": "heat",
+      "zh": "热量",
+      "e": "🔥"
     }
   ],
   "SENTENCES": [
@@ -10239,6 +10489,102 @@
     {
       "en": "It's a beautiful day.",
       "cn": "今天天气真好。"
+    },
+    {
+      "en": "The snail walks on a green leaf.",
+      "cn": "蜗牛在一片绿叶上爬行。"
+    },
+    {
+      "en": "A big whale swims in the deep ocean.",
+      "cn": "一只大鲸鱼在深海里游泳。"
+    },
+    {
+      "en": "We can bake a sweet cake at home.",
+      "cn": "我们可以在家里烤一个甜蛋糕。"
+    },
+    {
+      "en": "Please close the garden gate.",
+      "cn": "请关上花园的大门。"
+    },
+    {
+      "en": "The bright sun makes a long shadow.",
+      "cn": "明亮的太阳照出长长的影子。"
+    },
+    {
+      "en": "Wash your hands with water and soap.",
+      "cn": "用清水和肥皂洗手。"
+    },
+    {
+      "en": "A seed needs soil and water to grow.",
+      "cn": "种子需要土壤和水才能生长。"
+    },
+    {
+      "en": "Look at the stars in the dark sky.",
+      "cn": "看夜空里的星星。"
+    },
+    {
+      "en": "First, read the story carefully.",
+      "cn": "首先，认真读一遍故事。"
+    },
+    {
+      "en": "Next, find the main idea of the text.",
+      "cn": "接着，找出短文的中心意思。"
+    },
+    {
+      "en": "Can you share your idea with the class?",
+      "cn": "你能和全班同学分享你的想法吗？"
+    },
+    {
+      "en": "Let us compare these two pictures.",
+      "cn": "让我们比较一下这两张图画。"
+    },
+    {
+      "en": "I have a good question for you.",
+      "cn": "我有一个好问题想问你。"
+    },
+    {
+      "en": "Think carefully before you answer.",
+      "cn": "回答之前先仔细想一想。"
+    },
+    {
+      "en": "These two books are not the same.",
+      "cn": "这两本书不一样。"
+    },
+    {
+      "en": "We learn new words every single day.",
+      "cn": "我们每天都学习新单词。"
+    },
+    {
+      "en": "Plants need sunlight because light helps them grow.",
+      "cn": "植物需要阳光，因为光能帮助它们生长。"
+    },
+    {
+      "en": "The roots take water from the wet soil.",
+      "cn": "植物的根从湿润的土壤里吸收水分。"
+    },
+    {
+      "en": "A magnet can pull small iron nails.",
+      "cn": "磁铁能吸起小铁钉。"
+    },
+    {
+      "en": "Ice melts into water when it gets warm.",
+      "cn": "冰变暖和时就会融化成水。"
+    },
+    {
+      "en": "The earth moves around the sun every year.",
+      "cn": "地球每年围绕太阳转动。"
+    },
+    {
+      "en": "Every insect has six legs on its body.",
+      "cn": "每只昆虫身体上都有六条腿。"
+    },
+    {
+      "en": "We measure the table with a long ruler.",
+      "cn": "我们用长尺子量一量桌子。"
+    },
+    {
+      "en": "I like science because we can explore nature.",
+      "cn": "我喜欢科学，因为我们可以探索大自然。"
     }
   ],
   "ENCY": [
@@ -13101,7 +13447,7 @@
     "grade": "二年级",
     "version": "g2-v5",
     "source": "小星星学习岛 v4  original bank",
-    "patch": "+ READING 6 篇（算术的故事，源自《极简算术史》洛克哈特）2026-12-09｜+ MATH 应用题 30 道（无除法，读题→列式→算，2026-12-09）｜+ MATH 数感 10 题（m31–m40）、搭配 2 题（m41–m42），搭配类改为卡片配对互动（2026-12-09）；配袜子加 mustMatch（必须同花色才算配成）｜+ MATH 应用题 30 道（m43–m72，一步/两步/干扰条件各10道，2026-12-10）｜+ CONFUSE 常混字辨析 20 题（2026-12-10）"
+    "patch": "+ READING 6 篇（算术的故事，源自《极简算术史》洛克哈特）2026-12-09｜+ MATH 应用题 30 道（无除法，读题→列式→算，2026-12-09）｜+ MATH 数感 10 题（m31–m40）、搭配 2 题（m41–m42），搭配类改为卡片配对互动（2026-12-09）；配袜子加 mustMatch（必须同花色才算配成）｜+ MATH 应用题 30 道（m43–m72，一步/两步/干扰条件各10道，2026-12-10）｜+ CONFUSE 常混字辨析 20 题（2026-12-10）｜+ WORDS 50 词 & SENTENCES 24 句（可汗学院自然拼读/ELA/科学语境，2026-12-10）"
   },
   "MATH": [
     {
