@@ -27,7 +27,7 @@ export const characterQuestions: CharacterQuestion[] = [
   { id: 'c15', character: '得', options: ['笑（ ）露小牙', '蓝蓝（ ）天', '大声（ ）读', '红红（ ）脸'], answer: '笑（ ）露小牙', hint: '双人「得」前面是动作，后面写怎么样' },
   { id: 'c16', character: '己', options: ['自（ ）做', '（ ）经停了', '（ ）蛇年', '（ ）前'], answer: '自（ ）做', hint: '「自己」的「己」开口不封口' },
   { id: 'c17', character: '已', options: ['（ ）经停了', '自（ ）做', '（ ）蛇年', '（ ）外'], answer: '（ ）经停了', hint: '「已经」的「已」竖弯钩出头半封口' },
-  { id: 'c18', character: '巳', options: ['（ ）蛇年', '（ ）经停了', '自（ ）做', '（ ）后'], answer: '（ ）蛇年', hint: '「巳」像一条盘着的小蛇，全封口' },
+  { id: 'c18', character: '记', options: ['（ ）在笔记本上', '（ ）经停了', '自（ ）做', '遵（ ）守法'], answer: '（ ）在笔记本上', hint: '言字旁「记」表示记住、记录、笔记' },
   { id: 'c19', character: '在', options: ['留（ ）教室', '（ ）算一遍', '（ ）见', '一（ ）提醒'], answer: '留（ ）教室', hint: '「在」表示在某个地方或正在做某事' },
   { id: 'c20', character: '再', options: ['（ ）算一遍', '留（ ）家里', '现（ ）', '正（ ）看书'], answer: '（ ）算一遍', hint: '「再」表示又一次、第二次' },
   { id: 'c21', character: '做', options: ['（ ）早操', '（ ）业本', '（ ）位卡', '（ ）下'], answer: '（ ）早操', hint: '「做」常用于做动作、做事、做操' },
