@@ -6,6 +6,7 @@ import { todayStr } from '@/lib/defaultState';
 import { loadBank, peekBank, type BankPlay, type BankReading } from '@/lib/bank';
 import { STAR_VALUE_MAIN, STAR_VALUE_REVIEW } from '@/lib/economy';
 import { masteryOf, pickByPriority } from '@/lib/itemMemory';
+import { splitClauses, saveReadSeconds, avgReadSeconds } from '@/lib/text';
 import { Calculator, RotateCcw, Delete, BookOpenText, Check } from 'lucide-react';
 
 type Level = 'addsub' | 'mul' | 'mixed' | 'challenge';
@@ -158,39 +159,6 @@ function pickRound(pool: BankReading[]): BankReading[] {
     picked.push(...pickByPriority(rest, (q) => q.id, WORD_ROUND - picked.length));
   }
   return picked.filter(Boolean).slice(0, WORD_ROUND);
-}
-
-/**
- * 读题闸门（2026-12-11 新增）：
- *   她的习惯是「先排掉不可能，再一个个校」，题干根本没读完就动笔。
- *   所以这里改成两段：先把每一句点掉（强制读全），再答一个「先算哪一步」的问题，
- *   两段过了才给选项——排除法的底牌被拿掉，剩下的只能用方法。
- *   读全了给 1⭐，闸门答对不额外给星（星只买「读完」，不买「猜对」）。
- */
-function splitClauses(text: string): string[] {
-  return text
-    .split(/[。！？]/)
-    .flatMap((s) => s.split(/[，、；,]/))
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
-/** 读题秒数只存本机，当「体温计」用，不往云端塞 */
-const READTIME_KEY = 'ls_read_seconds';
-function saveReadSeconds(id: string, sec: number) {
-  try {
-    const m = JSON.parse(localStorage.getItem(READTIME_KEY) || '{}');
-    m[id] = sec;
-    localStorage.setItem(READTIME_KEY, JSON.stringify(m));
-  } catch { /* 无痕模式忽略 */ }
-}
-function avgReadSeconds(ids: string[]): number | null {
-  try {
-    const m = JSON.parse(localStorage.getItem(READTIME_KEY) || '{}');
-    const v = ids.map((id) => m[id]).filter((x) => typeof x === 'number') as number[];
-    if (!v.length) return null;
-    return Math.round(v.reduce((a, b) => a + b, 0) / v.length);
-  } catch { return null; }
 }
 
 /**

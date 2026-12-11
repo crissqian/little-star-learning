@@ -7,6 +7,7 @@ import { useBank } from '@/lib/bank';
 import type { BankReading, BankBook } from '@/lib/bank';
 import { BookText, Check, X, ArrowLeft } from 'lucide-react';
 import { STAR_VALUE_MAIN } from '@/lib/economy';
+import { splitClauses, saveReadSeconds } from '@/lib/text';
 
 type Tab = 'reading' | 'book' | 'extra';
 
@@ -89,6 +90,20 @@ function ReadingTab({ items, onEarn }: { items: BankReading[]; onEarn: (n: numbe
 function ReadingView({ item, onBack, onEarn }: { item: BankReading; onBack: () => void; onEarn: (n: number) => void }) {
   const [phase, setPhase] = useState<'reading' | 'quiz' | 'done'>('reading');
   const [qIdx, setQIdx] = useState(0);
+  /** 逐句读文闸门：不点全每一句，就不给「开始答题」 */
+  const [chips, setChips] = useState<number[]>([]);
+  const [readAt, setReadAt] = useState(Date.now());
+  const clauses = splitClauses(item.text);
+  const tapClause = (i: number) => {
+    if (chips.includes(i)) return;
+    const nx = [...chips, i];
+    setChips(nx);
+    if (nx.length >= clauses.length) {
+      saveReadSeconds(item.id, Math.max(1, Math.round((Date.now() - readAt) / 1000)));
+      const got = recordAnswer(true, 1, 'reading');
+      onEarn(got);
+    }
+  };
   const [selected, setSelected] = useState<string | null>(null);
   const [showResult, setShowResult] = useState(false);
   const [correctCount, setCorrectCount] = useState(0);
@@ -99,12 +114,40 @@ function ReadingView({ item, onBack, onEarn }: { item: BankReading; onBack: () =
         <button onClick={onBack} className="text-emerald-500 font-medium text-sm flex items-center gap-1">
           <ArrowLeft size={16} /> 返回列表
         </button>
-        <Card className="p-5">
-          <h3 className="font-bold text-lg text-gray-800 mb-2">{item.t}</h3>
-          <div className="text-xs text-gray-400 mb-3">{item.lv}</div>
-          <p className="text-base leading-relaxed text-gray-700 whitespace-pre-line">{item.text}</p>
+        <Card className="p-5 space-y-3">
+          <h3 className="font-bold text-lg text-gray-800">{item.t}</h3>
+          <div className="text-xs text-gray-400">{item.lv}</div>
+          {chips.length < clauses.length ? (
+            <>
+              <div className="text-xs text-gray-500">一句一句读，读完一块点一块；点全了才能开始答题</div>
+              <div className="flex flex-wrap gap-2">
+                {clauses.map((c, i) => {
+                  const done = chips.includes(i);
+                  return (
+                    <button
+                      key={`${c}-${i}`}
+                      onClick={() => tapClause(i)}
+                      className={`px-3 py-2 rounded-xl border text-sm font-medium transition-all active:scale-95 text-left ${
+                        done ? 'bg-emerald-50 border-emerald-300 text-emerald-700 line-through decoration-emerald-300' : 'bg-white border-gray-200 text-gray-700'
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="text-xs text-gray-400">已读 {chips.length} / {clauses.length} 句</div>
+            </>
+          ) : (
+            <>
+              <p className="text-base leading-relaxed text-gray-700 whitespace-pre-line">{item.text}</p>
+              <div className="text-xs text-emerald-600">全文已读完 · 读文 {Math.max(1, Math.round((Date.now() - readAt) / 1000))} 秒</div>
+            </>
+          )}
         </Card>
-        <Button className="w-full" onClick={() => setPhase('quiz')}>开始答题 →</Button>
+        {chips.length >= clauses.length && (
+          <Button className="w-full" onClick={() => setPhase('quiz')}>开始答题 →</Button>
+        )}
       </div>
     );
   }
