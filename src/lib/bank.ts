@@ -33,7 +33,9 @@ export interface BankPlay {
   mustMatch?: boolean;
   concat?: boolean;
 }
-export interface BankReading { id: string; t: string; lv: string; text: string; qs: BankReadingQ[]; play?: BankPlay; }
+/** 读题闸门：先过这一关才给选项，防止靠排除法跳步 */
+export interface BankGate { q: string; o: string[]; a: string; }
+export interface BankReading { id: string; t: string; lv: string; text: string; qs: BankReadingQ[]; play?: BankPlay; gate?: BankGate; }
 export interface BankBookQ { q: string; o: string[]; a: string; why: string; }
 export interface BankBook { n: number; t: string; qs: BankBookQ[]; }
 export interface BankWord { w: string; zh: string; e: string; }

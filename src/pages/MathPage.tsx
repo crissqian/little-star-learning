@@ -161,6 +161,39 @@ function pickRound(pool: BankReading[]): BankReading[] {
 }
 
 /**
+ * 读题闸门（2026-12-11 新增）：
+ *   她的习惯是「先排掉不可能，再一个个校」，题干根本没读完就动笔。
+ *   所以这里改成两段：先把每一句点掉（强制读全），再答一个「先算哪一步」的问题，
+ *   两段过了才给选项——排除法的底牌被拿掉，剩下的只能用方法。
+ *   读全了给 1⭐，闸门答对不额外给星（星只买「读完」，不买「猜对」）。
+ */
+function splitClauses(text: string): string[] {
+  return text
+    .split(/[。！？]/)
+    .flatMap((s) => s.split(/[，、；,]/))
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/** 读题秒数只存本机，当「体温计」用，不往云端塞 */
+const READTIME_KEY = 'ls_read_seconds';
+function saveReadSeconds(id: string, sec: number) {
+  try {
+    const m = JSON.parse(localStorage.getItem(READTIME_KEY) || '{}');
+    m[id] = sec;
+    localStorage.setItem(READTIME_KEY, JSON.stringify(m));
+  } catch { /* 无痕模式忽略 */ }
+}
+function avgReadSeconds(ids: string[]): number | null {
+  try {
+    const m = JSON.parse(localStorage.getItem(READTIME_KEY) || '{}');
+    const v = ids.map((id) => m[id]).filter((x) => typeof x === 'number') as number[];
+    if (!v.length) return null;
+    return Math.round(v.reduce((a, b) => a + b, 0) / v.length);
+  } catch { return null; }
+}
+
+/**
  * 搭配类的卡片互动：真的用手配一遍，而不是选一个数字。
  * 二上「数学广角·搭配」真正难的是「不重不漏」——这个背不出来，得自己配着数。
  * 配满全部组合算通关；配重复、或同一张卡重复用，当场提示，不扣分。
@@ -262,6 +295,12 @@ function WordTab({ state }: { state: AppState }) {
   const [earned, setEarned] = useState(0);
   const [finished, setFinished] = useState(false);
   const [started, setStarted] = useState(false);
+  /** 每题三段：read 逐句点 → gate 先算哪步 → answer 选答案 */
+  const [phase, setPhase] = useState<'read' | 'gate' | 'answer'>('read');
+  const [chips, setChips] = useState<number[]>([]);
+  const [gatePick, setGatePick] = useState<string | null>(null);
+  const [readAt, setReadAt] = useState(0);
+  const [readTimes, setReadTimes] = useState<number[]>([]);
 
   const begin = (p: BankReading[]) => {
     const picked = pickRound(p);
@@ -277,6 +316,11 @@ function WordTab({ state }: { state: AppState }) {
     setCorrectCount(0);
     setEarned(0);
     setFinished(false);
+    setPhase('read');
+    setChips([]);
+    setGatePick(null);
+    setReadAt(Date.now());
+    setReadTimes([]);
     setStarted(true);
   };
 
@@ -297,6 +341,12 @@ function WordTab({ state }: { state: AppState }) {
         <div className="text-5xl">{acc >= 80 ? '🎉' : acc >= 60 ? '👍' : '💪'}</div>
         <div className="font-bold text-lg text-gray-800">应用题完成！</div>
         <div className="text-gray-500">答对 {correctCount} / {round.length} 题，正确率 {acc}%</div>
+        {readTimes.length > 0 && (
+          <div className="text-sm text-gray-500">
+            读题平均 {Math.round(readTimes.reduce((a, b) => a + b, 0) / readTimes.length)} 秒
+            <span className="text-gray-400">（最快 {Math.min(...readTimes)} 秒 · 最慢 {Math.max(...readTimes)} 秒）</span>
+          </div>
+        )}
         <StarBadge amount={earned} size="lg" />
         <div className="flex gap-2 justify-center pt-2">
           <Button variant="secondary" onClick={() => setStarted(false)}>换一组</Button>
@@ -314,6 +364,7 @@ function WordTab({ state }: { state: AppState }) {
         </Card>
       );
     }
+    const lastAvg = avgReadSeconds(pool.map((x) => x.id));
     return (
       <div className="space-y-3">
         <Card className="p-5">
@@ -323,7 +374,7 @@ function WordTab({ state }: { state: AppState }) {
             </div>
             <div>
               <div className="font-bold text-gray-800">应用题闯关</div>
-              <div className="text-sm text-gray-400">先读题，想清楚用哪一步，再选答案</div>
+              <div className="text-sm text-gray-400">先逐句读题、再说清先算哪一步，最后才出选项</div>
             </div>
           </div>
         </Card>
@@ -337,6 +388,11 @@ function WordTab({ state }: { state: AppState }) {
           );
         })}
         <div className="text-xs text-gray-400 text-center">每轮 5 题，五个角度各一题；搭配类是用卡片自己配，不是选答案</div>
+        {lastAvg !== null && (
+          <div className="text-xs text-gray-500 text-center bg-amber-50 rounded-xl py-2">
+            上次读题平均 <b>{lastAvg}</b> 秒{lastAvg < 15 ? '（偏快，可能在猜）' : '（读进去了）'}
+          </div>
+        )}
         <Button className="w-full" onClick={() => begin(pool)}>开始</Button>
       </div>
     );
@@ -345,6 +401,30 @@ function WordTab({ state }: { state: AppState }) {
   const q = round[idx];
   const ask = q.qs[0];
   const isRight = picked !== null && picked === ask.a;
+  const clauses = splitClauses(q.text);
+  const gate = q.gate;
+
+  const tapClause = (i: number) => {
+    if (chips.includes(i)) return;
+    const nx = [...chips, i];
+    setChips(nx);
+    if (nx.length >= clauses.length) {
+      const sec = Math.max(1, Math.round((Date.now() - readAt) / 1000));
+      saveReadSeconds(q.id, sec);
+      setReadTimes((t) => [...t, sec]);
+      if (!q.play) {
+        const got = recordAnswer(true, 1, 'math');
+        setEarned((e) => e + got);
+      }
+      setPhase(gate && !q.play ? 'gate' : 'answer');
+    }
+  };
+
+  const pickGate = (opt: string) => {
+    if (!gate || gatePick) return;
+    setGatePick(opt);
+    if (opt === gate.a) setPhase('answer');
+  };
 
   const choose = (opt: string) => {
     if (picked) return;
@@ -359,6 +439,10 @@ function WordTab({ state }: { state: AppState }) {
   };
 
   const next = () => {
+    setPhase('read');
+    setChips([]);
+    setGatePick(null);
+    setReadAt(Date.now());
     if (idx + 1 < round.length) {
       setIdx(idx + 1);
       setPicked(null);
@@ -390,13 +474,65 @@ function WordTab({ state }: { state: AppState }) {
           )}
           <span className="text-[11px] text-gray-400">{q.t}</span>
         </div>
-        <div className="text-base leading-relaxed text-gray-800">{q.text}</div>
-        <div className="text-base font-bold text-gray-900">{ask.q}</div>
+        {phase === 'read' ? (
+          <>
+            <div className="text-xs text-gray-500">一句一句读，读完一块点一块；点全了才出选项</div>
+            <div className="flex flex-wrap gap-2">
+              {clauses.map((c, i) => {
+                const done = chips.includes(i);
+                return (
+                  <button
+                    key={`${c}-${i}`}
+                    onClick={() => tapClause(i)}
+                    className={`px-3 py-2 rounded-xl border text-sm font-medium transition-all active:scale-95 ${
+                      done ? 'bg-blue-50 border-blue-300 text-blue-700 line-through decoration-blue-300' : 'bg-white border-gray-200 text-gray-700'
+                    }`}
+                  >
+                    {c}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="text-xs text-gray-400">已读 {chips.length} / {clauses.length} 句</div>
+          </>
+        ) : (
+          <>
+            <div className="text-base leading-relaxed text-gray-800">{q.text}</div>
+            <div className="text-base font-bold text-gray-900">{ask.q}</div>
+          </>
+        )}
       </Card>
 
       {q.play ? (
         <PlayBoard key={q.id} def={q.play} onComplete={completePlay} />
-      ) : (
+      ) : phase === 'gate' && gate ? (
+        <Card className="p-4 space-y-2">
+          <div className="text-sm font-bold text-blue-700">{gate.q}</div>
+          {gate.o.map((opt) => {
+            const chosen = gatePick === opt;
+            const good = opt === gate.a;
+            const style = gatePick === null
+              ? 'bg-white border-gray-200 text-gray-700'
+              : chosen && good
+                ? 'bg-emerald-50 border-emerald-400 text-emerald-700'
+                : chosen
+                  ? 'bg-rose-50 border-rose-300 text-rose-600'
+                  : 'bg-white border-gray-200 text-gray-400';
+            return (
+              <button
+                key={opt}
+                onClick={() => pickGate(opt)}
+                className={`w-full text-left px-4 py-3 rounded-2xl border text-sm font-medium transition-all active:scale-[0.99] ${style}`}
+              >
+                {opt}
+              </button>
+            );
+          })}
+          {gatePick !== null && gatePick !== gate.a && (
+            <div className="text-xs text-amber-600">回到题干里找一找：这一步要用哪几个数？</div>
+          )}
+        </Card>
+      ) : phase !== 'answer' ? null : (
       <div className="space-y-2">
         {ask.o.map((opt) => {
           const chosen = picked === opt;
