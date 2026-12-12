@@ -122,7 +122,7 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
         theme="sky"
         mood="happy"
         icon={<User size={15} />}
-        right={<StarBadge amount={state.stars} size="md" />}
+        right={<StarBadge amount={state.stars + state.bank.checking + state.bank.fixed} size="md" />}
       />
 
       {/* Profile card */}
@@ -134,23 +134,30 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
           <div>
             <div className="font-bold text-lg text-gray-800">{state.childName}</div>
             <div className="text-sm text-gray-400">家庭码: {state.familyCode}</div>
+            <div className="text-xs text-amber-600 mt-1">
+              手上 ⭐{state.stars} · 存钱罐 ⭐{state.bank.checking + state.bank.fixed}
+            </div>
           </div>
           <div className="ml-auto">
-            <StarBadge amount={state.stars} size="lg" />
+            <StarBadge amount={state.stars + state.bank.checking + state.bank.fixed} size="lg" />
           </div>
         </div>
       </Card>
 
       {/* Stats summary */}
       <Card className="p-4">
-        <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="grid grid-cols-4 gap-2 text-center">
           <div className="bg-sky-50 rounded-xl py-3">
             <div className="text-xl font-bold text-sky-600">{state.answerRecords.reduce((a, b) => a + b.correct, 0)}</div>
             <div className="text-xs text-gray-400">累计答对</div>
           </div>
           <div className="bg-amber-50 rounded-xl py-3">
-            <div className="text-xl font-bold text-amber-600">{state.bank.checking + state.bank.fixed}</div>
-            <div className="text-xs text-gray-400">储蓄星星</div>
+            <div className="text-xl font-bold text-amber-600">{state.stars}</div>
+            <div className="text-xs text-gray-400">手上星星</div>
+          </div>
+          <div className="bg-indigo-50 rounded-xl py-3">
+            <div className="text-xl font-bold text-indigo-600">{state.bank.checking + state.bank.fixed}</div>
+            <div className="text-xs text-gray-400">存钱罐</div>
           </div>
           <div className="bg-emerald-50 rounded-xl py-3">
             <div className="text-xl font-bold text-emerald-600">{state.journals.length}</div>
