@@ -1,15 +1,21 @@
 import { useState } from 'react';
 import { Card, Button } from '@/components/ui';
+import { PageBanner } from '@/components/PageBanner';
+import { MascotSVG } from '@/components/MascotSVG';
+import { ScienceLabTab } from '@/components/ScienceLabTab';
+import { OfflineSocraticTutor } from '@/components/OfflineSocraticTutor';
+import { speakText } from '@/lib/speech';
+import { playCorrectSound, playWrongSound } from '@/lib/soundFx';
 import { recordAnswer } from '@/lib/useAppState';
 import type { AppState } from '@/types';
 import { todayStr } from '@/lib/defaultState';
 import { useBank } from '@/lib/bank';
 import type { BankReading, BankBook } from '@/lib/bank';
-import { BookText, Check, X, ArrowLeft } from 'lucide-react';
+import { BookText, Check, X, ArrowLeft, Volume2 } from 'lucide-react';
 import { STAR_VALUE_MAIN } from '@/lib/economy';
 import { splitClauses, saveReadSeconds } from '@/lib/text';
 
-type Tab = 'reading' | 'book' | 'extra';
+type Tab = 'reading' | 'book' | 'extra' | 'science';
 
 export function ReadingPage({ state }: { state: AppState }) {
   const { data, loading, error } = useBank();
@@ -29,27 +35,52 @@ export function ReadingPage({ state }: { state: AppState }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <BookText className="text-emerald-500" size={24} />
-          <h2 className="text-xl font-bold text-gray-800">阅读</h2>
-        </div>
-        <div className="text-xs font-bold text-amber-700 bg-amber-50 rounded-full px-3 py-1">累计 ⭐ {state.stars} · 今天 +{state.answerRecords.find((r) => r.date === todayStr())?.starsEarned ?? 0}</div>
-      </div>
+      <PageBanner
+        title="阅读与科普"
+        subtitle="逐句精读 · 科学探索 · 课文巩固"
+        theme="emerald"
+        mood="happy"
+        icon={<BookText size={15} />}
+        right={
+          <div className="text-xs font-extrabold text-[#9A5B00] bg-[#FFF5CC] border-2 border-[#FFE066] rounded-full px-3 py-1">
+            ⭐ {state.stars} · 今日 +{state.answerRecords.find((r) => r.date === todayStr())?.starsEarned ?? 0}
+          </div>
+        }
+      />
 
-      <div className="flex gap-2">
+      <div className="flex gap-2 overflow-x-auto pb-1">
         <button
           onClick={() => { setTab('reading'); setEarned(0); }}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${tab === 'reading' ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-500'}`}
+          className={`px-4 py-2 rounded-2xl text-sm font-extrabold whitespace-nowrap transition-all ${
+            tab === 'reading'
+              ? 'bg-[#58CC02] text-white border-b-4 border-[#46A302]'
+              : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#B6EC8B]'
+          }`}
         >短文</button>
         <button
           onClick={() => { setTab('book'); setEarned(0); }}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${tab === 'book' ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-500'}`}
+          className={`px-4 py-2 rounded-2xl text-sm font-extrabold whitespace-nowrap transition-all ${
+            tab === 'book'
+              ? 'bg-[#58CC02] text-white border-b-4 border-[#46A302]'
+              : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#B6EC8B]'
+          }`}
         >课文</button>
         <button
           onClick={() => { setTab('extra'); setEarned(0); }}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${tab === 'extra' ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-500'}`}
+          className={`px-4 py-2 rounded-2xl text-sm font-extrabold whitespace-nowrap transition-all ${
+            tab === 'extra'
+              ? 'bg-[#58CC02] text-white border-b-4 border-[#46A302]'
+              : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#B6EC8B]'
+          }`}
         >拓展阅读</button>
+        <button
+          onClick={() => { setTab('science'); setEarned(0); }}
+          className={`px-4 py-2 rounded-2xl text-sm font-extrabold whitespace-nowrap transition-all ${
+            tab === 'science'
+              ? 'bg-[#58CC02] text-white border-b-4 border-[#46A302]'
+              : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#B6EC8B]'
+          }`}
+        >科学实验</button>
       </div>
 
       {tab === 'reading' && <ReadingTab items={data.READING} onEarn={(n) => setEarned((e) => e + n)} />}
@@ -59,11 +90,12 @@ export function ReadingPage({ state }: { state: AppState }) {
         ...(data.CLASSIC ?? []).map((r, i) => ({ id: `classic-${i}`, t: r.t, lv: `经典 · ${r.cat}`, text: r.text, qs: r.qs })),
         ...(data.WEEKLY ?? []).flatMap((group, gi) => group.a.map((r, i) => ({ id: `weekly-${gi}-${i}`, t: r.t, lv: `主题阅读 · ${group.tag}`, text: r.text, qs: r.qs }))),
       ]} onEarn={(n) => setEarned((e) => e + n)} />}
+      {tab === 'science' && <ScienceLabTab />}
     </div>
   );
 }
 
-function ReadingTab({ items, onEarn }: { items: BankReading[]; onEarn: (n: number) => void }) {
+export function ReadingTab({ items, onEarn }: { items: BankReading[]; onEarn: (n: number) => void }) {
   const [current, setCurrent] = useState<BankReading | null>(null);
 
   if (current) {
@@ -115,8 +147,18 @@ function ReadingView({ item, onBack, onEarn }: { item: BankReading; onBack: () =
           <ArrowLeft size={16} /> 返回列表
         </button>
         <Card className="p-5 space-y-3">
-          <h3 className="font-bold text-lg text-gray-800">{item.t}</h3>
-          <div className="text-xs text-gray-400">{item.lv}</div>
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="font-bold text-lg text-gray-800">{item.t}</h3>
+              <div className="text-xs text-gray-400">{item.lv}</div>
+            </div>
+            <button
+              onClick={() => void speakText(item.text, { lang: 'zh', rate: 0.85 })}
+              className="inline-flex items-center gap-1 text-xs font-extrabold px-3 py-1.5 rounded-full bg-[#E9F9DB] text-[#3B8C00] border border-[#B6EC8B] shrink-0"
+            >
+              <Volume2 size={14} /> 听星宝读
+            </button>
+          </div>
           {chips.length < clauses.length ? (
             <>
               <div className="text-xs text-gray-500">一句一句读，读完一块点一块；点全了才能开始答题</div>
@@ -155,8 +197,8 @@ function ReadingView({ item, onBack, onEarn }: { item: BankReading; onBack: () =
   if (phase === 'done') {
     return (
       <Card className="p-8 text-center space-y-2">
-        <div className="text-5xl mb-3">📚</div>
-        <div className="font-bold text-lg text-gray-800">阅读完成！</div>
+        <MascotSVG mood="celebrate" size={104} className="animate-mascot-float mx-auto mb-1" />
+        <div className="font-black text-xl text-slate-800">阅读完成！</div>
         <div className="text-gray-500">答对 {correctCount} / {item.qs.length} 题</div>
         <Button className="mt-4" onClick={onBack}>返回列表</Button>
       </Card>
@@ -170,10 +212,12 @@ function ReadingView({ item, onBack, onEarn }: { item: BankReading; onBack: () =
     setShowResult(true);
     const correct = opt === q.a;
     if (correct) {
+      playCorrectSound();
       setCorrectCount((c) => c + 1);
       const got = recordAnswer(true, STAR_VALUE_MAIN, 'reading');
       onEarn(got);
     } else {
+      playWrongSound();
       recordAnswer(false, 0, 'reading');
     }
   };
@@ -208,11 +252,16 @@ function ReadingView({ item, onBack, onEarn }: { item: BankReading; onBack: () =
             );
           })}
         </div>
-        {showResult && q.why && (
-          <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-700">
-            <span className="font-bold">解析：</span>{q.why}
-          </div>
-        )}
+        <OfflineSocraticTutor
+          key={`${item.id}-${qIdx}`}
+          category={item.lv}
+          questionText={item.text}
+          askText={q.q}
+          why={q.why}
+          answered={showResult}
+          isCorrect={selected === q.a}
+          pickedOption={selected}
+        />
         {showResult && (
           <Button className="mt-4 w-full" onClick={() => {
             if (qIdx + 1 < item.qs.length) { setQIdx(qIdx + 1); setSelected(null); setShowResult(false); }
@@ -265,8 +314,8 @@ function BookView({ item, onBack, onEarn }: { item: BankBook; onBack: () => void
   if (done) {
     return (
       <Card className="p-8 text-center space-y-2">
-        <div className="text-5xl mb-3">📖</div>
-        <div className="font-bold text-lg text-gray-800">课文练习完成！</div>
+        <MascotSVG mood="celebrate" size={104} className="animate-mascot-float mx-auto mb-1" />
+        <div className="font-black text-xl text-slate-800">课文练习完成！</div>
         <div className="text-gray-500">答对 {correctCount} / {item.qs.length} 题</div>
         <Button className="mt-4" onClick={onBack}>返回列表</Button>
       </Card>
@@ -280,10 +329,12 @@ function BookView({ item, onBack, onEarn }: { item: BankBook; onBack: () => void
     setShowResult(true);
     const correct = opt === q.a;
     if (correct) {
+      playCorrectSound();
       setCorrectCount((c) => c + 1);
       const got = recordAnswer(true, STAR_VALUE_MAIN, 'reading');
       onEarn(got);
     } else {
+      playWrongSound();
       recordAnswer(false, 0, 'reading');
     }
   };

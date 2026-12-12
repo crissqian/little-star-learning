@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { AppState } from '@/types';
 import { Card, Button, StarBadge, ProgressBar, StatusTag, getPetStatusTags } from '@/components/ui';
+import { PageBanner } from '@/components/PageBanner';
 import { PetSVG, getMoodLabel } from '@/components/PetSVG';
 import { shopItems } from '@/lib/content';
 import { SHOP_ICONS } from '@/lib/shopIcons';
@@ -123,13 +124,14 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <PawPrint className="text-pink-500" size={24} />
-          <h2 className="text-xl font-bold text-gray-800">宠物医院</h2>
-        </div>
-        <StarBadge amount={state.stars} size="md" />
-      </div>
+      <PageBanner
+        title="宠物小屋"
+        subtitle="喂食洗澡 · 换装打扮 · 细心照料"
+        theme="pink"
+        mood="happy"
+        icon={<PawPrint size={15} />}
+        right={<StarBadge amount={state.stars} size="md" />}
+      />
 
       {/* Pet selector */}
       <div className="flex justify-center gap-2">
@@ -137,8 +139,10 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
           <button
             key={p.id}
             onClick={() => setSelectedPet(i)}
-            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
-              selectedPet === i ? 'bg-pink-500 text-white' : 'bg-gray-100 text-gray-500'
+            className={`px-4 py-1.5 rounded-2xl text-sm font-extrabold transition-all ${
+              selectedPet === i
+                ? 'bg-[#FF8FB1] text-white border-b-4 border-[#DB527D]'
+                : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#FBB6CE]'
             }`}
           >
             {p.name}

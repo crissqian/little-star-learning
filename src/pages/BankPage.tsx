@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { AppState } from '@/types';
 import { Card, Button, StarBadge, Modal } from '@/components/ui';
+import { PageBanner } from '@/components/PageBanner';
 import { updateState } from '@/lib/syncEngine';
 import { nextInterestInDays, nextInterestAmount, INTEREST_PERIOD_DAYS } from '@/lib/dailySettle';
 import { PiggyBank, TrendingUp, Lock, Unlock } from 'lucide-react';
@@ -53,13 +54,14 @@ export function BankPage({ state }: BankPageProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <PiggyBank className="text-amber-500" size={24} />
-          <h2 className="text-xl font-bold text-gray-800">小金库</h2>
-        </div>
-        <StarBadge amount={state.stars} size="lg" />
-      </div>
+      <PageBanner
+        title="星星小金库"
+        subtitle="活期随存随取 · 定期攒出小利息"
+        theme="amber"
+        mood="happy"
+        icon={<PiggyBank size={15} />}
+        right={<StarBadge amount={state.stars} size="lg" />}
+      />
 
       {/* Checking account */}
       <Card className="p-5 bg-gradient-to-br from-sky-50 to-blue-50">

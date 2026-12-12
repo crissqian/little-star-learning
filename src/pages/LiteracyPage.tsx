@@ -1,11 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Card, Button } from '@/components/ui';
+import { PageBanner } from '@/components/PageBanner';
+import { MascotSVG } from '@/components/MascotSVG';
+import { OfflineSocraticTutor } from '@/components/OfflineSocraticTutor';
+import { speakText } from '@/lib/speech';
+import { playCorrectSound, playWrongSound } from '@/lib/soundFx';
 import { recordAnswer } from '@/lib/useAppState';
 import type { AppState } from '@/types';
 import { todayStr } from '@/lib/defaultState';
 import { useBank } from '@/lib/bank';
 import type { BankChar, BankConfuse, BankLogic } from '@/lib/bank';
-import { BookOpen, Check, X, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { BookOpen, Check, X, RotateCcw, ChevronLeft, ChevronRight, Volume2 } from 'lucide-react';
 import { STAR_VALUE_MAIN, STAR_VALUE_REVIEW } from '@/lib/economy';
 import { masteryOf, pickByPriority } from '@/lib/itemMemory';
 import { getState } from '@/lib/syncEngine';
@@ -37,20 +42,29 @@ export function LiteracyPage({ state }: { state: AppState }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <BookOpen className="text-sky-500" size={24} />
-          <h2 className="text-xl font-bold text-gray-800">识字</h2>
-        </div>
-        <div className="text-xs font-bold text-amber-700 bg-amber-50 rounded-full px-3 py-1">累计 ⭐ {state.stars} · 今天 +{state.answerRecords.find((r) => r.date === todayStr())?.starsEarned ?? 0}</div>
-      </div>
+      <PageBanner
+        title="识字与逻辑"
+        subtitle="生字 · 辨字 · 多音字 · 思维推理"
+        theme="sky"
+        mood="cheer"
+        icon={<BookOpen size={15} />}
+        right={
+          <div className="text-xs font-extrabold text-[#9A5B00] bg-[#FFF5CC] border-2 border-[#FFE066] rounded-full px-3 py-1">
+            ⭐ {state.stars} · 今日 +{state.answerRecords.find((r) => r.date === todayStr())?.starsEarned ?? 0}
+          </div>
+        }
+      />
 
       <div className="flex gap-2 overflow-x-auto pb-1">
         {TABS.map((t) => (
           <button
             key={t.id}
             onClick={() => { setTab(t.id); setScore(0); }}
-            className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${tab === t.id ? 'bg-sky-500 text-white' : 'bg-gray-100 text-gray-500'}`}
+            className={`px-4 py-2 rounded-2xl text-sm font-extrabold whitespace-nowrap transition-all ${
+              tab === t.id
+                ? 'bg-[#1CB0F6] text-white border-b-4 border-[#118BC6] active:translate-y-[1px]'
+                : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#84D8FF]'
+            }`}
           >
             {t.label}
           </button>
@@ -82,6 +96,14 @@ function CharsTab({ chars, onLearned }: { chars: BankChar[]; onLearned: () => vo
         <div className="text-8xl font-bold text-gray-800">{detail.z}</div>
         <div className="text-2xl text-sky-500 font-medium">{detail.p}</div>
         <div className="text-base text-gray-500">{detail.w}</div>
+        <div className="flex justify-center">
+          <button
+            onClick={() => void speakText(`${detail.z}，${detail.w}`, { lang: 'zh', rate: 0.85 })}
+            className="inline-flex items-center gap-1.5 text-xs font-extrabold px-3.5 py-1.5 rounded-full bg-[#DFF5FF] text-[#0B6FA4] border border-[#9ADCFB]"
+          >
+            <Volume2 size={14} /> 听读音与组词
+          </button>
+        </div>
         <Button
           variant={isLearned ? 'secondary' : 'primary'}
           disabled={isLearned}
@@ -138,15 +160,23 @@ function CharsTab({ chars, onLearned }: { chars: BankChar[]; onLearned: () => vo
 
 const CONFUSE_ROUND = 12;
 
-function ConfuseTab({ items, onScore }: { items: BankConfuse[]; onScore: (correct: boolean) => void }) {
+export function ConfuseTab({
+  items,
+  onScore,
+  roundSize = CONFUSE_ROUND,
+}: {
+  items: BankConfuse[];
+  onScore?: (correct: boolean) => void;
+  roundSize?: number;
+}) {
   // 一轮只出 12 道：原来一次把整库 80 多道全跑一遍，最后全在重复做会的。
   // 出题按「没做过 > 做错过 > 还没掌握」，已掌握的要等 7 天后的复习轮才回来。
   const [roundKey, setRoundKey] = useState(0);
   const shuffled = useMemo(
-    () => pickByPriority(items, (i) => `cf:${i.s}`, Math.min(CONFUSE_ROUND, items.length)),
+    () => pickByPriority(items, (i) => `cf:${i.s}`, Math.min(roundSize, items.length)),
     // roundKey 变了就重新挑一轮
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [items, roundKey],
+    [items, roundKey, roundSize],
   );
   const [idx, setIdx] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
@@ -156,8 +186,8 @@ function ConfuseTab({ items, onScore }: { items: BankConfuse[]; onScore: (correc
   if (finished || idx >= shuffled.length) {
     return (
       <Card className="p-8 text-center">
-        <div className="text-5xl mb-3">🎉</div>
-        <div className="font-bold text-lg text-gray-800">辨字完成！</div>
+        <MascotSVG mood="celebrate" size={104} className="animate-mascot-float mx-auto mb-2" />
+        <div className="font-black text-xl text-slate-800">辨字完成！</div>
         <Button className="mt-4" onClick={() => { setRoundKey((k) => k + 1); setIdx(0); setFinished(false); setSelected(null); setShowResult(false); }}>
           <RotateCcw size={16} className="mr-1" /> 再来一轮
         </Button>
@@ -173,9 +203,11 @@ function ConfuseTab({ items, onScore }: { items: BankConfuse[]; onScore: (correc
     setSelected(opt);
     setShowResult(true);
     const correct = opt === q.a;
+    if (correct) playCorrectSound();
+    else playWrongSound();
     const mastered = masteryOf(getState(), `cf:${q.s}`) === 'mastered';
     recordAnswer(correct, mastered ? STAR_VALUE_REVIEW : STAR_VALUE_MAIN, 'chinese', { itemId: `cf:${q.s}` });
-    onScore(correct);
+    onScore?.(correct);
   };
 
   return (
@@ -230,7 +262,14 @@ function DuoyinTab({ items }: { items: { z: string; r: [string, string][] }[] })
               {item.r.map(([pinyin, example], i) => (
                 <div key={i} className="flex items-center gap-2">
                   <span className="text-sm font-bold text-gray-700 bg-emerald-50 px-2 py-1 rounded-lg">{pinyin}</span>
-                  <span className="text-sm text-gray-500">{example}</span>
+                  <span className="text-sm text-gray-500 flex-1">{example}</span>
+                  <button
+                    onClick={() => void speakText(example, { lang: 'zh', rate: 0.85 })}
+                    className="p-1.5 rounded-full bg-[#DFF5FF] text-[#0B6FA4]"
+                    aria-label="朗读例词"
+                  >
+                    <Volume2 size={14} />
+                  </button>
                 </div>
               ))}
             </div>
@@ -251,8 +290,8 @@ function LogicTab({ items, onScore }: { items: BankLogic[]; onScore: (correct: b
   if (finished || idx >= shuffled.length) {
     return (
       <Card className="p-8 text-center">
-        <div className="text-5xl mb-3">🎉</div>
-        <div className="font-bold text-lg text-gray-800">逻辑题完成！</div>
+        <MascotSVG mood="celebrate" size={104} className="animate-mascot-float mx-auto mb-2" />
+        <div className="font-black text-xl text-slate-800">逻辑题完成！</div>
         <Button className="mt-4" onClick={() => { setIdx(0); setFinished(false); setSelected(null); setShowResult(false); }}>
           <RotateCcw size={16} className="mr-1" /> 再来一轮
         </Button>
@@ -267,6 +306,8 @@ function LogicTab({ items, onScore }: { items: BankLogic[]; onScore: (correct: b
     setSelected(opt);
     setShowResult(true);
     const correct = opt === q.a;
+    if (correct) playCorrectSound();
+    else playWrongSound();
     recordAnswer(correct, STAR_VALUE_MAIN, 'chinese');
     onScore(correct);
   };
@@ -297,11 +338,18 @@ function LogicTab({ items, onScore }: { items: BankLogic[]; onScore: (correct: b
           );
         })}
       </div>
-      {showResult && (
-        <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-700">
-          <span className="font-bold">解析：</span>{q.why}
-        </div>
-      )}
+      <div className="mt-4">
+        <OfflineSocraticTutor
+          key={`logic-${idx}`}
+          category="逻辑推理"
+          questionText={q.q}
+          askText={q.q}
+          why={q.why}
+          answered={showResult}
+          isCorrect={selected === q.a}
+          pickedOption={selected}
+        />
+      </div>
       {showResult && (
         <Button className="mt-4 w-full" onClick={() => {
           if (idx + 1 < shuffled.length) { setIdx(idx + 1); setSelected(null); setShowResult(false); }

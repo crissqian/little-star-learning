@@ -11,6 +11,7 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
+  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Nunito', 'Rounded Mplus 1c', system-ui, -apple-system, sans-serif;
 }
 
 @media (display-mode: standalone) {
@@ -25,4 +26,24 @@ body {
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
+}
+
+/* Duolingo-inspired playful mascot motion */
+@keyframes mascotFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-7px) rotate(1.5deg); }
+}
+
+@keyframes starTwinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.92); }
+}
+
+.animate-mascot-float {
+  animation: mascotFloat 3.2s ease-in-out infinite;
+}
+
+.animate-star-twinkle {
+  animation: starTwinkle 2.4s ease-in-out infinite;
+  transform-origin: center;
 }

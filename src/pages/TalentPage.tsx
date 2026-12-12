@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { AppState, TalentScore } from '@/types';
 import { Card, Button } from '@/components/ui';
+import { PageBanner } from '@/components/PageBanner';
+import { MascotSVG } from '@/components/MascotSVG';
 import { talentQuestions } from '@/lib/content';
 import type { TalentQuestion } from '@/lib/content';
 import { updateState } from '@/lib/syncEngine';
@@ -29,21 +31,24 @@ export function TalentPage({ state }: TalentPageProps) {
   if (phase === 'menu') {
     return (
       <div className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Radar className="text-violet-500" size={24} />
-          <h2 className="text-xl font-bold text-gray-800">天赋雷达</h2>
-        </div>
+        <PageBanner
+          title="天赋雷达"
+          subtitle="发现你的闪光优势与成长方向"
+          theme="violet"
+          mood="welcome"
+          icon={<Radar size={15} />}
+        />
 
         {state.talentAssessmentDone ? (
           <TalentRadarChart scores={state.talent} onRedo={() => { setPhase('quiz'); setQIdx(0); setAnswers({}); }} />
         ) : (
           <Card className="p-6 text-center">
-            <div className="text-5xl mb-3">🎯</div>
-            <div className="font-bold text-lg text-gray-800">天赋测评</div>
-            <div className="text-sm text-gray-400 mt-2 mb-4">
+            <MascotSVG mood="welcome" size={112} className="animate-mascot-float mx-auto mb-2" />
+            <div className="font-black text-xl text-slate-800">天赋测评</div>
+            <div className="text-sm text-slate-400 mt-2 mb-4">
               回答 8 个小问题，发现自己的天赋所在！
             </div>
-            <Button onClick={() => setPhase('quiz')}>开始测评</Button>
+            <Button variant="success" onClick={() => setPhase('quiz')}>开始测评</Button>
           </Card>
         )}
       </div>
@@ -102,7 +107,7 @@ export function TalentPage({ state }: TalentPageProps) {
             <button
               key={opt.text}
               onClick={() => handleAnswer(opt.score)}
-              className="w-full p-4 rounded-xl border-2 border-gray-100 hover:border-violet-300 hover:bg-violet-50 font-medium text-gray-700 transition-all"
+              className="w-full p-4 rounded-2xl border-2 border-slate-200 border-b-4 border-b-slate-300 hover:border-[#CE82FF] hover:bg-[#FAF5FF] font-extrabold text-slate-700 active:translate-y-[2px] active:border-b-2 transition-all"
             >
               {opt.text}
             </button>

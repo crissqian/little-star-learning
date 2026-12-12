@@ -15,12 +15,14 @@ import { BankPage } from '@/pages/BankPage';
 import { TalentPage } from '@/pages/TalentPage';
 import { JournalPage } from '@/pages/JournalPage';
 import { MathPage } from '@/pages/MathPage';
+import { KhanPage } from '@/pages/KhanPage';
 import { ParentPage } from '@/pages/ParentPage';
 import { Card, Button } from '@/components/ui';
-import { Home, BookOpen, BookText, Languages, ShoppingBag, User, Flower2, PawPrint, Gift, PiggyBank, Radar, Calculator, AlertCircle, X, Loader2 } from 'lucide-react';
+import { MascotSVG } from '@/components/MascotSVG';
+import { Home, BookOpen, BookText, Languages, ShoppingBag, User, Flower2, PawPrint, Gift, PiggyBank, Radar, Calculator, GraduationCap, AlertCircle, X } from 'lucide-react';
 
 type Page =
-  | 'home' | 'literacy' | 'reading' | 'english' | 'math' | 'shop' | 'profile'
+  | 'home' | 'literacy' | 'reading' | 'english' | 'math' | 'khan' | 'shop' | 'profile'
   | 'garden' | 'pethospital' | 'rewards' | 'bank' | 'talent' | 'journal'
   | 'parent';
 
@@ -30,6 +32,7 @@ const navItems: { id: Page; label: string; icon: typeof Home }[] = [
   { id: 'reading', label: '阅读', icon: BookText },
   { id: 'english', label: '英语', icon: Languages },
   { id: 'math', label: '数学', icon: Calculator },
+  { id: 'khan', label: '可汗', icon: GraduationCap },
   { id: 'garden', label: '花园', icon: Flower2 },
   { id: 'pethospital', label: '宠物', icon: PawPrint },
   { id: 'shop', label: '商城', icon: ShoppingBag },
@@ -94,13 +97,13 @@ export default function App() {
   if (loading || !state) {
     const err = getInitError();
     return (
-      <div className="min-h-screen bg-gradient-to-b from-sky-50 to-white flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-b from-[#E8F8FF] via-white to-[#F3FCE8] flex items-center justify-center p-4">
         <div className="text-center">
           {err ? (
             <>
               <div className="text-5xl mb-3">⚠️</div>
-              <div className="text-gray-600 font-medium mb-2">加载出错</div>
-              <div className="text-sm text-rose-500 bg-rose-50 rounded-lg px-4 py-2 max-w-xs">{err}</div>
+              <div className="text-slate-700 font-extrabold mb-2">加载出错</div>
+              <div className="text-sm text-rose-500 bg-rose-50 border-2 border-rose-200 rounded-2xl px-4 py-2 max-w-xs">{err}</div>
               <Button
                 className="mt-4"
                 variant="secondary"
@@ -115,8 +118,9 @@ export default function App() {
             </>
           ) : (
             <>
-              <Loader2 className="text-sky-400 animate-spin mx-auto mb-3" size={48} />
-              <div className="text-gray-400">小星星学习岛加载中...</div>
+              <MascotSVG mood="think" size={124} className="animate-mascot-float mx-auto mb-2" />
+              <div className="text-slate-600 font-extrabold text-base">星宝正在准备今天的题目...</div>
+              <div className="text-xs text-slate-400 mt-1">小星星学习岛加载中</div>
             </>
           )}
         </div>
@@ -142,6 +146,7 @@ export default function App() {
       case 'reading': return <ReadingPage state={state} />;
       case 'english': return <EnglishPage state={state} familyCode={getStoredFamilyCode()} />;
       case 'math': return <MathPage state={state} />;
+      case 'khan': return <KhanPage state={state} />;
       case 'shop': return <ShopPage state={state} />;
       case 'garden': return <GardenPage state={state} />;
       case 'pethospital': return <PetHospitalPage state={state} />;
@@ -166,11 +171,11 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-sky-50 via-white to-sky-50">
+    <div className="min-h-screen bg-gradient-to-b from-[#EFF9FF] via-[#FAFDFF] to-[#F4FCEC]">
       {/* Conflict banner */}
       {conflictVisible && (
-        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-amber-700">
+        <div className="bg-amber-50 border-b-2 border-amber-200 px-4 py-2 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm font-medium text-amber-700">
             <AlertCircle size={16} />
             云端有更新的数据，已自动同步为最新版本
           </div>
@@ -186,22 +191,26 @@ export default function App() {
       {/* Pad layout: dual column on >= 820px */}
       <div className="lg:flex lg:max-w-6xl lg:mx-auto lg:gap-0">
         {/* Left column (nav) on pad */}
-        <div className="hidden lg:block lg:w-64 lg:min-h-screen lg:bg-white lg:border-r lg:border-gray-100 lg:p-4 lg:sticky lg:top-0">
-          <div className="flex items-center gap-2 mb-6 px-2">
-            <span className="text-2xl">⭐</span>
-            <span className="font-bold text-gray-800">小星星学习岛</span>
+        <div className="hidden lg:block lg:w-64 lg:min-h-screen lg:bg-white lg:border-r-2 lg:border-slate-100 lg:p-4 lg:sticky lg:top-0">
+          <div className="flex items-center gap-2.5 mb-5 px-2 py-1">
+            <MascotSVG mood="happy" size={40} />
+            <div>
+              <div className="font-extrabold text-slate-800 leading-tight">小星星学习岛</div>
+              <div className="text-[11px] font-bold text-[#58CC02]">二年级探险营</div>
+            </div>
           </div>
           <nav className="space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
+              const active = page === item.id;
               return (
                 <button
                   key={item.id}
                   onClick={() => setPage(item.id)}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                    page === item.id
-                      ? 'bg-sky-500 text-white'
-                      : 'text-gray-600 hover:bg-gray-100'
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
+                    active
+                      ? 'bg-[#DDF4FF] text-[#118BC6] border-2 border-[#84D8FF]'
+                      : 'text-slate-600 border-2 border-transparent hover:bg-slate-100'
                   }`}
                 >
                   <Icon size={18} />
@@ -213,7 +222,7 @@ export default function App() {
         </div>
 
         {/* Main content */}
-        <div className="flex-1 lg:p-6 pb-20 lg:pb-6">
+        <div className="flex-1 lg:p-6 pb-24 lg:pb-6">
           <div className="max-w-2xl mx-auto p-4 lg:p-0 space-y-4">
             {renderPage()}
           </div>
@@ -221,7 +230,7 @@ export default function App() {
       </div>
 
       {/* Bottom nav (mobile) */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 z-40">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t-2 border-slate-100 z-40">
         <div className="grid grid-cols-6 gap-0.5 px-1 py-1 max-w-2xl mx-auto">
           {navItems.slice(0, 6).map((item) => {
             const Icon = item.icon;
@@ -229,12 +238,12 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => setPage(item.id)}
-                className={`flex flex-col items-center gap-0.5 py-1.5 rounded-lg transition-colors ${
-                  page === item.id ? 'text-sky-500' : 'text-gray-400'
+                className={`flex flex-col items-center gap-0.5 py-1.5 rounded-xl transition-colors ${
+                  page === item.id ? 'text-[#1CB0F6] bg-[#EFF9FF]' : 'text-slate-400'
                 }`}
               >
                 <Icon size={20} />
-                <span className="text-[10px] font-medium">{item.label}</span>
+                <span className="text-[10px] font-bold">{item.label}</span>
               </button>
             );
           })}
@@ -246,12 +255,12 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => setPage(item.id)}
-                className={`flex flex-col items-center gap-0.5 py-1.5 rounded-lg transition-colors ${
-                  page === item.id ? 'text-sky-500' : 'text-gray-400'
+                className={`flex flex-col items-center gap-0.5 py-1.5 rounded-xl transition-colors ${
+                  page === item.id ? 'text-[#1CB0F6] bg-[#EFF9FF]' : 'text-slate-400'
                 }`}
               >
                 <Icon size={20} />
-                <span className="text-[10px] font-medium">{item.label}</span>
+                <span className="text-[10px] font-bold">{item.label}</span>
               </button>
             );
           })}
@@ -273,48 +282,80 @@ function FamilyCodeEntry({
   error: string;
 }) {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-sky-100 via-sky-50 to-white flex items-center justify-center p-4">
-      <Card className="max-w-md w-full p-8">
-        <div className="text-center mb-6">
-          <div className="text-6xl mb-3">⭐</div>
-          <h1 className="text-2xl font-bold text-gray-800">小星星学习岛</h1>
-          <p className="text-sm text-gray-400 mt-2">请输入家庭码开始</p>
+    <div className="min-h-screen bg-gradient-to-b from-[#DFF5FF] via-[#F7FCFF] to-[#EEFCE2] flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Decorative cartoon clouds & bubbles */}
+      <div className="pointer-events-none absolute -top-12 -left-12 w-48 h-48 rounded-full bg-[#FFC800]/15 blur-2xl" />
+      <div className="pointer-events-none absolute -bottom-16 -right-12 w-56 h-56 rounded-full bg-[#58CC02]/15 blur-2xl" />
+
+      <div className="max-w-md w-full space-y-4 relative z-10">
+        {/* Duolingo-style mascot hero with speech bubble */}
+        <div className="flex flex-col items-center text-center">
+          <div className="relative bg-white border-2 border-slate-200 rounded-2xl px-4 py-2.5 shadow-[0_3px_0_0_rgba(226,232,240,0.95)] mb-2">
+            <span className="text-sm font-extrabold text-slate-700">
+              嗨！我是星宝，准备好今天的星星探险了吗？
+            </span>
+            <span className="absolute left-1/2 -bottom-2 -translate-x-1/2 w-3.5 h-3.5 bg-white border-r-2 border-b-2 border-slate-200 rotate-45" />
+          </div>
+
+          <MascotSVG mood="welcome" size={156} className="animate-mascot-float my-1" />
+
+          <h1 className="text-3xl font-black text-slate-800 tracking-tight">小星星学习岛</h1>
+          <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2">
+            <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-[#E9F9DB] text-[#3B8C00] border border-[#B6EC8B]">
+              🧠 逻辑思维
+            </span>
+            <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-[#E1F5FE] text-[#0277BD] border border-[#90DAF8]">
+              📖 语文阅读
+            </span>
+            <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-[#FFF3D6] text-[#B87300] border border-[#FFD97D]">
+              🔤 趣味英语
+            </span>
+            <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-[#F3E8FF] text-[#7E22CE] border border-[#D8B4FE]">
+              🔬 数学科学
+            </span>
+          </div>
         </div>
-        <input
-          type="text"
-          value={value}
-          autoCapitalize="characters"
-          autoCorrect="off"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="例如 LITTLEB1"
-          onChange={(e) => onChange(normalizeFamilyCode(e.target.value))}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') onSubmit();
-          }}
-          className="w-full text-center text-xl font-bold tracking-wider rounded-xl border-2 border-gray-200 focus:border-sky-400 focus:outline-none px-3 py-3 mb-4"
-        />
-        {error && (
-          <div className="text-center text-sm text-rose-600 bg-rose-50 rounded-lg p-2 mb-4">{error}</div>
-        )}
-        <Button
-          className="w-full"
-          size="lg"
-          disabled={!isValidFamilyCode(resolveFamilyCode(value))}
-          onClick={onSubmit}
-        >
-          进入
-        </Button>
-        <p className="text-xs text-gray-400 text-center mt-4">
-          输入新的家庭码可创建新家庭，相同的家庭码可在不同设备间同步
-        </p>
-        <p className="text-xs text-gray-300 text-center mt-1">
-          8 位大写字母或数字，例如 LITTLEB1
-        </p>
-        <p className="text-xs text-gray-400 text-center mt-2">
-          第一次使用：自己起一个 6–32 位字母+数字的家庭码，就能创建新家庭。
-        </p>
-      </Card>
+
+        {/* Chunky Duolingo-style entry card */}
+        <Card className="p-6">
+          <p className="text-sm font-bold text-slate-600 text-center mb-3">输入家庭码，立刻进入学习岛</p>
+          <input
+            type="text"
+            value={value}
+            autoCapitalize="characters"
+            autoCorrect="off"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="例如 LITTLEB1"
+            onChange={(e) => onChange(normalizeFamilyCode(e.target.value))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') onSubmit();
+            }}
+            className="w-full text-center text-xl font-extrabold tracking-widest rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-[#1CB0F6] focus:outline-none px-4 py-3.5 mb-3 transition-colors"
+          />
+          {error && (
+            <div className="text-center text-sm font-bold text-rose-600 bg-rose-50 border-2 border-rose-200 rounded-xl p-2 mb-3">{error}</div>
+          )}
+          <Button
+            className="w-full"
+            variant="success"
+            size="lg"
+            disabled={!isValidFamilyCode(resolveFamilyCode(value))}
+            onClick={onSubmit}
+          >
+            出发去闯关 →
+          </Button>
+          <p className="text-xs text-slate-400 text-center mt-4 leading-relaxed">
+            输入新的家庭码可创建新家庭，相同的家庭码可在不同设备间同步
+          </p>
+          <p className="text-xs text-slate-400/80 text-center mt-1">
+            8 位大写字母或数字，例如 LITTLEB1
+          </p>
+          <p className="text-xs text-slate-400 text-center mt-1.5">
+            第一次使用：自己起一个 6–32 位字母+数字的家庭码，就能创建新家庭。
+          </p>
+        </Card>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { Card, Button, StarBadge } from '@/components/ui';
+import { PageBanner } from '@/components/PageBanner';
 import { VoiceRecorder, isRecordingSupported, type RecordingResult } from '@/lib/voiceUtils';
 import { useBank } from '@/lib/bank';
 import type { BankWord, BankSentence } from '@/lib/bank';
@@ -12,6 +13,7 @@ import { startListening, isSpeechRecognitionSupported, type ListenHandle, type L
 import { SpellingTab } from '@/components/SpellingTab';
 import { TypingTab } from '@/components/TypingTab';
 import { STAR_VALUE_MAIN, STAR_VALUE_REVIEW } from '@/lib/economy';
+import { playCorrectSound, playWrongSound } from '@/lib/soundFx';
 import { masteryOf, pickByPriority } from '@/lib/itemMemory';
 import { getState } from '@/lib/syncEngine';
 import { todayStr } from '@/lib/defaultState';
@@ -62,25 +64,26 @@ export function EnglishPage({ state, familyCode }: EnglishPageProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Languages className="text-orange-500" size={24} />
-          <h2 className="text-xl font-bold text-gray-800">英语</h2>
-        </div>
-        <StarBadge amount={state.stars} size="sm" />
-      </div>
+      <PageBanner
+        title="趣味英语"
+        subtitle="听读单词 · 开口跟读 · 拼写盲打"
+        theme="orange"
+        mood="cheer"
+        icon={<Languages size={15} />}
+        right={<StarBadge amount={state.stars} size="sm" />}
+      />
 
       {/* 今日英语星星进度：让孩子随时看到还差几颗 */}
-      <div className="flex items-center gap-2 text-xs">
-        <span className="text-gray-500">今天英语已得</span>
-        <span className="font-bold text-amber-600">{status.earned} / {status.cap} ⭐</span>
+      <div className="flex items-center gap-2 text-xs bg-white border-2 border-slate-200 rounded-2xl px-3.5 py-2">
+        <span className="font-bold text-slate-500">今天英语已得</span>
+        <span className="font-extrabold text-[#B85D00]">{status.earned} / {status.cap} ⭐</span>
         {status.remaining > 0 ? (
-          <span className="text-gray-400">还能拿 {status.remaining} 颗</span>
+          <span className="text-slate-400 font-medium">还能拿 {status.remaining} 颗</span>
         ) : (
-          <span className="text-emerald-600 font-medium">今天的英语星星拿满啦！</span>
+          <span className="text-[#3B8C00] font-extrabold">今天的英语星星拿满啦！</span>
         )}
         {roundStars > 0 && (
-          <span className="ml-auto text-amber-600 font-bold animate-pulse">本次 +{roundStars} ⭐</span>
+          <span className="ml-auto text-[#B87300] font-black animate-pulse">本次 +{roundStars} ⭐</span>
         )}
       </div>
 
@@ -89,7 +92,11 @@ export function EnglishPage({ state, familyCode }: EnglishPageProps) {
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${tab === t.id ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-500'}`}
+            className={`px-4 py-2 rounded-2xl text-sm font-extrabold transition-all ${
+              tab === t.id
+                ? 'bg-[#FF9600] text-white border-b-4 border-[#D97E00]'
+                : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#FFD07F]'
+            }`}
           >{t.label}</button>
         ))}
       </div>
@@ -126,7 +133,7 @@ function speak(text: string, onFail?: (msg: string) => void) {
   });
 }
 
-function WordsTab({ words, onEarn }: { words: BankWord[]; onEarn: (n: number) => void }) {
+export function WordsTab({ words, onEarn }: { words: BankWord[]; onEarn: (n: number) => void }) {
   const [page, setPage] = useState(0);
   const [speaking, setSpeaking] = useState<string | null>(null);
   const [speakErr, setSpeakErr] = useState('');
@@ -252,7 +259,7 @@ function WordsTab({ words, onEarn }: { words: BankWord[]; onEarn: (n: number) =>
   );
 }
 
-function SentencesTab({ sentences, onEarn }: { sentences: BankSentence[]; onEarn: (n: number) => void }) {
+export function SentencesTab({ sentences, onEarn }: { sentences: BankSentence[]; onEarn: (n: number) => void }) {
   const [idx, setIdx] = useState(0);
   const [recording, setRecording] = useState(false);
   const [countdown, setCountdown] = useState(MAX_RECORD_MS / 1000);
@@ -315,10 +322,12 @@ function SentencesTab({ sentences, onEarn }: { sentences: BankSentence[]; onEarn
       setSpeechDetail(detail);
       setSpeechScore(detail.score);
       if (detail.score >= 75) {
+        playCorrectSound();
         const got = recordAnswer(true, STAR_VALUE_MAIN, 'english');
         setEarnedThisTurn(got);
         if (got > 0) onEarn(got);
       } else {
+        playWrongSound();
         setEarnedThisTurn(0);
       }
     } catch (e) {
@@ -450,12 +459,20 @@ function SentencesTab({ sentences, onEarn }: { sentences: BankSentence[]; onEarn
         <div className="text-center py-2">
           <div className="text-xl font-bold text-gray-800 mb-2">{sentence.en}</div>
           <div className="text-sm text-gray-400">{sentence.cn}</div>
-          <button
-            onClick={() => speak(sentence.en, (msg) => setErrorMsg(`朗读失败：${msg}`))}
-            className="mt-3 inline-flex items-center gap-1 text-sm text-orange-500 font-medium"
-          >
-            <Volume2 size={16} /> 听原文
-          </button>
+          <div className="mt-3 flex items-center justify-center gap-3">
+            <button
+              onClick={() => speak(sentence.en, (msg) => setErrorMsg(`朗读失败：${msg}`))}
+              className="inline-flex items-center gap-1 text-sm text-[#D97706] bg-[#FFF8EB] border border-[#FFD07F] rounded-full px-3 py-1 font-extrabold"
+            >
+              <Volume2 size={15} /> 听原文
+            </button>
+            <button
+              onClick={() => void speakText(sentence.en, { lang: 'en', rate: 0.62 })}
+              className="inline-flex items-center gap-1 text-xs text-slate-600 bg-slate-100 border border-slate-200 rounded-full px-3 py-1 font-bold"
+            >
+              🐢 慢速精听
+            </button>
+          </div>
         </div>
 
         {unsupported ? (

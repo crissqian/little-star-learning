@@ -1,9 +1,14 @@
 import { useState, useRef, useEffect } from 'react';
 import type { AppState, JournalEntry, VoiceNote, Pet } from '@/types';
 import { Card, Button, StarBadge } from '@/components/ui';
+import { PageBanner } from '@/components/PageBanner';
 import { updateState } from '@/lib/syncEngine';
 import { genId, weekLabel, todayStr } from '@/lib/defaultState';
 import { VoiceRecorder, isRecordingSupported, type RecordingResult } from '@/lib/voiceUtils';
+import { startListening, isSpeechRecognitionSupported, type ListenHandle } from '@/lib/speechRecognition';
+import { evaluateJournal } from '@/lib/journalGrading';
+import { playCelebrateSound } from '@/lib/soundFx';
+import { MascotSVG } from '@/components/MascotSVG';
 import { getPackByBreed, type Mood } from '@/lib/stickers';
 import {
   JOURNAL_STAR_REWARD,
@@ -86,8 +91,11 @@ export function JournalPage({ state }: JournalPageProps) {
   const [error, setError] = useState('');
   const [unsupported, setUnsupported] = useState(false);
   const [journalClip, setJournalClip] = useState<RecordingResult | null>(null);
+  const [dictating, setDictating] = useState(false);
+  const [dictateInterim, setDictateInterim] = useState('');
   const [toast, setToast] = useState('');
   const recorderRef = useRef<VoiceRecorder | null>(null);
+  const dictateRef = useRef<ListenHandle | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const countdownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -105,6 +113,7 @@ export function JournalPage({ state }: JournalPageProps) {
     return () => {
       if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
       if (recorderRef.current) recorderRef.current.cancel();
+      if (dictateRef.current) dictateRef.current.cancel();
     };
   }, []);
 
@@ -119,11 +128,47 @@ export function JournalPage({ state }: JournalPageProps) {
   };
 
   const closeComposer = () => {
+    dictateRef.current?.cancel();
+    dictateRef.current = null;
+    setDictating(false);
+    setDictateInterim('');
     setComposing(false);
     setEditing(null);
     setText('');
     setJournalClip(null);
     setError('');
+  };
+
+  /** 语音转文字（zh-CN）：说完自动把话变成周记正文 */
+  const toggleDictate = async () => {
+    if (dictating && dictateRef.current) {
+      const handle = dictateRef.current;
+      dictateRef.current = null;
+      setDictating(false);
+      const res = await handle.stop();
+      setDictateInterim('');
+      if (res.ok && res.transcript) {
+        setText((prev) => {
+          const base = prev.trim();
+          const spoken = res.transcript.trim();
+          return base ? `${base}，${spoken}` : spoken;
+        });
+      } else if (res.message) {
+        setError(res.message);
+      }
+      return;
+    }
+
+    setError('');
+    setDictateInterim('');
+    const handle = startListening({ lang: 'zh-CN', durationMs: 45000 });
+    if (!handle) {
+      setError('当前浏览器不支持语音转文字，可以直接打字或点下方录音保存声音');
+      return;
+    }
+    handle.onInterim = (t) => setDictateInterim(t);
+    dictateRef.current = handle;
+    setDictating(true);
   };
 
   const clearCountdown = () => {
@@ -272,13 +317,15 @@ export function JournalPage({ state }: JournalPageProps) {
       }
     });
 
+    const evalRes = evaluateJournal(text);
+    playCelebrateSound();
     closeComposer();
     if (quotaFull) {
-      setToast('周记保存好了！不过这周的副业星星已经赚满，这回没有加星');
+      setToast(`周记保存成功（语文评级 ${evalRes.grade} · ${evalRes.score}分）！本周副业星已赚满`);
     } else if (earned > 0) {
-      setToast(`周记保存好了！+${earned}⭐`);
+      setToast(`周记保存成功！语文 ${evalRes.grade} 级（${evalRes.score}分），+${earned}⭐`);
     } else {
-      setToast('周记已经更新好啦（本周的星星之前已经拿过）');
+      setToast(`周记更新好啦（语文 ${evalRes.grade} 级 · ${evalRes.score}分）`);
     }
   };
 
@@ -322,21 +369,85 @@ export function JournalPage({ state }: JournalPageProps) {
             ))}
           </div>
 
+          {/* 语音写周记（去打字化） */}
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            {isSpeechRecognitionSupported() && (
+              <button
+                onClick={toggleDictate}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-extrabold border-b-4 transition-all active:translate-y-[1px] ${
+                  dictating
+                    ? 'bg-[#FF4B4B] border-[#D63636] text-white animate-pulse'
+                    : 'bg-[#1CB0F6] border-[#118BC6] text-white'
+                }`}
+              >
+                {dictating ? <Square size={14} /> : <Mic size={14} />}
+                {dictating ? '点我停止并填入正文' : '🎙️ 说话变文字（语音写周记）'}
+              </button>
+            )}
+            <span className="text-[11px] font-bold text-slate-400">
+              {dictating ? '正在听你讲故事…' : '不想打字？直接说出来就能变成周记！'}
+            </span>
+          </div>
+
+          {dictateInterim && (
+            <div className="mb-2 text-xs font-medium text-[#0B6FA4] bg-[#DFF5FF] border border-[#9ADCFB] rounded-xl px-3 py-2">
+              正在识别：{dictateInterim}
+            </div>
+          )}
+
           {/* Text area */}
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={`这周发生了什么有趣的事？（至少写 ${JOURNAL_MIN_CHARS} 个字）`}
-            className="w-full p-3 rounded-xl border border-gray-200 text-base focus:border-teal-400 focus:outline-none min-h-[150px]"
+            placeholder={`这周发生了什么有趣的事？（至少写 ${JOURNAL_MIN_CHARS} 个字，也可以点上面麦克风直接说！）`}
+            className="w-full p-3 rounded-2xl border-2 border-slate-200 text-base focus:border-[#14B8A6] focus:outline-none min-h-[140px]"
           />
           <div className="mt-1 flex items-center justify-between text-xs">
-            <span className={countChars(text) >= JOURNAL_MIN_CHARS ? 'text-emerald-600' : 'text-gray-400'}>
+            <span className={countChars(text) >= JOURNAL_MIN_CHARS ? 'text-[#3B8C00] font-bold' : 'text-slate-400'}>
               {countChars(text)} / {JOURNAL_MIN_CHARS} 字
             </span>
             {!editing && (
-              <span className="text-gray-400">本周还剩 {sideQuotaLeft(state)} 颗副业星</span>
+              <span className="text-slate-400">本周还剩 {sideQuotaLeft(state)} 颗副业星</span>
             )}
           </div>
+
+          {/* 实时语文评判标准诊断卡 */}
+          {countChars(text) >= 10 && (() => {
+            const ev = evaluateJournal(text);
+            return (
+              <div className="mt-3 rounded-2xl border-2 border-[#99F6E4] bg-[#F0FDFA] p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <MascotSVG mood={ev.score >= 75 ? 'celebrate' : 'cheer'} size={44} />
+                    <div>
+                      <div className="text-xs font-black text-[#115E59]">
+                        语文表达诊断 · <span className="text-base">{ev.score} 分</span>（{ev.grade} 级）
+                      </div>
+                      <div className="text-[11px] font-bold text-[#0D9488]">{ev.title}</div>
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5 text-center">
+                  {ev.dimensions.map((d) => (
+                    <div key={d.label} className="bg-white rounded-xl py-1.5 px-1 border border-[#CCFBF1]">
+                      <div className="text-xs font-black text-[#0F766E]">{d.score}/{d.max}</div>
+                      <div className="text-[10px] font-bold text-slate-400">{d.label}</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="text-xs space-y-1">
+                  <div className="font-extrabold text-[#3B8C00]">🌟 写得好的地方：</div>
+                  {ev.good.map((g, idx) => (
+                    <div key={idx} className="text-slate-600 pl-2">• {g}</div>
+                  ))}
+                  <div className="font-extrabold text-[#B87300] pt-1">💡 可以这样提高：</div>
+                  {ev.tips.map((t, idx) => (
+                    <div key={idx} className="text-slate-600 pl-2">• {t}</div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
           {editing && (
             <div className="mt-2 text-xs text-amber-600 bg-amber-50 rounded-lg p-2">
               本周的周记已经写过了，这次只更新内容，不会再重复加星。
@@ -412,15 +523,16 @@ export function JournalPage({ state }: JournalPageProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <BookText className="text-teal-500" size={24} />
-          <h2 className="text-xl font-bold text-gray-800">周记</h2>
-        </div>
-        <StarBadge amount={state.stars} size="md" />
-      </div>
+      <PageBanner
+        title="成长周记"
+        subtitle="记录每周趣事 · 录音讲给爸妈听"
+        theme="teal"
+        mood="happy"
+        icon={<BookText size={15} />}
+        right={<StarBadge amount={state.stars} size="md" />}
+      />
 
-      <Button className="w-full" onClick={startNew}>写本周周记</Button>
+      <Button variant="success" className="w-full" onClick={startNew}>写本周周记</Button>
 
       <WeeklyPetStatusCard pets={state.pets} stickers={state.stickers} />
 
@@ -431,13 +543,20 @@ export function JournalPage({ state }: JournalPageProps) {
             还没有周记，快写下第一篇吧！
           </Card>
         )}
-        {[...state.journals].reverse().map((j) => (
+        {[...state.journals].reverse().map((j) => {
+          const ev = evaluateJournal(j.text);
+          return (
           <Card key={j.id} className="p-4">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <span className="text-2xl">{j.mood}</span>
                 <div>
-                  <div className="font-bold text-gray-800 text-sm">{j.weekLabel}</div>
+                  <div className="font-bold text-gray-800 text-sm flex items-center gap-1.5">
+                    <span>{j.weekLabel}</span>
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#CCFBF1] text-[#115E59]">
+                      语文 {ev.grade} 级 · {ev.score}分
+                    </span>
+                  </div>
                   <div className="text-xs text-gray-400">{new Date(j.date).toLocaleDateString('zh-CN')}</div>
                 </div>
               </div>
@@ -463,7 +582,8 @@ export function JournalPage({ state }: JournalPageProps) {
             </div>
             <p className="text-sm text-gray-600 leading-relaxed line-clamp-4">{j.text}</p>
           </Card>
-        ))}
+          );
+        })}
       </div>
 
       {toast && (

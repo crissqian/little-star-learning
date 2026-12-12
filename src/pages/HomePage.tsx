@@ -2,10 +2,12 @@ import { useState } from 'react';
 import type { AppState } from '@/types';
 import { Card, StarBadge, ProgressBar, StatusTag, getPetStatusTags } from '@/components/ui';
 import { PetSVG, getMoodLabel } from '@/components/PetSVG';
+import { MascotSVG } from '@/components/MascotSVG';
 import { todayStr } from '@/lib/defaultState';
 import { getCloudStatus, updateState } from '@/lib/syncEngine';
 import { buildTodayGrid, dayNumber, SUBJECT_LABEL, SUBJECT_PAGE, type GridSubject } from '@/lib/threeGrid';
-import { Home, BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Check } from 'lucide-react';
+import { computeBadges } from '@/lib/badges';
+import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, GraduationCap, Check, Sparkles, Flame, Award } from 'lucide-react';
 
 interface HomePageProps {
   state: AppState;
@@ -22,6 +24,13 @@ export function HomePage({ state, navigate }: HomePageProps) {
   const today = todayStr();
   const grid = buildTodayGrid(state, today);
 
+  const doneGridCount =
+    (grid.strong.finished ? 1 : 0) +
+    (grid.weak.finished ? 1 : 0) +
+    (grid.free?.finished ? 1 : 0);
+  const badges = computeBadges(state);
+  const unlockedBadges = badges.filter((b) => b.current >= b.target).length;
+
   const chooseFree = (s: GridSubject) => {
     updateState((draft) => {
       draft.todayGrid = { date: today, free: s };
@@ -30,63 +39,120 @@ export function HomePage({ state, navigate }: HomePageProps) {
     navigate(SUBJECT_PAGE[s]);
   };
 
-  const quickActions = [
-    { icon: BookOpen, label: '识字', page: 'literacy', color: 'bg-sky-100 text-sky-600' },
-    { icon: BookText, label: '阅读', page: 'reading', color: 'bg-emerald-100 text-emerald-600' },
-    { icon: Languages, label: '英语', page: 'english', color: 'bg-orange-100 text-orange-600' },
-    { icon: Flower2, label: '花园', page: 'garden', color: 'bg-green-100 text-green-600' },
-    { icon: PawPrint, label: '宠物', page: 'pethospital', color: 'bg-pink-100 text-pink-600' },
-    { icon: Gift, label: '奖励', page: 'rewards', color: 'bg-rose-100 text-rose-600' },
-    { icon: PiggyBank, label: '小金库', page: 'bank', color: 'bg-amber-100 text-amber-600' },
-    { icon: Radar, label: '天赋', page: 'talent', color: 'bg-violet-100 text-violet-600' },
-    { icon: BookText, label: '周记', page: 'journal', color: 'bg-teal-100 text-teal-600' },
+  const mascotTip = grid.allDone
+    ? '太棒啦！今天的三格任务全通关，去照顾猫咪或逛商城领奖励吧！'
+    : !grid.strong.finished
+      ? `先从最拿手的「${SUBJECT_LABEL[grid.strong.subject]}」开局，轻松热身拿星星！`
+      : !grid.weak.finished
+        ? `热身成功！再来挑战「${SUBJECT_LABEL[grid.weak.subject]}」，把小漏洞补牢！`
+        : grid.freeChosen
+          ? `最后一格「${SUBJECT_LABEL[grid.freeChosen]}」，冲刺今天通关！`
+          : '前两格都完成啦！最后一格由你自己挑想玩的科目！';
+
+  const coreSubjects = [
+    { icon: BookOpen, label: '识字逻辑', page: 'literacy', bg: 'bg-[#1CB0F6]', border: 'border-[#118BC6]' },
+    { icon: BookText, label: '阅读科学', page: 'reading', bg: 'bg-[#58CC02]', border: 'border-[#46A302]' },
+    { icon: Languages, label: '英语跟读', page: 'english', bg: 'bg-[#FF9600]', border: 'border-[#D97E00]' },
+    { icon: Calculator, label: '数学闯关', page: 'math', bg: 'bg-[#CE82FF]', border: 'border-[#A855F7]' },
+  ];
+
+  const islandActions = [
+    { icon: Flower2, label: '花园', page: 'garden', color: 'bg-[#E9F9DB] text-[#3B8C00]' },
+    { icon: PawPrint, label: '宠物', page: 'pethospital', color: 'bg-[#FFE4EE] text-[#DB2777]' },
+    { icon: ShoppingBag, label: '商城', page: 'shop', color: 'bg-[#E0E7FF] text-[#4338CA]' },
+    { icon: Gift, label: '奖励', page: 'rewards', color: 'bg-[#FFE5E5] text-[#DC2626]' },
+    { icon: PiggyBank, label: '小金库', page: 'bank', color: 'bg-[#FFF5CC] text-[#B87300]' },
+    { icon: Radar, label: '天赋', page: 'talent', color: 'bg-[#F3E8FF] text-[#7E22CE]' },
+    { icon: BookText, label: '周记', page: 'journal', color: 'bg-[#CCFBF1] text-[#0F766E]' },
   ];
 
   return (
     <div className="space-y-4">
-      {/* Top bar: stars + child name */}
+      {/* Top bar: child info + grandTotal (手头 + 银行) */}
       <div className="flex items-center justify-between px-1">
-        <div className="flex items-center gap-2">
-          <span className="text-2xl">{state.avatar}</span>
+        <div className="flex items-center gap-2.5">
+          <div className="w-11 h-11 rounded-2xl bg-white border-2 border-slate-200 shadow-[0_2px_0_0_rgba(226,232,240,0.95)] flex items-center justify-center text-2xl">
+            {state.avatar}
+          </div>
           <div>
-            <div className="font-bold text-gray-800">{state.childName}</div>
-            <div className="text-xs text-gray-400">家庭码: {state.familyCode}</div>
+            <div className="font-extrabold text-slate-800 flex items-center gap-1.5">
+              <span>{state.childName}</span>
+              <span className="inline-flex items-center gap-0.5 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-[#FFF3D6] text-[#D97706] border border-[#FDE68A]">
+                <Flame size={12} className="fill-[#FF9600] text-[#FF9600]" />
+                第 {dayNumber(state, today)} 天
+              </span>
+              <button
+                onClick={() => navigate('profile')}
+                className="inline-flex items-center gap-0.5 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-[#DFF5FF] text-[#0B6FA4] border border-[#9ADCFB]"
+              >
+                <Award size={11} /> {unlockedBadges}/{badges.length}
+              </button>
+            </div>
+            <div className="text-xs text-slate-400">家庭码: {state.familyCode}</div>
             {!cloud.ok && (
-              <div className="text-[11px] text-amber-600 mt-0.5">云端未同步 · 数据只存本机</div>
+              <div className="text-[11px] text-amber-600 mt-0.5 font-medium">云端未同步 · 数据只存本机</div>
             )}
           </div>
         </div>
         <div className="text-right">
           <StarBadge amount={grandTotal} size="lg" />
-          <div className="text-[11px] text-gray-400 mt-1">
+          <div className="text-[11px] font-bold text-slate-400 mt-1">
             手头 {state.stars} · 银行 {bankTotal}
           </div>
         </div>
       </div>
 
+      {/* Duolingo-style mascot greeting banner */}
+      <Card className="p-3.5 bg-gradient-to-r from-[#E9F9DB] via-white to-[#E5F7FF] border-[#C5EFA0]">
+        <div className="flex items-center gap-3">
+          <MascotSVG
+            mood={grid.allDone ? 'celebrate' : 'cheer'}
+            size={78}
+            className="animate-mascot-float shrink-0"
+          />
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <span className="text-xs font-extrabold text-[#3B8C00] inline-flex items-center gap-1">
+                <Sparkles size={13} /> 星宝伴学小提示
+              </span>
+              <span className="text-[11px] font-extrabold text-[#118BC6] bg-[#DDF4FF] px-2 py-0.5 rounded-full">
+                今日通关 {doneGridCount}/3
+              </span>
+            </div>
+            <div className="text-sm font-bold text-slate-700 leading-snug">{mascotTip}</div>
+            <div className="mt-2">
+              <ProgressBar value={doneGridCount} max={3} color="green" />
+            </div>
+          </div>
+        </div>
+      </Card>
+
       {/* 今天的三格：强项打头（决定她今天来不来），弱项写清理由，自由格留出口 */}
       <Card className="p-4">
         <div className="flex items-center justify-between mb-3">
-          <span className="font-bold text-gray-800">今天的三格</span>
-          <span className="text-xs text-gray-400">第 {dayNumber(state, today)} 天</span>
+          <span className="font-extrabold text-slate-800">今天的三格闯关</span>
+          <span className="text-xs font-bold text-slate-400">做完三格拿满每日奖励</span>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-2.5">
           {/* ① 强项格 */}
           <button
             onClick={() => navigate(SUBJECT_PAGE[grid.strong.subject])}
-            className={`rounded-2xl px-2 py-3 text-center transition-all ${
-              grid.strong.finished ? 'bg-gray-50 text-gray-400' : 'bg-[#FF8FB1] text-white shadow-sm'
+            className={`rounded-2xl px-2 py-3 text-center transition-all active:translate-y-[2px] ${
+              grid.strong.finished
+                ? 'bg-slate-100 border-2 border-slate-200 text-slate-400'
+                : 'bg-[#FF8FB1] text-white border-2 border-[#F06C95] border-b-4 border-b-[#DB527D] active:border-b-2'
             }`}
           >
-            <div className="text-sm font-bold truncate">
+            <div className="text-[10px] font-extrabold opacity-90 mb-0.5">① 拿手开局</div>
+            <div className="text-sm font-black truncate">
               {grid.strong.finished && <Check size={13} className="inline mr-0.5" />}
               {SUBJECT_LABEL[grid.strong.subject]}
             </div>
-            <div className="text-[11px] mt-1 opacity-90">
+            <div className="text-[11px] font-bold mt-1 opacity-95">
               {grid.strong.finished ? '完成' : `${grid.strong.count} 题`}
             </div>
-            <div className="text-[11px] opacity-75">
+            <div className="text-[11px] opacity-85">
               {grid.strong.finished
                 ? `做了 ${grid.strong.done} 题`
                 : `还差 ${Math.max(1, grid.strong.count - grid.strong.done)} 题`}
@@ -96,20 +162,21 @@ export function HomePage({ state, navigate }: HomePageProps) {
           {/* ② 弱项格 */}
           <button
             onClick={() => navigate(SUBJECT_PAGE[grid.weak.subject])}
-            className={`rounded-2xl px-2 py-3 text-center border transition-all ${
+            className={`rounded-2xl px-2 py-3 text-center transition-all active:translate-y-[2px] ${
               grid.weak.finished
-                ? 'bg-gray-50 border-gray-200 text-gray-400'
-                : 'bg-white border-amber-300 text-amber-700'
+                ? 'bg-slate-100 border-2 border-slate-200 text-slate-400'
+                : 'bg-[#FFF8DB] border-2 border-[#FFD43B] border-b-4 border-b-[#F0B400] text-[#9A5B00] active:border-b-2'
             }`}
           >
-            <div className="text-sm font-bold truncate">
+            <div className="text-[10px] font-extrabold opacity-80 mb-0.5">② 精准巩固</div>
+            <div className="text-sm font-black truncate">
               {grid.weak.finished && <Check size={13} className="inline mr-0.5" />}
               {SUBJECT_LABEL[grid.weak.subject]}
             </div>
-            <div className="text-[11px] mt-1">
+            <div className="text-[11px] font-bold mt-1">
               {grid.weak.finished ? '完成' : `${grid.weak.count} 题`}
             </div>
-            <div className="text-[11px] opacity-75">
+            <div className="text-[11px] opacity-80">
               {grid.weak.finished
                 ? `做了 ${grid.weak.done} 题`
                 : grid.weak.accPct !== null
@@ -126,26 +193,27 @@ export function HomePage({ state, navigate }: HomePageProps) {
               if (grid.freeChosen) navigate(SUBJECT_PAGE[grid.freeChosen]);
               else setFreeOpen((v) => !v);
             }}
-            className={`rounded-2xl px-2 py-3 text-center border transition-all ${
+            className={`rounded-2xl px-2 py-3 text-center transition-all active:translate-y-[2px] ${
               grid.free?.finished
-                ? 'bg-gray-50 border-gray-200 text-gray-400'
+                ? 'bg-slate-100 border-2 border-slate-200 text-slate-400'
                 : grid.freeChosen
-                  ? 'bg-white border-sky-300 text-sky-600'
-                  : 'bg-white border-gray-200 text-gray-600'
+                  ? 'bg-[#E5F7FF] border-2 border-[#64CCF9] border-b-4 border-b-[#1CB0F6] text-[#0E74A6] active:border-b-2'
+                  : 'bg-white border-2 border-slate-200 border-b-4 border-b-slate-300 text-slate-700 active:border-b-2'
             }`}
           >
-            <div className="text-sm font-bold truncate">
+            <div className="text-[10px] font-extrabold opacity-75 mb-0.5">③ 自由自选</div>
+            <div className="text-sm font-black truncate">
               {grid.free?.finished && <Check size={13} className="inline mr-0.5" />}
               {grid.freeChosen ? SUBJECT_LABEL[grid.freeChosen] : '你挑'}
             </div>
-            <div className="text-[11px] mt-1">
+            <div className="text-[11px] font-bold mt-1">
               {grid.free?.finished
                 ? '完成'
                 : grid.free
                   ? `${grid.free.count} 题`
                   : `${grid.freeCandidates.length} 选 1`}
             </div>
-            <div className="text-[11px] opacity-75">
+            <div className="text-[11px] opacity-80">
               {grid.free?.finished ? `做了 ${grid.free.done} 题` : grid.freeChosen ? '点进去' : '自己决定'}
             </div>
           </button>
@@ -158,7 +226,7 @@ export function HomePage({ state, navigate }: HomePageProps) {
               <button
                 key={s}
                 onClick={() => chooseFree(s)}
-                className="flex-1 py-2 rounded-xl bg-sky-50 text-sky-600 text-sm font-medium border border-sky-200"
+                className="flex-1 py-2.5 rounded-2xl bg-[#E5F7FF] text-[#118BC6] text-sm font-extrabold border-2 border-[#84D8FF] border-b-4 border-b-[#1CB0F6] active:translate-y-[1px]"
               >
                 做 {SUBJECT_LABEL[s]}
               </button>
@@ -167,25 +235,61 @@ export function HomePage({ state, navigate }: HomePageProps) {
         )}
 
         {grid.allDone && (
-          <div className="mt-3 text-center text-sm font-medium text-emerald-600">
+          <div className="mt-3 text-center text-sm font-extrabold text-[#3B8C00] bg-[#E9F9DB] rounded-2xl py-2">
             今天通关了 🎉
           </div>
         )}
       </Card>
 
+      {/* Core 4 subjects: Duolingo chunky subject tiles */}
+      <div className="grid grid-cols-4 gap-2.5">
+        {coreSubjects.map((sub) => {
+          const Icon = sub.icon;
+          return (
+            <button
+              key={sub.page}
+              onClick={() => navigate(sub.page)}
+              className={`${sub.bg} ${sub.border} text-white rounded-2xl p-3 border-b-4 active:border-b-2 active:translate-y-[2px] flex flex-col items-center gap-1.5 transition-all shadow-sm`}
+            >
+              <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
+                <Icon size={22} />
+              </div>
+              <span className="text-xs font-extrabold whitespace-nowrap">{sub.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Standalone Khan Academy entry */}
+      <button
+        onClick={() => navigate('khan')}
+        className="w-full bg-[#0D9488] border-[#0F766E] text-white rounded-2xl px-4 py-3 border-b-4 active:border-b-2 active:translate-y-[2px] flex items-center justify-between transition-all shadow-sm"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+            <GraduationCap size={22} />
+          </div>
+          <div className="text-left">
+            <div className="text-sm font-extrabold">可汗学院专区 · 差异化拓展</div>
+            <div className="text-[11px] opacity-90">数学三阶思维 30 题 · 识字辨析 20 题 · 英语 50 词/24 句 · 科学阅读 4 篇</div>
+          </div>
+        </div>
+        <span className="text-xs font-extrabold bg-white/20 px-2.5 py-1 rounded-full shrink-0">进入 →</span>
+      </button>
+
       {/* Pet display */}
       <Card className="overflow-hidden">
-        <div className="bg-gradient-to-b from-sky-50 to-white p-4">
+        <div className="bg-gradient-to-b from-[#E8F8FF] via-[#F7FCFF] to-white p-4">
           <div className="flex items-center justify-center mb-2">
             <PetSVG pet={pet} size={200} />
           </div>
           <div className="text-center">
-            <div className="font-bold text-lg text-gray-800">{pet.name}</div>
-            <div className="text-xs text-gray-400 mb-1">
+            <div className="font-extrabold text-lg text-slate-800">{pet.name}</div>
+            <div className="text-xs font-medium text-slate-400 mb-1">
               {pet.breed === 'ragdoll' ? '布偶猫' : '英国短毛蓝猫'}
             </div>
-            <div className="text-xs text-gray-500 mb-2">{getMoodLabel(pet)}</div>
-            <div className="flex justify-center gap-1 flex-wrap">
+            <div className="text-xs font-bold text-slate-500 mb-2">{getMoodLabel(pet)}</div>
+            <div className="flex justify-center gap-1.5 flex-wrap">
               {getPetStatusTags(pet).map((tag, i) => (
                 <StatusTag key={i} status={tag.status} text={tag.text} />
               ))}
@@ -205,7 +309,11 @@ export function HomePage({ state, navigate }: HomePageProps) {
               <button
                 key={p.id}
                 onClick={() => setSelectedPet(i)}
-                className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${selectedPet === i ? 'bg-sky-500 text-white' : 'bg-gray-100 text-gray-500'}`}
+                className={`px-4 py-1.5 rounded-full text-sm font-extrabold transition-all ${
+                  selectedPet === i
+                    ? 'bg-[#1CB0F6] text-white border-b-2 border-[#118BC6]'
+                    : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                }`}
               >
                 {p.name}
               </button>
@@ -214,54 +322,47 @@ export function HomePage({ state, navigate }: HomePageProps) {
         )}
       </Card>
 
-      {/* Quick actions grid */}
-      <div className="grid grid-cols-3 gap-3">
-        {quickActions.map((action) => {
+      {/* Island life quick actions */}
+      <div className="grid grid-cols-4 sm:grid-cols-7 gap-2.5">
+        {islandActions.map((action) => {
           const Icon = action.icon;
           return (
-            <Card key={action.page} onClick={() => navigate(action.page)} className="p-3 flex flex-col items-center gap-2">
-              <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${action.color}`}>
-                <Icon size={24} />
+            <Card key={action.page} onClick={() => navigate(action.page)} className="p-2.5 flex flex-col items-center gap-1.5">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${action.color}`}>
+                <Icon size={20} />
               </div>
-              <span className="text-sm font-medium text-gray-700">{action.label}</span>
+              <span className="text-xs font-bold text-slate-700">{action.label}</span>
             </Card>
           );
         })}
-        <Card onClick={() => navigate('shop')} className="p-3 flex flex-col items-center gap-2">
-          <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-indigo-100 text-indigo-600">
-            <ShoppingBag size={24} />
-          </div>
-          <span className="text-sm font-medium text-gray-700">商城</span>
-        </Card>
       </div>
 
       {/* Today's stats */}
       <Card className="p-4">
         <div className="flex items-center gap-2 mb-3">
-          <Home size={18} className="text-sky-500" />
-          <span className="font-bold text-gray-800">今日学习</span>
+          <Sparkles size={18} className="text-[#58CC02]" />
+          <span className="font-extrabold text-slate-800">今日学习战绩</span>
         </div>
         {(() => {
-          const today = todayStr();
           const rec = state.answerRecords.find((r) => r.date === today);
-          if (!rec) return <div className="text-sm text-gray-400">今天还没有答题哦，加油！</div>;
+          if (!rec) return <div className="text-sm font-medium text-slate-400">今天还没有答题哦，点上面三格开始热身吧！</div>;
           return (
             <div className="grid grid-cols-4 gap-2 text-center">
-              <div className="bg-emerald-50 rounded-xl py-2">
-                <div className="text-lg font-bold text-emerald-600">{rec.correct}</div>
-                <div className="text-xs text-gray-500">答对</div>
+              <div className="bg-[#E9F9DB] border border-[#B6EC8B] rounded-2xl py-2.5">
+                <div className="text-lg font-black text-[#3B8C00]">{rec.correct}</div>
+                <div className="text-xs font-bold text-slate-500">答对</div>
               </div>
-              <div className="bg-rose-50 rounded-xl py-2">
-                <div className="text-lg font-bold text-rose-600">{rec.wrong}</div>
-                <div className="text-xs text-gray-500">答错</div>
+              <div className="bg-[#FFE5E5] border border-[#FFB3B3] rounded-2xl py-2.5">
+                <div className="text-lg font-black text-[#D63636]">{rec.wrong}</div>
+                <div className="text-xs font-bold text-slate-500">答错</div>
               </div>
-              <div className="bg-amber-50 rounded-xl py-2">
-                <div className="text-lg font-bold text-amber-600">+{rec.starsEarned}</div>
-                <div className="text-xs text-gray-500">得星</div>
+              <div className="bg-[#FFF5CC] border border-[#FFE066] rounded-2xl py-2.5">
+                <div className="text-lg font-black text-[#B87300]">+{rec.starsEarned}</div>
+                <div className="text-xs font-bold text-slate-500">得星</div>
               </div>
-              <div className="bg-gray-50 rounded-xl py-2">
-                <div className="text-lg font-bold text-gray-600">-{rec.starsLost}</div>
-                <div className="text-xs text-gray-500">扣星</div>
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl py-2.5">
+                <div className="text-lg font-black text-slate-600">-{rec.starsLost}</div>
+                <div className="text-xs font-bold text-slate-500">扣星</div>
               </div>
             </div>
           );

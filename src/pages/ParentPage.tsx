@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import type { AppState, VoiceNote } from '@/types';
 import { Card, Button, Modal } from '@/components/ui';
+import { PageBanner } from '@/components/PageBanner';
 import { listBackups, restoreBackup, type BackupInfo } from '@/lib/syncEngine';
 import { updateState } from '@/lib/syncEngine';
 import { Shield, RotateCcw, History, UserCog, AlertTriangle, Play, ThumbsUp, ThumbsDown, Volume2 } from 'lucide-react';
@@ -112,13 +113,14 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Shield className="text-sky-500" size={24} />
-          <h2 className="text-xl font-bold text-gray-800">家长中心</h2>
-        </div>
-        <Button variant="ghost" size="sm" onClick={onExit}>退出</Button>
-      </div>
+      <PageBanner
+        title="家长中心"
+        subtitle="学习概况 · 语音批改 · 备份管理"
+        theme="sky"
+        mood="welcome"
+        icon={<Shield size={15} />}
+        right={<Button variant="secondary" size="sm" onClick={onExit}>退出</Button>}
+      />
 
       {/* Tab bar */}
       <div className="flex gap-2">
@@ -133,8 +135,10 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
             <button
               key={t.id}
               onClick={() => setTab(t.id as typeof tab)}
-              className={`flex-1 flex flex-col items-center gap-1 py-2 rounded-xl text-sm font-medium transition-colors ${
-                tab === t.id ? 'bg-sky-500 text-white' : 'bg-gray-100 text-gray-500'
+              className={`flex-1 flex flex-col items-center gap-1 py-2.5 rounded-2xl text-sm font-extrabold transition-all ${
+                tab === t.id
+                  ? 'bg-[#1CB0F6] text-white border-b-4 border-[#118BC6]'
+                  : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#84D8FF]'
               }`}
             >
               <Icon size={18} />

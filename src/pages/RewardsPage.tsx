@@ -1,5 +1,6 @@
 import type { AppState } from '@/types';
 import { Card, Button, StarBadge } from '@/components/ui';
+import { PageBanner } from '@/components/PageBanner';
 import { updateState } from '@/lib/syncEngine';
 import { getWeekLearningStars } from '@/lib/useAppState';
 import { WEEKLY_LEARNING_STAR_CAP, WEEKLY_SIDE_STAR_CAP, WEEKLY_PARENT_STAR_CAP, WEEKLY_TOTAL_STAR_CAP, WEEKLY_PET_COST } from '@/lib/economy';
@@ -45,13 +46,14 @@ export function RewardsPage({ state }: RewardsPageProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Gift className="text-rose-500" size={24} />
-          <h2 className="text-xl font-bold text-gray-800">奖励兑换</h2>
-        </div>
-        <StarBadge amount={balance} size="lg" />
-      </div>
+      <PageBanner
+        title="奖励兑换"
+        subtitle="攒够星星，兑换你的心愿清单"
+        theme="rose"
+        mood="celebrate"
+        icon={<Gift size={15} />}
+        right={<StarBadge amount={balance} size="lg" />}
+      />
 
       <Card className="p-4 bg-gradient-to-r from-rose-50 to-pink-50 space-y-4">
         <div>

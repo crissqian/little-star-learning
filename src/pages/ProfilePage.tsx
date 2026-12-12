@@ -1,10 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
 import type { AppState } from '@/types';
 import { Card, Button, StarBadge, Modal } from '@/components/ui';
+import { PageBanner } from '@/components/PageBanner';
+import { BadgeWall } from '@/components/BadgeWall';
+import { isSoundMuted, setSoundMuted } from '@/lib/soundFx';
 import { importOldArchive, checkParent, getStoredFamilyCode } from '@/lib/syncEngine';
 import { STICKER_PACKS, type StickerDef } from '@/lib/stickers';
 import { PetSVG } from '@/components/PetSVG';
-import { User, Upload, LogOut, Shield, ChevronRight, ChevronDown, ChevronUp, Download, Check, Smartphone, Lock } from 'lucide-react';
+import { User, Upload, LogOut, Shield, ChevronRight, ChevronDown, ChevronUp, Download, Check, Smartphone, Lock, Volume2, VolumeX } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -28,6 +31,7 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
   const [stickerAlbumOpen, setStickerAlbumOpen] = useState(false);
   const [stickerZoom, setStickerZoom] = useState<StickerDef | null>(null);
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
+  const [muted, setMuted] = useState(() => isSoundMuted());
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -112,10 +116,14 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <User className="text-sky-500" size={24} />
-        <h2 className="text-xl font-bold text-gray-800">我的</h2>
-      </div>
+      <PageBanner
+        title="我的档案"
+        subtitle="成长勋章 · 贴纸收藏 · 家长入口"
+        theme="sky"
+        mood="happy"
+        icon={<User size={15} />}
+        right={<StarBadge amount={state.stars} size="md" />}
+      />
 
       {/* Profile card */}
       <Card className="p-5 bg-gradient-to-br from-sky-50 to-indigo-50">
@@ -150,6 +158,9 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
           </div>
         </div>
       </Card>
+
+      {/* Duolingo-style Achievement Badges */}
+      <BadgeWall state={state} />
 
       {/* Install to home screen */}
       <Card className="p-4">
@@ -239,6 +250,23 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
 
       {/* Menu items */}
       <Card className="divide-y divide-gray-100">
+        <button
+          onClick={() => {
+            const next = !muted;
+            setMuted(next);
+            setSoundMuted(next);
+          }}
+          className="w-full flex items-center justify-between p-4 hover:bg-gray-50"
+        >
+          <div className="flex items-center gap-3">
+            {muted ? <VolumeX className="text-slate-400" size={20} /> : <Volume2 className="text-[#58CC02]" size={20} />}
+            <span className="font-medium text-gray-700">答题音效</span>
+          </div>
+          <span className={`text-xs font-extrabold px-2.5 py-1 rounded-full ${muted ? 'bg-slate-100 text-slate-500' : 'bg-[#E9F9DB] text-[#3B8C00]'}`}>
+            {muted ? '已静音' : '已开启'}
+          </span>
+        </button>
+
         <button
           onClick={() => setShowPin(true)}
           className="w-full flex items-center justify-between p-4 hover:bg-gray-50"

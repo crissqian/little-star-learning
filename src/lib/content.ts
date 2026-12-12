@@ -129,7 +129,7 @@ export const polyphoneQuestions: PolyphoneQuestion[] = [
       { pinyin: 'huán', context: '还书' },
     ],
     question: '"还书"的"还"读什么？',
-    options: ['hái', 'huán', 'hǎi', 'huán'],
+    options: ['hái', 'huán', 'hǎi', 'huàn'],
     answer: 'huán',
   },
   {
@@ -276,6 +276,30 @@ export const readingLessons: ReadingLesson[] = [
     ],
     starsReward: 6,
   },
+  {
+    id: 'r11',
+    category: 'extracurricular',
+    title: '会“喝水”的纸巾',
+    content: '周日下午，小禾在桌上摆了两个透明水杯。左边的杯子装满蓝色的水，右边的杯子是空的。她把一张厨房纸巾拧成细细的长条，一头浸在蓝水里，另一头搭进空杯子里。过了十分钟，神奇的事发生了：蓝色的水顺着纸巾一路往上爬，跨过杯口，一滴滴流进了空杯子里。妈妈笑着说，纸巾里藏着无数极细的小缝隙，就像一捆看不见的微小吸管，能把水拉着往前走。大树把土里的水送到高高的树梢，也是靠类似的小管道帮忙呢！',
+    questions: [
+      { q: '实验刚开始时，右边那个杯子里装着什么？', options: ['蓝色的水', '清水', '什么也没有（空的）', '小石子'], answer: '什么也没有（空的）' },
+      { q: '纸巾能把蓝色的水拉到另一个杯子里，是因为纸巾里有？', options: ['很多极细的小缝隙', '藏着小电池', '涂了一层胶水', '外面包了塑料膜'], answer: '很多极细的小缝隙' },
+      { q: '如果把纸巾换成一条光滑的塑料条，水还能爬过去吗？', options: ['能，而且爬得更快', '不能，因为塑料里没有吸水的小缝隙', '能，但会变成红色', '只有晚上才能爬过去'], answer: '不能，因为塑料里没有吸水的小缝隙' },
+    ],
+    starsReward: 7,
+  },
+  {
+    id: 'r12',
+    category: 'logic',
+    title: '影子为什么变短了',
+    content: '星期天，小宇在院子里玩“踩影子”游戏。早上八点，太阳刚刚斜斜地挂在东边的低空，小宇站在花坛边，发现自己的影子又细又长，几乎能伸到院门那儿。到了中午十二点，太阳升到了头顶高高的地方，小宇再低头一看，影子缩成短短的一小团，紧紧贴在脚边。傍晚五点，太阳快落到西边楼房后面时，小宇的影子又变长了，而且方向指着东边。小宇高兴地记下规律：太阳越低，影子越长；太阳越高，影子越短，而且影子总在太阳的反方向。',
+    questions: [
+      { q: '一天中，小宇在什么时候看到自己的影子最短？', options: ['早上八点', '中午十二点', '傍晚五点', '天黑以后'], answer: '中午十二点' },
+      { q: '傍晚太阳快落到西边时，小宇的影子指向哪个方向？', options: ['西边', '东边', '脚底正下方', '南边'], answer: '东边' },
+      { q: '按小宇发现的规律，如果太阳挂得很低，大树的影子会怎么样？', options: ['变得特别长', '变得特别短', '完全消失', '变成彩色'], answer: '变得特别长' },
+    ],
+    starsReward: 7,
+  },
 ];
 
 // ============ 英语跟读 ============
@@ -323,6 +347,12 @@ export const englishSentences: EnglishSentence[] = [
   { id: 'e34', text: 'Every insect has six legs on its body.', translation: '每只昆虫身体上都有六条腿。', difficulty: 'hard' },
   { id: 'e35', text: 'We measure the table with a long ruler.', translation: '我们用长尺子量一量桌子。', difficulty: 'hard' },
   { id: 'e36', text: 'I like science because we can explore nature.', translation: '我喜欢科学，因为我们可以探索大自然。', difficulty: 'hard' },
+  { id: 'e37', text: 'Excuse me, where is the science room?', translation: '请问，科学教室在哪里？', difficulty: 'easy' },
+  { id: 'e38', text: 'Let us check our answer one more time.', translation: '让我们再检查一遍答案。', difficulty: 'medium' },
+  { id: 'e39', text: 'Why does the shadow look shorter at noon?', translation: '为什么中午的影子看起来更短？', difficulty: 'hard' },
+  { id: 'e40', text: 'I read every sentence before I choose.', translation: '我先读完每一句话再做选择。', difficulty: 'medium' },
+  { id: 'e41', text: 'This red apple is heavier than that grape.', translation: '这个红苹果比那颗葡萄更重。', difficulty: 'medium' },
+  { id: 'e42', text: 'We can solve the puzzle step by step.', translation: '我们可以一步一步解开这个谜题。', difficulty: 'hard' },
 ];
 
 // ============ 天赋雷达测评 ============

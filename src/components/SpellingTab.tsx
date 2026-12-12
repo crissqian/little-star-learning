@@ -11,6 +11,7 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { Card, Button } from '@/components/ui';
+import { MascotSVG } from '@/components/MascotSVG';
 import type { BankWord } from '@/lib/bank';
 import { speakText } from '@/lib/speech';
 import {
@@ -19,7 +20,8 @@ import {
   type SpellMode, type SpellQuestion, type SpellCheck,
 } from '@/lib/spelling';
 import { recordAnswer } from '@/lib/useAppState';
-import { Volume2, RotateCcw, ChevronLeft, Check, X, Star, Delete } from 'lucide-react';
+import { playCorrectSound, playWrongSound } from '@/lib/soundFx';
+import { Volume2, RotateCcw, ChevronLeft, Check, X, Star, Delete, Keyboard, Puzzle } from 'lucide-react';
 
 const QUESTIONS_PER_ROUND = 10;
 
@@ -41,6 +43,9 @@ export function SpellingTab({ words, familyCode, onEarn }: Props) {
   const [results, setResults] = useState<{ word: string; ok: boolean; score: number }[]>([]);
   const [starsEarned, setStarsEarned] = useState(0);
   const [bagSize, setBagSize] = useState(0);
+  // 去打字化：默认开启「字母砖块拼词」，点选打乱后的字母块完成拼写
+  const [tileMode, setTileMode] = useState(true);
+  const [pickedTileIndices, setPickedTileIndices] = useState<number[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -56,6 +61,7 @@ export function SpellingTab({ words, familyCode, onEarn }: Props) {
     setQuestions(qs);
     setQIdx(0);
     setInput('');
+    setPickedTileIndices([]);
     setChecked(null);
     setResults([]);
     setStarsEarned(0);
@@ -65,6 +71,25 @@ export function SpellingTab({ words, familyCode, onEarn }: Props) {
 
   const q = questions[qIdx];
   const cfg = getMode(mode);
+
+  // 为当前题生成打乱的「目标字母 + 3 个干扰字母」砖块
+  const letterTiles = useMemo(() => {
+    if (!q) return [];
+    const base = q.word.toLowerCase().replace(/[^a-z]/g, '').split('');
+    const alphabet = 'eariotnslcudpmhgbfywkvxzjq';
+    const extras: string[] = [];
+    for (const ch of alphabet) {
+      if (extras.length >= 3) break;
+      if (!base.includes(ch)) extras.push(ch);
+    }
+    const all = [...base, ...extras];
+    // 确定性伪随机洗牌（同题不变，切题必换）
+    for (let i = all.length - 1; i > 0; i--) {
+      const j = (qIdx * 17 + i * 31 + q.word.charCodeAt(i % q.word.length)) % (i + 1);
+      [all[i], all[j]] = [all[j], all[i]];
+    }
+    return all;
+  }, [q, qIdx]);
 
   /** 首次显示题目时自动念一遍（hard 模式必须靠听） */
   useEffect(() => {
@@ -89,6 +114,11 @@ export function SpellingTab({ words, familyCode, onEarn }: Props) {
     }
 
     const ok = c.score >= 60;
+    if (c.verdict === 'correct' || c.verdict === 'case') {
+      playCorrectSound();
+    } else {
+      playWrongSound();
+    }
     // 拼对给 2 星（拼写比认读难，鼓励孩子啃硬骨头），写反/漏字母这类「差一点」的只算掌握、不给星
     const reward = c.verdict === 'correct' || c.verdict === 'case' ? 2 : 0;
     if (reward > 0) {
@@ -105,6 +135,7 @@ export function SpellingTab({ words, familyCode, onEarn }: Props) {
     if (qIdx + 1 < questions.length) {
       setQIdx(qIdx + 1);
       setInput('');
+      setPickedTileIndices([]);
       setChecked(null);
       setTimeout(() => inputRef.current?.focus(), 100);
     } else {
@@ -145,14 +176,14 @@ export function SpellingTab({ words, familyCode, onEarn }: Props) {
             <button
               key={m.id}
               onClick={() => start(m.id)}
-              className="w-full text-left p-4 rounded-xl border-2 border-gray-100 bg-white hover:border-orange-200 hover:bg-orange-50 transition-all active:scale-[0.99]"
+              className="w-full text-left p-4 rounded-2xl border-2 border-slate-200 border-b-4 border-b-slate-300 bg-white hover:border-[#FF9600] hover:bg-[#FFF8EB] transition-all active:translate-y-[2px] active:border-b-2"
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="font-bold text-gray-800 text-sm">{m.name}</div>
-                  <div className="text-xs text-gray-400 mt-0.5">{m.desc}</div>
+                  <div className="font-extrabold text-slate-800 text-sm">{m.name}</div>
+                  <div className="text-xs font-medium text-slate-400 mt-0.5">{m.desc}</div>
                 </div>
-                <ChevronLeft size={18} className="text-gray-300 rotate-180" />
+                <ChevronLeft size={18} className="text-slate-300 rotate-180" />
               </div>
             </button>
           ))}
@@ -174,8 +205,8 @@ export function SpellingTab({ words, familyCode, onEarn }: Props) {
     return (
       <div className="space-y-3">
         <Card className="p-6 text-center">
-          <div className="text-4xl mb-2">{rate >= 80 ? '🎉' : rate >= 50 ? '💪' : '🌱'}</div>
-          <div className="text-lg font-bold text-gray-800">
+          <MascotSVG mood={rate >= 80 ? 'celebrate' : 'cheer'} size={100} className="animate-mascot-float mx-auto mb-1" />
+          <div className="text-xl font-black text-slate-800">
             {correctCount} / {results.length} 个词写对了
           </div>
           <div className="text-sm text-gray-400 mt-1">正确率 {rate}%</div>
@@ -305,16 +336,75 @@ export function SpellingTab({ words, familyCode, onEarn }: Props) {
         </div>
       </Card>
 
-      {/* 键盘 / 按钮 */}
+      {/* 键盘 / 字母砖块（去打字化） */}
       {!checked ? (
-        <div className="space-y-2">
-          {/* 平板没有物理键盘，给一个字母键盘比调系统键盘更省事 */}
+        <div className="space-y-2.5">
+          <div className="flex justify-center">
+            <button
+              onClick={() => setTileMode((v) => !v)}
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold px-3.5 py-1.5 rounded-full bg-white border-2 border-slate-200 text-slate-600 hover:border-[#FF9600]"
+            >
+              {tileMode ? <Keyboard size={13} /> : <Puzzle size={13} />}
+              {tileMode ? '切换成 26 键全键盘' : '切换成字母砖块拼词（推荐）'}
+            </button>
+          </div>
+
+          {tileMode ? (
+            <div className="space-y-2">
+              <div className="flex flex-wrap justify-center gap-2">
+                {letterTiles.map((ch, idx) => {
+                  const used = pickedTileIndices.includes(idx);
+                  return (
+                    <button
+                      key={`${ch}-${idx}`}
+                      disabled={used}
+                      onClick={() => {
+                        if (used) return;
+                        setPickedTileIndices((prev) => [...prev, idx]);
+                        setInput((s) => (s.length < 20 ? s + ch : s));
+                      }}
+                      className={`w-11 h-12 rounded-2xl text-lg font-black uppercase border-2 transition-all ${
+                        used
+                          ? 'bg-slate-100 border-slate-200 text-slate-300 scale-95'
+                          : 'bg-white border-slate-200 border-b-4 border-b-slate-300 text-slate-800 hover:border-[#FF9600] active:translate-y-[2px] active:border-b-2'
+                      }`}
+                    >
+                      {ch}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="flex-1"
+                  disabled={pickedTileIndices.length === 0}
+                  onClick={() => {
+                    setPickedTileIndices((prev) => prev.slice(0, -1));
+                    setInput((s) => s.slice(0, -1));
+                  }}
+                >
+                  <Delete size={15} className="mr-1" /> 退一格
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="flex-1"
+                  disabled={!input}
+                  onClick={() => { setPickedTileIndices([]); setInput(''); }}
+                >
+                  <RotateCcw size={14} className="mr-1" /> 重拼
+                </Button>
+              </div>
+            </div>
+          ) : (
           <div className="grid grid-cols-7 gap-1.5">
             {'abcdefghijklmnopqrstuvwxyz'.split('').map((ch) => (
               <button
                 key={ch}
                 onClick={() => setInput((s) => (s.length < 20 ? s + ch : s))}
-                className="py-2.5 rounded-lg bg-gray-50 hover:bg-orange-50 text-base font-semibold text-gray-700 border border-gray-100 active:scale-95 transition-all"
+                className="py-2.5 rounded-xl bg-white hover:bg-[#FFF8EB] text-base font-extrabold text-slate-700 border-2 border-slate-200 border-b-4 border-b-slate-300 active:translate-y-[2px] active:border-b-2 transition-all"
               >
                 {ch}
               </button>
@@ -332,7 +422,8 @@ export function SpellingTab({ words, familyCode, onEarn }: Props) {
               <RotateCcw size={16} />
             </button>
           </div>
-          <Button className="w-full" onClick={submit} disabled={!input}>确认</Button>
+          )}
+          <Button variant="success" className="w-full" onClick={submit} disabled={!input}>确认</Button>
         </div>
       ) : (
         <Button className="w-full" onClick={next}>

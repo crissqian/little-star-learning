@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Card, Button, StarBadge } from '@/components/ui';
+import { PageBanner } from '@/components/PageBanner';
+import { MascotSVG } from '@/components/MascotSVG';
+import { OfflineSocraticTutor } from '@/components/OfflineSocraticTutor';
+import { MathManipulatives } from '@/components/MathManipulatives';
+import { playCorrectSound, playWrongSound } from '@/lib/soundFx';
 import { recordAnswer } from '@/lib/useAppState';
 import type { AppState } from '@/types';
 import { todayStr } from '@/lib/defaultState';
@@ -100,34 +105,59 @@ function kouJiu(a: number, b: number): string {
 }
 
 export function MathPage({ state }: { state: AppState }) {
-  const [tab, setTab] = useState<'word' | 'quiz' | 'table'>('word');
+  const [tab, setTab] = useState<'word' | 'quiz' | 'table' | 'lab'>('word');
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Calculator className="text-blue-500" size={24} />
-          <h2 className="text-xl font-bold text-gray-800">数学</h2>
-        </div>
-        <div className="text-xs font-bold text-amber-700 bg-amber-50 rounded-full px-3 py-1">累计 ⭐ {state.stars} · 今天 +{state.answerRecords.find((r) => r.date === todayStr())?.starsEarned ?? 0}</div>
-      </div>
+      <PageBanner
+        title="数学闯关"
+        subtitle="读懂题意 · 拆解步骤 · 数字教具"
+        theme="violet"
+        mood="think"
+        icon={<Calculator size={15} />}
+        right={
+          <div className="text-xs font-extrabold text-[#9A5B00] bg-[#FFF5CC] border-2 border-[#FFE066] rounded-full px-3 py-1">
+            ⭐ {state.stars} · 今日 +{state.answerRecords.find((r) => r.date === todayStr())?.starsEarned ?? 0}
+          </div>
+        }
+      />
 
-      <div className="flex gap-2">
+      <div className="flex gap-2 overflow-x-auto pb-1">
         <button
           onClick={() => setTab('word')}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${tab === 'word' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-500'}`}
+          className={`px-4 py-2 rounded-2xl text-sm font-extrabold whitespace-nowrap transition-all ${
+            tab === 'word'
+              ? 'bg-[#CE82FF] text-white border-b-4 border-[#A855F7]'
+              : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#D8B4FE]'
+          }`}
         >应用题</button>
         <button
+          onClick={() => setTab('lab')}
+          className={`px-4 py-2 rounded-2xl text-sm font-extrabold whitespace-nowrap transition-all ${
+            tab === 'lab'
+              ? 'bg-[#CE82FF] text-white border-b-4 border-[#A855F7]'
+              : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#D8B4FE]'
+          }`}
+        >数字教具</button>
+        <button
           onClick={() => setTab('quiz')}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${tab === 'quiz' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-500'}`}
+          className={`px-4 py-2 rounded-2xl text-sm font-extrabold whitespace-nowrap transition-all ${
+            tab === 'quiz'
+              ? 'bg-[#CE82FF] text-white border-b-4 border-[#A855F7]'
+              : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#D8B4FE]'
+          }`}
         >口算热身</button>
         <button
           onClick={() => setTab('table')}
-          className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${tab === 'table' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-500'}`}
+          className={`px-4 py-2 rounded-2xl text-sm font-extrabold whitespace-nowrap transition-all ${
+            tab === 'table'
+              ? 'bg-[#CE82FF] text-white border-b-4 border-[#A855F7]'
+              : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#D8B4FE]'
+          }`}
         >口诀表</button>
       </div>
 
-      {tab === 'word' ? <WordTab state={state} /> : tab === 'quiz' ? <QuizTab /> : <TableTab />}
+      {tab === 'word' ? <WordTab state={state} /> : tab === 'lab' ? <MathManipulatives /> : tab === 'quiz' ? <QuizTab /> : <TableTab />}
     </div>
   );
 }
@@ -141,24 +171,24 @@ export function MathPage({ state }: { state: AppState }) {
 const WORD_CATS = ['两步应用', '逆向', '搭配', '时间与长度', '数感'];
 const WORD_ROUND = 5;
 
-function pickRound(pool: BankReading[]): BankReading[] {
+function pickRound(pool: BankReading[], cats: string[] = WORD_CATS, roundSize = WORD_ROUND): BankReading[] {
   // 每一类各取一题：一轮里换着角度想，不让她连着做五道同型。
   // 类内部不再随机抽，而是挑「最该做的那道」——没做过 > 做错过 > 还没掌握。
   const byCat: Record<string, BankReading[]> = {};
   for (const q of pool) {
-    const cat = q.lv || '两步应用';
+    const cat = q.lv || cats[0] || '两步应用';
     (byCat[cat] ?? (byCat[cat] = [])).push(q);
   }
   const picked: BankReading[] = [];
-  for (const cat of WORD_CATS) {
+  for (const cat of cats) {
     const list = byCat[cat];
     if (list?.length) picked.push(pickByPriority(list, (q) => q.id, 1)[0]);
   }
   const rest = pool.filter((q) => !picked.includes(q));
-  if (picked.length < WORD_ROUND) {
-    picked.push(...pickByPriority(rest, (q) => q.id, WORD_ROUND - picked.length));
+  if (picked.length < roundSize) {
+    picked.push(...pickByPriority(rest, (q) => q.id, roundSize - picked.length));
   }
-  return picked.filter(Boolean).slice(0, WORD_ROUND);
+  return picked.filter(Boolean).slice(0, roundSize);
 }
 
 /**
@@ -252,8 +282,26 @@ function PlayBoard({ def, onComplete }: { def: BankPlay; onComplete: () => void 
   );
 }
 
-function WordTab({ state }: { state: AppState }) {
-  const [pool, setPool] = useState<BankReading[] | null>(null);
+export interface WordTabProps {
+  state: AppState;
+  itemsOverride?: BankReading[];
+  cats?: string[];
+  roundSize?: number;
+  title?: string;
+  subtitle?: string;
+  footerNote?: string;
+}
+
+export function WordTab({
+  state,
+  itemsOverride,
+  cats = WORD_CATS,
+  roundSize = WORD_ROUND,
+  title = '应用题闯关',
+  subtitle = '先逐句读题、再说清先算哪一步，最后才出选项',
+  footerNote = '每轮 5 题，五个角度各一题；搭配类是用卡片自己配，不是选答案',
+}: WordTabProps) {
+  const [pool, setPool] = useState<BankReading[] | null>(() => itemsOverride ?? null);
   /** 每道题这一轮值几星：已经掌握的题只给复习价 */
   const [prices, setPrices] = useState<Record<string, number>>({});
   const [round, setRound] = useState<BankReading[]>([]);
@@ -269,9 +317,10 @@ function WordTab({ state }: { state: AppState }) {
   const [gatePick, setGatePick] = useState<string | null>(null);
   const [readAt, setReadAt] = useState(0);
   const [readTimes, setReadTimes] = useState<number[]>([]);
+  const [showLabDrawer, setShowLabDrawer] = useState(false);
 
   const begin = (p: BankReading[]) => {
-    const picked = pickRound(p);
+    const picked = pickRound(p, cats, roundSize);
     const priceMap: Record<string, number> = {};
     picked.forEach((q) => {
       priceMap[q.id] = masteryOf(state, `m:${q.id}`) === 'mastered' ? STAR_VALUE_REVIEW : STAR_VALUE_MAIN;
@@ -293,6 +342,10 @@ function WordTab({ state }: { state: AppState }) {
   };
 
   useEffect(() => {
+    if (itemsOverride) {
+      setPool(itemsOverride);
+      return;
+    }
     let alive = true;
     const cached = peekBank();
     if (cached?.MATH?.length) setPool(cached.MATH);
@@ -300,14 +353,14 @@ function WordTab({ state }: { state: AppState }) {
       .then((d) => { if (alive && d.MATH?.length) setPool(d.MATH); })
       .catch(() => { /* 离线时用缓存，缓存也没有就提示联网 */ });
     return () => { alive = false; };
-  }, []);
+  }, [itemsOverride]);
 
   if (finished) {
     const acc = Math.round((correctCount / Math.max(1, round.length)) * 100);
     return (
       <Card className="p-8 text-center space-y-3">
-        <div className="text-5xl">{acc >= 80 ? '🎉' : acc >= 60 ? '👍' : '💪'}</div>
-        <div className="font-bold text-lg text-gray-800">应用题完成！</div>
+        <MascotSVG mood={acc >= 80 ? 'celebrate' : 'cheer'} size={104} className="animate-mascot-float mx-auto" />
+        <div className="font-black text-xl text-slate-800">应用题完成！</div>
         <div className="text-gray-500">答对 {correctCount} / {round.length} 题，正确率 {acc}%</div>
         {readTimes.length > 0 && (
           <div className="text-sm text-gray-500">
@@ -341,12 +394,12 @@ function WordTab({ state }: { state: AppState }) {
               <BookOpenText size={26} />
             </div>
             <div>
-              <div className="font-bold text-gray-800">应用题闯关</div>
-              <div className="text-sm text-gray-400">先逐句读题、再说清先算哪一步，最后才出选项</div>
+              <div className="font-bold text-gray-800">{title}</div>
+              <div className="text-sm text-gray-400">{subtitle}</div>
             </div>
           </div>
         </Card>
-        {WORD_CATS.map((cat) => {
+        {cats.map((cat) => {
           const n = pool.filter((q) => q.lv === cat).length;
           return (
             <div key={cat} className="flex items-center justify-between bg-white rounded-2xl px-4 py-3 shadow-sm">
@@ -355,7 +408,7 @@ function WordTab({ state }: { state: AppState }) {
             </div>
           );
         })}
-        <div className="text-xs text-gray-400 text-center">每轮 5 题，五个角度各一题；搭配类是用卡片自己配，不是选答案</div>
+        <div className="text-xs text-gray-400 text-center">{footerNote}</div>
         {lastAvg !== null && (
           <div className="text-xs text-gray-500 text-center bg-amber-50 rounded-xl py-2">
             上次读题平均 <b>{lastAvg}</b> 秒{lastAvg < 15 ? '（偏快，可能在猜）' : '（读进去了）'}
@@ -398,10 +451,12 @@ function WordTab({ state }: { state: AppState }) {
     if (picked) return;
     setPicked(opt);
     if (opt === ask.a) {
+      playCorrectSound();
       setCorrectCount((c) => c + 1);
       const got = recordAnswer(true, prices[q.id] ?? STAR_VALUE_MAIN, 'math', { itemId: `m:${q.id}` });
       setEarned((e) => e + got);
     } else {
+      playWrongSound();
       recordAnswer(false, 0, 'math', { itemId: `m:${q.id}` });
     }
   };
@@ -410,6 +465,7 @@ function WordTab({ state }: { state: AppState }) {
     setPhase('read');
     setChips([]);
     setGatePick(null);
+    setShowLabDrawer(false);
     setReadAt(Date.now());
     if (idx + 1 < round.length) {
       setIdx(idx + 1);
@@ -528,14 +584,26 @@ function WordTab({ state }: { state: AppState }) {
       </div>
       )}
 
+      {phase === 'answer' && !q.play && (
+        <OfflineSocraticTutor
+          key={q.id}
+          category={q.lv}
+          questionText={q.text}
+          askText={ask.q}
+          why={ask.why}
+          answered={picked !== null}
+          isCorrect={isRight}
+          pickedOption={picked}
+          onOpenLab={() => setShowLabDrawer((v) => !v)}
+        />
+      )}
+
+      {showLabDrawer && phase === 'answer' && (
+        <MathManipulatives initialTool={q.lv.includes('时间') ? 'clock' : 'blocks'} />
+      )}
+
       {picked !== null && (
         <>
-          <Card className={`p-4 ${isRight ? 'bg-emerald-50/60' : 'bg-amber-50/60'}`}>
-            <div className={`text-sm font-bold mb-1 ${isRight ? 'text-emerald-700' : 'text-amber-700'}`}>
-              {isRight ? '答对了' : '再想想'}
-            </div>
-            <div className="text-sm text-gray-700 leading-relaxed">{ask.why}</div>
-          </Card>
           <Button className="w-full" onClick={next}>
             {idx + 1 < round.length ? '下一题' : '看结果'}
           </Button>
@@ -574,8 +642,8 @@ function QuizTab() {
       const accuracy = Math.round((correctCount / 10) * 100);
       return (
         <Card className="p-8 text-center space-y-3">
-          <div className="text-5xl">{accuracy >= 80 ? '🎉' : accuracy >= 60 ? '👍' : '💪'}</div>
-          <div className="font-bold text-lg text-gray-800">闯关完成！</div>
+          <MascotSVG mood={accuracy >= 80 ? 'celebrate' : 'cheer'} size={104} className="animate-mascot-float mx-auto" />
+          <div className="font-black text-xl text-slate-800">闯关完成！</div>
           <div className="text-gray-500">答对 {correctCount} / 10 题，正确率 {accuracy}%</div>
           <StarBadge amount={earned} size="lg" />
           <div className="flex gap-2 justify-center pt-2">
@@ -611,11 +679,13 @@ function QuizTab() {
     if (showResult || input === '') return;
     setShowResult(true);
     if (isCorrect) {
+      playCorrectSound();
       setCorrectCount((c) => c + 1);
       const got = recordAnswer(true, 1, 'math', { quick: true });
       setLastGain(got);
       setEarned((e) => e + got);
     } else {
+      playWrongSound();
       recordAnswer(false, 0, 'math');
     }
   };

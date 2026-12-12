@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { AppState, ShopItemDef } from '@/types';
 import { Card, Button, StarBadge, Modal } from '@/components/ui';
+import { PageBanner } from '@/components/PageBanner';
 import { shopItems } from '@/lib/content';
 import { updateState } from '@/lib/syncEngine';
 import { chargeStars } from '@/lib/spend';
@@ -64,13 +65,14 @@ export function ShopPage({ state }: ShopPageProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <ShoppingBag className="text-indigo-500" size={24} />
-          <h2 className="text-xl font-bold text-gray-800">商城</h2>
-        </div>
-        <StarBadge amount={state.stars} size="lg" />
-      </div>
+      <PageBanner
+        title="星星商城"
+        subtitle="给猫咪挑粮食、玩具与可爱贴纸"
+        theme="indigo"
+        mood="cheer"
+        icon={<ShoppingBag size={15} />}
+        right={<StarBadge amount={state.stars} size="lg" />}
+      />
 
       {/* Category tabs */}
       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -78,8 +80,10 @@ export function ShopPage({ state }: ShopPageProps) {
           <button
             key={c.id}
             onClick={() => setFilter(c.id)}
-            className={`px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
-              filter === c.id ? 'bg-indigo-500 text-white' : 'bg-gray-100 text-gray-500'
+            className={`px-3.5 py-1.5 rounded-2xl text-sm font-extrabold whitespace-nowrap transition-all ${
+              filter === c.id
+                ? 'bg-[#6366F1] text-white border-b-4 border-[#4338CA]'
+                : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#A5B4FC]'
             }`}
           >
             {c.label}

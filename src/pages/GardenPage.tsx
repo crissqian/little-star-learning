@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { AppState } from '@/types';
 import { Card, StarBadge } from '@/components/ui';
+import { PageBanner } from '@/components/PageBanner';
 import { SEEDS, getSeedById, seedGrowMs, seedProfit, growText } from '@/lib/seeds';
 import { updateState } from '@/lib/syncEngine';
 import { grantSideIncome, sideQuotaLeft } from '@/lib/sideIncome';
@@ -88,13 +89,14 @@ export function GardenPage({ state }: GardenPageProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Flower2 className="text-green-500" size={24} />
-          <h2 className="text-xl font-bold text-gray-800">花园</h2>
-        </div>
-        <StarBadge amount={state.stars} size="lg" />
-      </div>
+      <PageBanner
+        title="星星花园"
+        subtitle="播种耐心 · 定时收获副业星星"
+        theme="emerald"
+        mood="happy"
+        icon={<Flower2 size={15} />}
+        right={<StarBadge amount={state.stars} size="lg" />}
+      />
 
       {/* 6 garden plots: 2 rows x 3 cols */}
       <Card className="p-4">
@@ -123,8 +125,10 @@ export function GardenPage({ state }: GardenPageProps) {
                   onClick={() => handlePlotClick(i)}
                   className={`aspect-square rounded-2xl border-2 flex flex-col items-center justify-center relative transition-all ${
                     !plot.seedId
-                      ? 'border-dashed border-green-300 bg-white/50 hover:bg-white/80'
-                      : 'border-solid border-green-200 bg-white/70'
+                      ? 'border-dashed border-[#86EFAC] bg-white/60 hover:bg-white/90'
+                      : isReady
+                        ? 'border-solid border-[#FFC800] border-b-4 bg-[#FFFDF0] shadow-sm active:translate-y-[1px]'
+                        : 'border-solid border-[#B6EC8B] border-b-4 bg-white/85'
                   }`}
                 >
                   {!plot.seedId ? (
