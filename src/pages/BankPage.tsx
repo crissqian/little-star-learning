@@ -4,6 +4,7 @@ import { Card, Button, StarBadge, Modal } from '@/components/ui';
 import { PageBanner } from '@/components/PageBanner';
 import { updateState } from '@/lib/syncEngine';
 import { nextInterestInDays, nextInterestAmount, INTEREST_PERIOD_DAYS } from '@/lib/dailySettle';
+import { sideQuotaLeft } from '@/lib/sideIncome';
 import { PiggyBank, TrendingUp, Lock, Unlock } from 'lucide-react';
 
 interface BankPageProps {
@@ -123,7 +124,9 @@ export function BankPage({ state }: BankPageProps) {
             </div>
             <div className="text-amber-600/80">
               {nextInterestInDays(state) === 0
-                ? '今天就会结息，下次打开小金库就能看到'
+                ? sideQuotaLeft(state) < nextInterestAmount(state)
+                  ? '利息已经算好了，等下周额度释放就到账（一分不会丢）'
+                  : '今天就会结息，下次打开小金库就能看到'
                 : `还有 ${nextInterestInDays(state)} 天结息`}
             </div>
             <div className="text-amber-600/60">
