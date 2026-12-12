@@ -370,13 +370,14 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
                 </button>
                 {owned.map((inv) => {
                   const def = shopItems.find((s) => s.id === inv.itemId)!;
+                  const accKey = def.id === 'acc_item_star' ? 'star_toy' : def.id.replace(/acc_(hat|clo|clothes|item)_/, '');
                   return (
                     <button
                       key={inv.itemId}
                       onClick={() => {
-                        updateState((s) => { s.pets[selectedPet].accessories[slot] = def.id.replace(/acc_(hat|clothes|item)_/, ''); });
+                        updateState((s) => { s.pets[selectedPet].accessories[slot] = accKey; });
                       }}
-                      className={`px-3 py-2 rounded-lg text-xs border ${equipped === def.id.replace(/acc_(hat|clothes|item)_/, '') ? 'bg-pink-100 border-pink-300' : 'bg-white border-gray-200'}`}
+                      className={`px-3 py-2 rounded-lg text-xs border ${equipped === accKey ? 'bg-pink-100 border-pink-300' : 'bg-white border-gray-200'}`}
                     >
                       {def.icon} {def.name}
                     </button>

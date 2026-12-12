@@ -7,7 +7,7 @@ import { todayStr } from '@/lib/defaultState';
 import { getCloudStatus, updateState } from '@/lib/syncEngine';
 import { buildTodayGrid, dayNumber, SUBJECT_LABEL, SUBJECT_PAGE, type GridSubject } from '@/lib/threeGrid';
 import { computeBadges } from '@/lib/badges';
-import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, GraduationCap, Check, Sparkles, Flame, Award } from 'lucide-react';
+import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, Check, Sparkles, Flame, Award } from 'lucide-react';
 
 interface HomePageProps {
   state: AppState;
@@ -259,23 +259,6 @@ export function HomePage({ state, navigate }: HomePageProps) {
           );
         })}
       </div>
-
-      {/* Standalone Khan Academy entry */}
-      <button
-        onClick={() => navigate('khan')}
-        className="w-full bg-[#0D9488] border-[#0F766E] text-white rounded-2xl px-4 py-3 border-b-4 active:border-b-2 active:translate-y-[2px] flex items-center justify-between transition-all shadow-sm"
-      >
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-            <GraduationCap size={22} />
-          </div>
-          <div className="text-left">
-            <div className="text-sm font-extrabold">可汗学院专区 · 差异化拓展</div>
-            <div className="text-[11px] opacity-90">数学三阶思维 30 题 · 识字辨析 20 题 · 英语 50 词/24 句 · 科学阅读 4 篇</div>
-          </div>
-        </div>
-        <span className="text-xs font-extrabold bg-white/20 px-2.5 py-1 rounded-full shrink-0">进入 →</span>
-      </button>
 
       {/* Pet display */}
       <Card className="overflow-hidden">

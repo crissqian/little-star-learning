@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import type { AppState, VoiceNote } from '@/types';
 import { Card, Button, Modal } from '@/components/ui';
 import { PageBanner } from '@/components/PageBanner';
+import { GrowthChart } from '@/components/GrowthChart';
 import { listBackups, restoreBackup, type BackupInfo } from '@/lib/syncEngine';
 import { updateState } from '@/lib/syncEngine';
 import { Shield, RotateCcw, History, UserCog, AlertTriangle, Play, ThumbsUp, ThumbsDown, Volume2 } from 'lucide-react';
@@ -177,6 +178,8 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
               </div>
             </div>
           </Card>
+
+          <GrowthChart state={state} />
 
           <Card className="p-4">
             <div className="font-bold text-gray-800 mb-3">最近答题记录</div>

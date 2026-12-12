@@ -126,6 +126,24 @@ export function migrateAppState(state: AppState): boolean {
     }
     changed = true;
   }
+  // 宠物配饰：老版本存的是商城 id（acc_clo_uniform / acc_item_star），
+  // 渲染层认的是 scarf / uniform / star_toy 这种纯 key，这里统一洗一遍。
+  if (Array.isArray(state.pets)) {
+    for (const pet of state.pets) {
+      const acc = pet?.accessories;
+      if (!acc) continue;
+      for (const slot of ['hat', 'clothes', 'item'] as const) {
+        const raw = acc[slot];
+        if (!raw) continue;
+        let key = raw.replace(/^acc_/, '').replace(/^(hat|clo|clothes|item)_/, '');
+        if (slot === 'item' && key === 'star') key = 'star_toy';
+        if (key !== raw) {
+          acc[slot] = key;
+          changed = true;
+        }
+      }
+    }
+  }
   return changed;
 }
 

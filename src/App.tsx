@@ -15,14 +15,13 @@ import { BankPage } from '@/pages/BankPage';
 import { TalentPage } from '@/pages/TalentPage';
 import { JournalPage } from '@/pages/JournalPage';
 import { MathPage } from '@/pages/MathPage';
-import { KhanPage } from '@/pages/KhanPage';
 import { ParentPage } from '@/pages/ParentPage';
 import { Card, Button } from '@/components/ui';
 import { MascotSVG } from '@/components/MascotSVG';
-import { Home, BookOpen, BookText, Languages, ShoppingBag, User, Flower2, PawPrint, Gift, PiggyBank, Radar, Calculator, GraduationCap, AlertCircle, X } from 'lucide-react';
+import { Home, BookOpen, BookText, Languages, ShoppingBag, User, Flower2, PawPrint, Gift, PiggyBank, Radar, Calculator, AlertCircle, X } from 'lucide-react';
 
 type Page =
-  | 'home' | 'literacy' | 'reading' | 'english' | 'math' | 'khan' | 'shop' | 'profile'
+  | 'home' | 'literacy' | 'reading' | 'english' | 'math' | 'shop' | 'profile'
   | 'garden' | 'pethospital' | 'rewards' | 'bank' | 'talent' | 'journal'
   | 'parent';
 
@@ -32,7 +31,6 @@ const navItems: { id: Page; label: string; icon: typeof Home }[] = [
   { id: 'reading', label: '阅读', icon: BookText },
   { id: 'english', label: '英语', icon: Languages },
   { id: 'math', label: '数学', icon: Calculator },
-  { id: 'khan', label: '可汗', icon: GraduationCap },
   { id: 'garden', label: '花园', icon: Flower2 },
   { id: 'pethospital', label: '宠物', icon: PawPrint },
   { id: 'shop', label: '商城', icon: ShoppingBag },
@@ -146,7 +144,6 @@ export default function App() {
       case 'reading': return <ReadingPage state={state} />;
       case 'english': return <EnglishPage state={state} familyCode={getStoredFamilyCode()} />;
       case 'math': return <MathPage state={state} />;
-      case 'khan': return <KhanPage state={state} />;
       case 'shop': return <ShopPage state={state} />;
       case 'garden': return <GardenPage state={state} />;
       case 'pethospital': return <PetHospitalPage state={state} />;
