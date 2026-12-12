@@ -23,8 +23,14 @@ export function BankPage({ state }: BankPageProps) {
       if (showDeposit === 'checking') {
         s.bank.checking += n;
       } else {
+        // 只有「从 0 开始存」才重新起算 30 天；中途追加本金不重置计息日。
+        // 否则孩子天天往里存钱，30 天的钟永远走不完，利息永远不到期。
+        const wasEmpty = s.bank.fixed === 0;
         s.bank.fixed += n;
-        s.bank.fixedDepositDate = new Date().toISOString();
+        if (wasEmpty) {
+          s.bank.fixedDepositDate = new Date().toISOString();
+          s.bank.lastInterestDate = undefined;
+        }
       }
     });
     setShowDeposit(null);
@@ -119,6 +125,9 @@ export function BankPage({ state }: BankPageProps) {
               {nextInterestInDays(state) === 0
                 ? '今天就会结息，下次打开小金库就能看到'
                 : `还有 ${nextInterestInDays(state)} 天结息`}
+            </div>
+            <div className="text-amber-600/60">
+              到期那天，利息会真的加到你的星星里（不是只改数字）
             </div>
           </div>
         )}

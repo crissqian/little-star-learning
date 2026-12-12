@@ -80,20 +80,26 @@ export function settleDaily(s: AppState): boolean {
       const d = daysBetween(base, today);
       if (d >= INTEREST_PERIOD_DAYS) {
         const cycles = Math.min(Math.floor(d / INTEREST_PERIOD_DAYS), 12);
-        let granted = 0;
+        let paidCycles = 0;
         for (let i = 0; i < cycles; i += 1) {
           const interest = Math.floor(s.bank.fixed * INTEREST_RATE_PER_PERIOD);
           if (interest <= 0) break;
           const got = grantSideIncome(s, 'interest', interest, `第 ${i + 1} 期利息`, today);
-          if (got <= 0) break; // 本周副业额度用完，利息顺延到下周
-          granted += got;
+          if (got <= 0) break; // 本周副业额度用完：不推进计息日，等下周期额度释放再结
+          if (got < interest) {
+            // 只到账一部分：这一期算结过，剩余额度不再追讨，避免重复计息
+            paidCycles += 1;
+            break;
+          }
+          paidCycles += 1;
         }
-        if (granted > 0) {
-          s.bank.lastInterestDate = today;
-          changed = true;
-        } else if (cycles > 0) {
-          // 额度满了也要记下日期，否则下次打开会一遍遍重算
-          s.bank.lastInterestDate = today;
+        if (paidCycles > 0) {
+          // 计息日只往前推进「真正结过的期数」，不能一有锁就跳到今天，
+          // 否则没到账的那几期利息会凭空蒸发（2026-12-12 修正）
+          const baseMs = new Date(`${base.slice(0, 10)}T00:00:00Z`).getTime();
+          s.bank.lastInterestDate = new Date(
+            baseMs + paidCycles * INTEREST_PERIOD_DAYS * 86400000,
+          ).toISOString();
           changed = true;
         }
       }
