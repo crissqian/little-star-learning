@@ -129,6 +129,12 @@ export function BankPage({ state }: BankPageProps) {
             <div className="text-amber-600/60">
               到期那天，利息会真的加到你的星星里（不是只改数字）
             </div>
+            <div className="text-amber-600/50">
+              中途再存：不用重新等，从第一次存的那天算
+            </div>
+            <div className="text-amber-600/50">
+              全部取出再存：要重新计时（真银行也是这样）
+            </div>
           </div>
         )}
       </Card>
