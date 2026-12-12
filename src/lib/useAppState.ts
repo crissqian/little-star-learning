@@ -188,8 +188,12 @@ export function recordAnswer(
       const per = rec.bySubject ?? (rec.bySubject = {});
       const cell = per[subject] ?? (per[subject] = { correct: 0, wrong: 0 });
       cell.wrong += 1;
-      // 答错扣 1 星（有下限，不会扣成负数）；这是「乱点也要付代价」的那一半规则
-      s.stars = Math.max(0, s.stars - 1);
+      // 答错扣 1 星：先扣手上现金，现金不够再扣活期、最后扣定期。
+      // 之所以要跨账户扣，是因为孩子习惯把星星全存进小金库，
+      // 只扣「手上现金」等于错题不用付代价（2026-12-12 家长要求）。
+      if (s.stars > 0) s.stars -= 1;
+      else if (s.bank.checking > 0) s.bank.checking -= 1;
+      else if (s.bank.fixed > 0) s.bank.fixed -= 1;
       rec.starsLost += 1;
     }
     // 记「这道题做过了」：下一轮出题会避开，也用来判掌握度
