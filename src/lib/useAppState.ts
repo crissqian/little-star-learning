@@ -12,8 +12,11 @@ import {
   DAILY_LEARNING_STAR_CAP,
   REPEAT_SAME_DAY_STAR,
   STAR_VALUE_REVIEW,
+  CONJECTURE_PER_WEEK,
+  CONJECTURE_STAR_REWARD,
   planAnswer,
 } from '@/lib/economy';
+import { genId } from '@/lib/defaultState';
 
 export function useAppState(): [AppState | null, (updater: (s: AppState) => void) => void, boolean, () => void] {
   const [state, setState] = useState<AppState | null>(null);
@@ -104,6 +107,62 @@ export function useAppState(): [AppState | null, (updater: (s: AppState) => void
   }, []);
 
   return [state, update, loading, reinit];
+}
+
+export function getWeekConjectureCount(state: AppState, week = weekLabel()): number {
+  return (state.conjectureLog ?? []).filter((r) => r.week === week && r.stars > 0).length;
+}
+
+/**
+ * 提交一次「每日猜想」并结算星星。
+ * 记录进 state（会同步云端），所以换设备、清缓存都领不了第二次：
+ *   - 当天已交过 → ok:false, reason:'today'
+ *   - 本周已领满 2 次 → 照样存档，但 stars:0, reason:'week'
+ */
+export function recordConjecture(entry: {
+  questionId: string;
+  title: string;
+  text: string;
+}): { ok: boolean; stars: number; reason?: 'today' | 'week' } {
+  const today = todayStr();
+  const week = weekLabel();
+  let ok = false;
+  let stars = 0;
+  let reason: 'today' | 'week' | undefined;
+
+  updateState((s) => {
+    if (!Array.isArray(s.conjectureLog)) s.conjectureLog = [];
+    if (s.conjectureLog.some((r) => r.date === today)) {
+      reason = 'today';
+      return;
+    }
+    const paid = s.conjectureLog.filter((r) => r.week === week && r.stars > 0).length;
+    stars = paid >= CONJECTURE_PER_WEEK ? 0 : CONJECTURE_STAR_REWARD;
+    if (stars === 0) reason = 'week';
+
+    s.conjectureLog.push({
+      id: genId('cj'),
+      week,
+      date: today,
+      questionId: entry.questionId,
+      title: entry.title,
+      text: entry.text,
+      stars,
+    });
+
+    if (stars > 0) {
+      s.stars = Math.max(0, s.stars + stars);
+      let rec = s.answerRecords.find((r) => r.date === today);
+      if (!rec) {
+        rec = { date: today, correct: 0, wrong: 0, starsEarned: 0, starsLost: 0 };
+        s.answerRecords.push(rec);
+      }
+      rec.starsEarned += stars;
+    }
+    ok = true;
+  });
+
+  return { ok, stars, reason };
 }
 
 export function awardStars(amount: number) {

@@ -123,6 +123,10 @@ export function migrateAppState(state: AppState): boolean {
     state.thinkingLog = [];
     changed = true;
   }
+  if (!Array.isArray(state.conjectureLog)) {
+    state.conjectureLog = [];
+    changed = true;
+  }
   if (!state.journalGradeOverride || typeof state.journalGradeOverride !== 'object') {
     state.journalGradeOverride = {};
     changed = true;

@@ -45,6 +45,20 @@ export interface ItemMemory {
 }
 
 /** 「想一想」的一条提交记录：开放题没有标准答案，只记录她说了什么 */
+export interface ConjectureRecord {
+  id: string;
+  /** YYYY-Www，用于「每周前 2 次发星」 */
+  week: string;
+  /** YYYY-MM-DD，用于「每天只能交 1 次」 */
+  date: string;
+  questionId: string;
+  title: string;
+  /** 她写的猜想原文 */
+  text: string;
+  /** 这次实际发了多少星（0 = 本周星已领满，只存笔记） */
+  stars: number;
+}
+
 export interface ThinkingRecord {
   id: string;
   /** YYYY-Www，限定每周只有 2 道 */
@@ -209,6 +223,8 @@ export interface AppState {
   itemLog?: Record<string, ItemMemory>;
   /** 「想一想」提交记录（每周 2 道开放题，独立 24 星池） */
   thinkingLog?: ThinkingRecord[];
+  /** 「每日猜想」提交记录：题每天可写，每周前 2 次发星；写在 state 里防止换设备重复领 */
+  conjectureLog?: ConjectureRecord[];
   /** 周记家长改分：weekLabel → 家长给的 1–5 星（覆盖自动评级的星数） */
   journalGradeOverride?: Record<string, number>;
   /** 今天的「每日三格」：只记孩子自己挑的那一格，其余每天自动算 */

@@ -4,6 +4,7 @@ import { PageBanner } from '@/components/PageBanner';
 import { MascotSVG } from '@/components/MascotSVG';
 import { OfflineSocraticTutor } from '@/components/OfflineSocraticTutor';
 import { MathManipulatives } from '@/components/MathManipulatives';
+import { MathConjectureTab } from '@/components/MathConjectureTab';
 import { playCorrectSound, playWrongSound } from '@/lib/soundFx';
 import { recordAnswer } from '@/lib/useAppState';
 import type { AppState } from '@/types';
@@ -105,13 +106,13 @@ function kouJiu(a: number, b: number): string {
 }
 
 export function MathPage({ state }: { state: AppState }) {
-  const [tab, setTab] = useState<'word' | 'quiz' | 'table' | 'lab'>('word');
+  const [tab, setTab] = useState<'word' | 'quiz' | 'table' | 'lab' | 'conjecture'>('word');
 
   return (
     <div className="space-y-4">
       <PageBanner
         title="数学闯关"
-        subtitle="读懂题意 · 拆解步骤 · 数字教具"
+        subtitle="读懂题意 · 教具验证 · 每日猜想"
         theme="violet"
         mood="think"
         icon={<Calculator size={15} />}
@@ -140,6 +141,14 @@ export function MathPage({ state }: { state: AppState }) {
           }`}
         >数字教具</button>
         <button
+          onClick={() => setTab('conjecture')}
+          className={`px-4 py-2 rounded-2xl text-sm font-extrabold whitespace-nowrap transition-all ${
+            tab === 'conjecture'
+              ? 'bg-[#CE82FF] text-white border-b-4 border-[#A855F7]'
+              : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#D8B4FE]'
+          }`}
+        >每日猜想 +10⭐</button>
+        <button
           onClick={() => setTab('quiz')}
           className={`px-4 py-2 rounded-2xl text-sm font-extrabold whitespace-nowrap transition-all ${
             tab === 'quiz'
@@ -157,7 +166,15 @@ export function MathPage({ state }: { state: AppState }) {
         >口诀表</button>
       </div>
 
-      {tab === 'word' ? <WordTab state={state} /> : tab === 'lab' ? <MathManipulatives /> : tab === 'quiz' ? <QuizTab /> : <TableTab />}
+      {tab === 'word'
+        ? <WordTab state={state} />
+        : tab === 'lab'
+          ? <MathManipulatives />
+          : tab === 'conjecture'
+            ? <MathConjectureTab state={state} />
+            : tab === 'quiz'
+              ? <QuizTab />
+              : <TableTab />}
     </div>
   );
 }
