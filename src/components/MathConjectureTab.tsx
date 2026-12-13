@@ -103,7 +103,7 @@ export function MathConjectureTab({ state }: { state: AppState }) {
               <StarBadge amount={CONJECTURE_STAR_REWARD} size="sm" />
             </div>
             <div className="text-xs font-bold text-slate-600 mt-1 leading-relaxed">
-              这道题<b>没有标准答案</b>！数学不是背公式，而是大胆想象和找规律。每天 1 道，认真说出你的猜想；<b>每周前 {CONJECTURE_PER_WEEK} 次</b>每次得 <b>{CONJECTURE_STAR_REWARD} 颗星</b>，写满后照样能写、照样存进笔记本。
+              这道题<b>没有标准答案</b>！数学不是背公式，而是大胆想象和找规律。每天 1 道，认真说出你的猜想就得 <b>{CONJECTURE_STAR_REWARD} 颗星</b>，天天都能拿、每周都不重样。
             </div>
           </div>
         </div>
@@ -191,7 +191,7 @@ export function MathConjectureTab({ state }: { state: AppState }) {
                 {cleanCount} / {MIN_THOUGHT_CHARS} 字
               </span>
               <span className="text-slate-400">
-                {weekFull ? `本周猜想星星 ${paidThisWeek}/${CONJECTURE_PER_WEEK} 已领满` : `每天 1 题 · 本周还能领 ${CONJECTURE_PER_WEEK - paidThisWeek} 次 ${CONJECTURE_STAR_REWARD}⭐`}
+                {weekFull ? `本周 ${CONJECTURE_PER_WEEK} 道全领满了` : `每天 1 道 · 每次 ${CONJECTURE_STAR_REWARD}⭐`}
               </span>
             </div>
 
@@ -202,7 +202,7 @@ export function MathConjectureTab({ state }: { state: AppState }) {
             )}
 
             <Button variant="success" size="lg" className="w-full" onClick={submitConjecture}>
-              {weekFull ? '提交我的猜想（本周星星已领满，照样存进笔记本）' : `提交我的数学猜想 (+${CONJECTURE_STAR_REWARD}⭐)`}
+                {weekFull ? '提交我的猜想（本周星星已领满，照样存进笔记本）' : `提交我的数学猜想 (+${CONJECTURE_STAR_REWARD}⭐)`}
             </Button>
           </div>
         )}

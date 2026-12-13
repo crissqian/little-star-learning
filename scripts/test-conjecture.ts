@@ -23,10 +23,10 @@ const check = (name: string, ok: boolean, extra = '') => {
 
 const pick = pickTodayConjecture;
 
-check('单次 10 ⭐', CONJECTURE_STAR_REWARD === 10);
-check('每周最多 2 次', CONJECTURE_PER_WEEK === 2);
-check('独立小池 20 ⭐', WEEKLY_CONJECTURE_STAR_CAP === 20, `得到 ${WEEKLY_CONJECTURE_STAR_CAP}`);
-check('周总天花板 = 五池之和 664',
+check('单次 3 ⭐', CONJECTURE_STAR_REWARD === 3);
+check('每天 1 次 = 每周最多 7 次', CONJECTURE_PER_WEEK === 7);
+check('独立小池 21 ⭐', WEEKLY_CONJECTURE_STAR_CAP === 21, `得到 ${WEEKLY_CONJECTURE_STAR_CAP}`);
+check('周总天花板 = 五池之和 665',
   WEEKLY_LEARNING_STAR_CAP + WEEKLY_SIDE_STAR_CAP + WEEKLY_PARENT_STAR_CAP
     + WEEKLY_THINKING_STAR_CAP + WEEKLY_CONJECTURE_STAR_CAP,
   `得到 ${WEEKLY_TOTAL_STAR_CAP}`);

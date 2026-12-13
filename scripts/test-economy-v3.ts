@@ -119,12 +119,12 @@ for (let d = 0; d < 7; d += 1) {
 }
 check('每天拉满也只能拿 420（周封顶）', week2, WEEKLY_LEARNING_STAR_CAP);
 
-// 8. 收入总账：五个池加起来 = 664（644 之上加「每日猜想」20 星）
-check('一周硬顶 664 = 学习 420 + 副业 100 + 家长 100 + 想一想 24 + 每日猜想 20',
+// 8. 收入总账：五个池加起来 = 665（644 之上加「每日猜想」21 星）
+check('一周硬顶 665 = 学习 420 + 副业 100 + 家长 100 + 想一想 24 + 每日猜想 21',
   WEEKLY_LEARNING_STAR_CAP + WEEKLY_SIDE_STAR_CAP + WEEKLY_PARENT_STAR_CAP
     + WEEKLY_THINKING_STAR_CAP + WEEKLY_CONJECTURE_STAR_CAP,
   WEEKLY_TOTAL_STAR_CAP);
-check('每日猜想池 = 10 ⭐ × 每周 2 次', WEEKLY_CONJECTURE_STAR_CAP, CONJECTURE_STAR_REWARD * CONJECTURE_PER_WEEK);
+check('每日猜想池 = 3 ⭐ × 每天 1 次（7 天）', WEEKLY_CONJECTURE_STAR_CAP, CONJECTURE_STAR_REWARD * CONJECTURE_PER_WEEK);
 
 // 9. 宠物开销：两只猫一周
 check('每只猫每天 12 星', PET_DAILY_COST_PER_PET, 12);

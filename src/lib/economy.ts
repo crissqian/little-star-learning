@@ -90,21 +90,23 @@ export const THINKING_PER_WEEK = 2;
 /** 一周最多能拿几次「想得妙」追加 */
 export const WEEKLY_THINKING_BONUS_CAP = THINKING_PARENT_BONUS * THINKING_PER_WEEK;
 
-/** 「每日猜想」单次奖励（开放式，不要求答对，只要求真的说了想法） */
-export const CONJECTURE_STAR_REWARD = 10;
+/** 「每日猜想」单次奖励（开放式，不要求答对，只要求真的说了想法）
+ *  2026-12-13 调整：原来每周只发 2 次、每次 10⭐，孩子一周只碰两天；
+ *  家长要求「每天做了都有」，于是把单价压低、次数放开到每天 1 次。 */
+export const CONJECTURE_STAR_REWARD = 3;
 
-/** 一周最多领几次猜想星星：题每天都能写，星只发前 2 次，保住稀缺与预算 */
-export const CONJECTURE_PER_WEEK = 2;
+/** 一周最多领几次猜想星星：每天 1 次（7 天） */
+export const CONJECTURE_PER_WEEK = 7;
 
-/** 猜想独立小池：10 × 2 */
+/** 猜想独立小池：3 × 7 */
 export const WEEKLY_CONJECTURE_STAR_CAP = CONJECTURE_STAR_REWARD * CONJECTURE_PER_WEEK;
 
 /**
  * 一周总收入硬顶（四个池加起来的天花板，任何来源都不得突破）
  * 620 → 644：加上「想一想」24 星（12 × 2 + 家长追加 6）。
- * 644 → 664：加上「每日猜想」20 星（10 × 2，题每天可写但只在每周前两次发星）。
+ * 644 → 665：加上「每日猜想」21 星（3 × 7，每天 1 道、每天都有）。
  */
-export const WEEKLY_TOTAL_STAR_CAP = 664;
+export const WEEKLY_TOTAL_STAR_CAP = 665;
 
 /* ==========================================================================
  * 防套利参数（2026-12-13 家长要求）
