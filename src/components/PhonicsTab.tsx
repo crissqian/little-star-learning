@@ -36,7 +36,7 @@ interface PhonicsStage {
   units: PhonicsUnit[];
 }
 
-const PHONICS_STAGES: PhonicsStage[] = [
+export const PHONICS_STAGES: PhonicsStage[] = [
   {
     id: 'cvc',
     stageNum: '第 1 阶',
@@ -116,7 +116,7 @@ const PHONICS_STAGES: PhonicsStage[] = [
     id: 'digraphs',
     stageNum: '第 2 阶',
     title: '辅音好朋友（Digraphs）',
-    subtitle: 'sh / ch / th / wh / sn 两个字母合起来发一个音',
+    subtitle: 'sh / ch / th：两个字母发一个音；bl / cl / sn / st：连起来滑着读',
     color: 'border-[#1CB0F6] bg-[#DFF5FF] text-[#0B6FA4]',
     badgeBg: 'bg-[#1CB0F6]',
     units: [
@@ -228,7 +228,7 @@ const PHONICS_STAGES: PhonicsStage[] = [
     id: 'teams',
     stageNum: '第 4 阶',
     title: '元音好朋友（Vowel Teams）',
-    subtitle: '两个元音走在一起，通常第一个字母大声读本音',
+    subtitle: '两个元音走在一起常常读第一个字母的本音（oo 是例外，要看单词）',
     color: 'border-[#FF9600] bg-[#FFF1D6] text-[#B85D00]',
     badgeBg: 'bg-[#FF9600]',
     units: [
@@ -344,10 +344,19 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [quizCorrect, setQuizCorrect] = useState(0);
   const [quizDone, setQuizDone] = useState(false);
+  /** 本题实际到账几星（0 = 今天英语星星已满），用于如实提示 */
+  const [lastGot, setLastGot] = useState<number | null>(null);
 
   const speakWord = (text: string, rate = 0.78) => {
     void speakText(text, { lang: 'en', rate });
   };
+
+  /**
+   * 点音素积木时的读音。
+   * 魔法 e 的 a_e / i_e / o_e / u_e 直接把下划线去掉会读成「ae」两个字母，
+   * 所以只念前面那个元音字母 —— 字母名正好就是它施魔法后的长音（a→/eɪ/、i→/aɪ/）。
+   */
+  const chunkSound = (chunk: string) => chunk.split('_')[0];
 
   const openUnit = (unit: PhonicsUnit) => {
     setSelectedUnit(unit);
@@ -364,6 +373,7 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
     setQuizCorrect(0);
     setQuizDone(false);
     const target = unit.words[0];
+    setLastGot(null);
     setQuizOpts(buildQuizOptions(target));
     speakWord(target.w, 0.75);
   };
@@ -396,6 +406,7 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
           playCorrectSound();
           setQuizCorrect((c) => c + 1);
           const got = recordAnswer(true, STAR_VALUE_MAIN, 'english', { itemId: `ph:${target.w}` });
+          setLastGot(got);
           if (got > 0) onEarn(got);
         } else {
           playWrongSound();
@@ -408,6 +419,7 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
           const nextIdx = qIdx + 1;
           setQIdx(nextIdx);
           setPicked(null);
+          setLastGot(null);
           const nextTarget = selectedUnit.words[nextIdx];
           setQuizOpts(buildQuizOptions(nextTarget));
           speakWord(nextTarget.w, 0.75);
@@ -469,7 +481,7 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
               <div className="space-y-2 pt-1">
                 <div className="text-xs font-bold text-slate-600 bg-slate-50 rounded-xl p-2.5">
                   {picked === target.w
-                    ? `🎉 选对啦！${target.chunks.join(' + ')} → ${target.w}（${target.zh}）`
+                    ? `🎉 选对啦！${target.chunks.join(' + ')} → ${target.w}（${target.zh}）${lastGot === 0 ? '\n今天英语星星已经拿满啦，明天再来练也能记住' : lastGot ? ` · +${lastGot}⭐` : ''}`
                     : `💡 这个读 ${target.w}（${target.zh}）：注意里面的「${target.chunks[target.focusIdx]}」`}
                 </div>
                 <Button variant="success" className="w-full" onClick={nextQ}>
@@ -515,7 +527,7 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
               return (
                 <button
                   key={`${ch}-${idx}`}
-                  onClick={() => speakWord(ch.replace('_', ''), 0.65)}
+                  onClick={() => speakWord(chunkSound(ch), 0.65)}
                   className={`min-w-[54px] px-3.5 py-2.5 rounded-2xl border-2 border-b-4 text-2xl font-black transition-all active:translate-y-[2px] ${
                     isFocus
                       ? 'bg-[#FFF1D6] border-[#FF9600] border-b-[#D97E00] text-[#B85D00]'
@@ -527,7 +539,7 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
               );
             })}
           </div>
-          <div className="text-[11px] font-bold text-slate-400">点单个积木听音素，再点下面按钮拼在一起读</div>
+          <div className="text-[11px] font-bold text-slate-400">点单个积木听这一块的读音，再点下面按钮把整词拼起来读</div>
 
           <div className="flex items-center justify-center gap-3">
             <Button variant="primary" onClick={() => speakWord(curWord.w, 0.72)}>

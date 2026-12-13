@@ -68,7 +68,7 @@ export function EnglishPage({ state, familyCode }: EnglishPageProps) {
     <div className="space-y-4">
       <PageBanner
         title="趣味英语"
-        subtitle="听读单词 · 开口跟读 · 拼写盲打"
+        subtitle="听读单词 · 自然拼读 · 跟读拼写"
         theme="orange"
         mood="cheer"
         icon={<Languages size={15} />}
