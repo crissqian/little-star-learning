@@ -127,6 +127,16 @@ export function migrateAppState(state: AppState): boolean {
     state.conjectureLog = [];
     changed = true;
   }
+  // 老数据补「第一次达标日」：已知至少在 last 那天就掌握了，
+  // 不补的话，她下周重做一遍旧题，周报会把它算成「本周新掌握」。
+  if (state.itemLog && typeof state.itemLog === 'object') {
+    for (const m of Object.values(state.itemLog)) {
+      if (m && !m.maAt && m.streak >= 2 && (m.sdays ?? 1) >= 2 && m.last) {
+        m.maAt = m.last;
+        changed = true;
+      }
+    }
+  }
   if (!state.journalGradeOverride || typeof state.journalGradeOverride !== 'object') {
     state.journalGradeOverride = {};
     changed = true;

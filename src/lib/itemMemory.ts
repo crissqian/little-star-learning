@@ -57,6 +57,12 @@ export function recordItem(s: AppState, id: string, correct: boolean, today = to
     cur.sdays = 0;
   }
   cur.last = today;
+
+  // 「本周新掌握」要能答出「哪天第一次达标」。
+  // 只按 last 判断的话，她把三个月前掌握的题重做一遍，就会被算成本周新掌握 —— 家长报告就成了假账。
+  const masteredNow = cur.streak >= 2 && (cur.sdays ?? 1) >= 2;
+  if (masteredNow && !cur.maAt) cur.maAt = today;
+  if (!correct) delete cur.maAt; // 连对断了，掌握失效；以后再达标算一次新的
   log[id] = cur;
 
   // 只留最近的记录：超量时按最后作答日期丢弃最老的

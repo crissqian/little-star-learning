@@ -37,6 +37,8 @@ export interface ItemMemory {
   sdays?: number;
   /** 最后一次作答日期 YYYY-MM-DD */
   last: string;
+  /** 第一次达标的日期（连对 ≥2 且跨 ≥2 天）；旧数据没有，按「无法判断」处理 */
+  maAt?: string;
   /**
    * 当天答对过几次（换天自动归零）。
    * 用来堵「重刷熟题」的套利：当天第 2 次答对只给半价，第 3 次起不给星。
