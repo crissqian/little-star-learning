@@ -439,7 +439,8 @@ export function WordTab({
       setReadTimes((t) => [...t, sec]);
       // 一题 5～6 句，3 秒内全点完基本等于没读，只是把「已读」点绿。
       // 这种情况下本题整题不计星（不扣星），答对也只记为「做过」。
-      const tooFast = ms < FAST_READ_SECONDS * 1000;
+      // 只有 3 句以上的长题才判「太快」；一两句的短题 3 秒读完是正常的
+      const tooFast = clauses.length >= 3 && ms < FAST_READ_SECONDS * 1000;
       setFastRead(tooFast);
       if (!tooFast && !q.play) {
         const got = recordAnswer(true, 1, 'math', { itemId: `read:m:${q.id}` });
