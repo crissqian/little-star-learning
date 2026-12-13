@@ -70,16 +70,82 @@ export const WEEKLY_SIDE_STAR_CAP = 100;
 /** 每周「家长」星星上限：家长奖励、任务、活动 */
 export const WEEKLY_PARENT_STAR_CAP = 100;
 
-/** 一周总收入硬顶（三个池加起来的天花板，任何来源都不得突破） */
-export const WEEKLY_TOTAL_STAR_CAP = 620;
+/**
+ * 每周「想一想」星星上限（2026-12-13 家长新增）：
+ * 每周只放 2 道没有标准答案的开放题，一道 12 星，家长打「想得妙」再 +3。
+ * 这 24 星不进学习 420 池、也不进副业 100 池 —— 它是独立第四池，
+ * 目的就是让「想」成为单价最高的商品，而不是和别人抢额度。
+ */
+export const WEEKLY_THINKING_STAR_CAP = 24;
+
+/** 一道「想一想」给出想法即得的星（不要求答对，只要求真的说了自己的想法） */
+export const THINKING_STAR_REWARD = 12;
+
+/** 家长在家长中心打「想得妙」的追加奖励 */
+export const THINKING_PARENT_BONUS = 3;
+
+/** 一周最多放几道「想一想」（稀缺才有价格） */
+export const THINKING_PER_WEEK = 2;
+
+/** 一周最多能拿几次「想得妙」追加 */
+export const WEEKLY_THINKING_BONUS_CAP = THINKING_PARENT_BONUS * THINKING_PER_WEEK;
+
+/**
+ * 一周总收入硬顶（四个池加起来的天花板，任何来源都不得突破）
+ * 620 → 644：加上「想一想」24 星（12 × 2 + 家长追加 6）。
+ */
+export const WEEKLY_TOTAL_STAR_CAP = 644;
+
+/* ==========================================================================
+ * 防套利参数（2026-12-13 家长要求）
+ *
+ * 现象：同一道题她做过了，重做一遍速度很快、几乎没有思考，却能再领一次星。
+ * 于是「快速重刷熟题」成了收益率最高的策略，猜答案只是它的副产品。
+ * 处理：同一道题当天第二次答对只给 1 星（半价），第三次起 0 星。
+ * ========================================================================== */
+
+/** 同一道题当天第二次答对给几星（半价） */
+export const REPEAT_SAME_DAY_STAR = 1;
+
+/**
+ * 读题闸门「点得太快」的门槛（秒）。
+ * 应用题逐句点完如果不到 3 秒，本题不计星 —— 不是扣星，只是不给。
+ */
+export const FAST_READ_SECONDS = 3;
 
 /** 副业渠道（用于明细展示） */
 export type SideIncomeSource = 'journal' | 'garden' | 'interest' | 'parent';
 
-/** 单次周记奖励 */
-export const JOURNAL_STAR_REWARD = 5;
+/**
+ * 单次周记**最高**奖励（2026-12-13 改）。
+ *
+ * 原来只要写完就给 5 星，等于「完成即满分」——写得潦草和写得漂亮一个价。
+ * 现在按语文评级发 1–5 星（见 journalStarsForScore），家长可在家长中心改成 1–5。
+ */
+export const JOURNAL_STAR_MAX = 5;
+/** 兼容旧引用：周记封顶 5 星 */
+export const JOURNAL_STAR_REWARD = JOURNAL_STAR_MAX;
 /** 周记至少要写这么多字才算完成（去掉空格后的字符数） */
 export const JOURNAL_MIN_CHARS = 30;
+
+/**
+ * 周记评级 → 实发星星（1–5）。
+ *
+ * 口径（2026-12-13 家长定）：写得最差只能拿 1 星，写得最好 5 星，
+ * 不是「完成就给 5 星」。分档按 lib/journalGrading 的百分制分数切：
+ *   ≥90 分 → 5 星（S 级）
+ *   80–89  → 4 星（A 级上沿）
+ *   70–79  → 3 星（A/B 之间）
+ *   60–69  → 2 星（B 级）
+ *   <60    → 1 星（C 级）
+ */
+export function journalStarsForScore(score: number): number {
+  if (score >= 90) return 5;
+  if (score >= 80) return 4;
+  if (score >= 70) return 3;
+  if (score >= 60) return 2;
+  return 1;
+}
 /**
  * 周记每天只能提交一次（防止「保存—删除—再保存」循环刷星）。
  * 实现不用计数器，而是记 journalSubmittedDate + 副业流水，见 lib/sideIncome.ts。

@@ -43,8 +43,11 @@ export function recordItem(s: AppState, id: string, correct: boolean, today = to
   const log = s.itemLog ?? (s.itemLog = {});
   const cur = log[id] ?? { c: 0, w: 0, streak: 0, last: today, sdays: 0 };
   const isNewDay = cur.last !== today;
+  // 换了一天，「今天答对过几次」归零 —— 防套利只按自然日算
+  if (isNewDay) cur.ct = 0;
   if (correct) {
     cur.c += 1;
+    cur.ct = (cur.ct ?? 0) + 1;
     cur.streak += 1;
     // 换了一天还答对，这一串连对才算「跨天」——同一天点两次不加
     cur.sdays = isNewDay ? (cur.sdays ?? 0) + 1 : Math.max(1, cur.sdays ?? 1);
@@ -66,7 +69,7 @@ export function recordItem(s: AppState, id: string, correct: boolean, today = to
   }
 }
 
-export function masteryOf(state: AppState | null, id: string, today = todayStr()): Mastery {
+export function masteryOf(state: AppState | null, id: string): Mastery {
   const entry = state?.itemLog?.[id];
   if (!entry) return 'new';
   if (entry.streak >= MASTER_STREAK && (entry.sdays ?? 1) >= MASTER_GAP_DAYS + 1) return 'mastered';
@@ -74,11 +77,21 @@ export function masteryOf(state: AppState | null, id: string, today = todayStr()
   return 'wrong';
 }
 
+/**
+ * 这道题「今天」已经答对过几次（0 = 今天还没答对过）。
+ * 防套利用：第 1 次全价、第 2 次半价、第 3 次起 0 星。
+ */
+export function correctTodayCount(state: AppState | null, id: string, today = todayStr()): number {
+  const entry = state?.itemLog?.[id];
+  if (!entry || entry.last !== today) return 0;
+  return entry.ct ?? 0;
+}
+
 /** 出题优先级，小的先出 */
 export function priorityOf(state: AppState | null, id: string, today: string): number {
   const entry = state?.itemLog?.[id];
   if (!entry) return 0;
-  const mastery = masteryOf(state, id, today);
+  const mastery = masteryOf(state, id);
   if (mastery === 'wrong') return 1;
   if (mastery === 'learning') return 2;
   if (mastery === 'mastered') {

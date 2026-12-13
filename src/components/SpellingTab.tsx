@@ -122,7 +122,7 @@ export function SpellingTab({ words, familyCode, onEarn }: Props) {
     // 拼对给 2 星（拼写比认读难，鼓励孩子啃硬骨头），写反/漏字母这类「差一点」的只算掌握、不给星
     const reward = c.verdict === 'correct' || c.verdict === 'case' ? 2 : 0;
     if (reward > 0) {
-      const got = recordAnswer(true, reward, 'english');
+      const got = recordAnswer(true, reward, 'english', { itemId: `sp:${q.word}` });
       if (got > 0) {
         setStarsEarned((s) => s + got);
         onEarn(got);

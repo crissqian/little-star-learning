@@ -7,7 +7,9 @@ import { todayStr } from '@/lib/defaultState';
 import { getCloudStatus, updateState } from '@/lib/syncEngine';
 import { buildTodayGrid, dayNumber, SUBJECT_LABEL, SUBJECT_PAGE, type GridSubject } from '@/lib/threeGrid';
 import { computeBadges } from '@/lib/badges';
-import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, Check, Sparkles, Flame, Award } from 'lucide-react';
+import { weeklyThinkingQuestions, thinkingSubmitted, weekThinkingStars } from '@/lib/thinking';
+import { THINKING_STAR_REWARD, WEEKLY_THINKING_STAR_CAP } from '@/lib/economy';
+import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, Check, Sparkles, Flame, Award, Lightbulb } from 'lucide-react';
 
 interface HomePageProps {
   state: AppState;
@@ -28,6 +30,11 @@ export function HomePage({ state, navigate }: HomePageProps) {
     (grid.strong.finished ? 1 : 0) +
     (grid.weak.finished ? 1 : 0) +
     (grid.free?.finished ? 1 : 0);
+  // 想一想：每周两道，单价最高的一小块
+  const thinkQuestions = weeklyThinkingQuestions();
+  const thinkDone = thinkQuestions.filter((q) => thinkingSubmitted(state, q.id)).length;
+  const thinkLeft = thinkQuestions.length - thinkDone;
+  const thinkStars = weekThinkingStars(state);
   const badges = computeBadges(state);
   const unlockedBadges = badges.filter((b) => b.current >= b.target).length;
 
@@ -239,6 +246,27 @@ export function HomePage({ state, navigate }: HomePageProps) {
             今天通关了 🎉
           </div>
         )}
+      </Card>
+
+      {/* 想一想：每周 2 道开放题，没有标准答案，单价最高 */}
+      <Card
+        onClick={() => navigate('think')}
+        className="p-3.5 bg-gradient-to-r from-[#FFF8E6] to-[#FFF1D6] border-2 border-[#FFD98A] border-b-4 border-b-[#FFC800] active:border-b-2 active:translate-y-[2px]"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#FFC800] text-[#7A4400] flex items-center justify-center shrink-0">
+            <Lightbulb size={22} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="font-black text-slate-800 text-sm">想一想 · 没有标准答案</div>
+            <div className="text-[11px] font-bold text-[#B87300]">
+              {thinkLeft > 0
+                ? `本周还有 ${thinkLeft} 道，一道 ${THINKING_STAR_REWARD}⭐`
+                : `本周两道都交了（已赚 ${thinkStars} / ${WEEKLY_THINKING_STAR_CAP}⭐），下周再来`}
+            </div>
+          </div>
+          <div className="text-xs font-extrabold text-[#B87300] shrink-0">{thinkLeft > 0 ? '去想想 →' : '看看 →'}</div>
+        </div>
       </Card>
 
       {/* Core 4 subjects: Duolingo chunky subject tiles */}

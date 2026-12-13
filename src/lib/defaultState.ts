@@ -119,6 +119,14 @@ export function migrateAppState(state: AppState): boolean {
     state.itemLog = {};
     changed = true;
   }
+  if (!Array.isArray(state.thinkingLog)) {
+    state.thinkingLog = [];
+    changed = true;
+  }
+  if (!state.journalGradeOverride || typeof state.journalGradeOverride !== 'object') {
+    state.journalGradeOverride = {};
+    changed = true;
+  }
   // 花园地块数量固定 6 块，旧版本可能少于 6
   if (state.garden && Array.isArray(state.garden.plots) && state.garden.plots.length < 6) {
     while (state.garden.plots.length < 6) {

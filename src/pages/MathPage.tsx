@@ -9,7 +9,7 @@ import { recordAnswer } from '@/lib/useAppState';
 import type { AppState } from '@/types';
 import { todayStr } from '@/lib/defaultState';
 import { loadBank, peekBank, type BankPlay, type BankReading } from '@/lib/bank';
-import { STAR_VALUE_MAIN, STAR_VALUE_REVIEW } from '@/lib/economy';
+import { STAR_VALUE_MAIN, STAR_VALUE_REVIEW, FAST_READ_SECONDS } from '@/lib/economy';
 import { masteryOf, pickByPriority } from '@/lib/itemMemory';
 import { splitClauses, saveReadSeconds, avgReadSeconds } from '@/lib/text';
 import { Calculator, RotateCcw, Delete, BookOpenText, Check } from 'lucide-react';
@@ -317,6 +317,8 @@ export function WordTab({
   const [gatePick, setGatePick] = useState<string | null>(null);
   const [readAt, setReadAt] = useState(0);
   const [readTimes, setReadTimes] = useState<number[]>([]);
+  /** 本题是不是「点得太快」——不到 3 秒点完，本题不计星（但还可以答） */
+  const [fastRead, setFastRead] = useState(false);
   const [showLabDrawer, setShowLabDrawer] = useState(false);
 
   const begin = (p: BankReading[]) => {
@@ -336,6 +338,7 @@ export function WordTab({
     setPhase('read');
     setChips([]);
     setGatePick(null);
+    setFastRead(false);
     setReadAt(Date.now());
     setReadTimes([]);
     setStarted(true);
@@ -430,11 +433,16 @@ export function WordTab({
     const nx = [...chips, i];
     setChips(nx);
     if (nx.length >= clauses.length) {
-      const sec = Math.max(1, Math.round((Date.now() - readAt) / 1000));
+      const ms = Date.now() - readAt;
+      const sec = Math.max(1, Math.round(ms / 1000));
       saveReadSeconds(q.id, sec);
       setReadTimes((t) => [...t, sec]);
-      if (!q.play) {
-        const got = recordAnswer(true, 1, 'math');
+      // 一题 5～6 句，3 秒内全点完基本等于没读，只是把「已读」点绿。
+      // 这种情况下本题整题不计星（不扣星），答对也只记为「做过」。
+      const tooFast = ms < FAST_READ_SECONDS * 1000;
+      setFastRead(tooFast);
+      if (!tooFast && !q.play) {
+        const got = recordAnswer(true, 1, 'math', { itemId: `read:m:${q.id}` });
         setEarned((e) => e + got);
       }
       setPhase(gate && !q.play ? 'gate' : 'answer');
@@ -450,14 +458,16 @@ export function WordTab({
   const choose = (opt: string) => {
     if (picked) return;
     setPicked(opt);
+    // 「点得太快」判定的题：整题 0 星，答错也不倒扣
+    const price = fastRead ? 0 : prices[q.id] ?? STAR_VALUE_MAIN;
     if (opt === ask.a) {
       playCorrectSound();
       setCorrectCount((c) => c + 1);
-      const got = recordAnswer(true, prices[q.id] ?? STAR_VALUE_MAIN, 'math', { itemId: `m:${q.id}` });
+      const got = recordAnswer(true, price, 'math', { itemId: `m:${q.id}` });
       setEarned((e) => e + got);
     } else {
       playWrongSound();
-      recordAnswer(false, 0, 'math', { itemId: `m:${q.id}` });
+      recordAnswer(false, 0, 'math', { itemId: `m:${q.id}`, noPenalty: fastRead });
     }
   };
 
@@ -466,6 +476,7 @@ export function WordTab({
     setChips([]);
     setGatePick(null);
     setShowLabDrawer(false);
+    setFastRead(false);
     setReadAt(Date.now());
     if (idx + 1 < round.length) {
       setIdx(idx + 1);
@@ -479,7 +490,8 @@ export function WordTab({
     if (picked) return;
     setPicked(ask.a);
     setCorrectCount((c) => c + 1);
-    const got = recordAnswer(true, prices[q.id] ?? STAR_VALUE_MAIN, 'math', { itemId: `m:${q.id}` });
+    const price = fastRead ? 0 : prices[q.id] ?? STAR_VALUE_MAIN;
+    const got = recordAnswer(true, price, 'math', { itemId: `m:${q.id}` });
     setEarned((e) => e + got);
   };
 
@@ -524,6 +536,11 @@ export function WordTab({
             <div className="text-base leading-relaxed text-gray-800">{q.text}</div>
             <div className="text-base font-bold text-gray-900">{ask.q}</div>
           </>
+        )}
+        {fastRead && phase !== 'read' && (
+          <div className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+            这题点得太快了（不到 {FAST_READ_SECONDS} 秒），本题没有星星 —— 但可以继续答，读懂题比拿星重要。
+          </div>
         )}
       </Card>
 

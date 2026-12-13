@@ -239,7 +239,7 @@ export function TypingTab({ words, onEarn }: Props) {
         setElapsed(ms);
         const acc = (correct + 1) / (correct + 1 + wrong);
         if (acc >= STAR_ACCURACY) {
-          const got = recordAnswer(true, 1, 'english');
+          const got = recordAnswer(true, 1, 'english', { itemId: `ty:${target}` });
           if (got > 0) {
             setStarsEarned(got);
             onEarn(got);

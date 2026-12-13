@@ -100,6 +100,40 @@ export function grantSideIncome(
   return got;
 }
 
+/**
+ * 周记家长改分（2026-12-13）：把当周周记的星星调到 stars（1–5），差额补发或退回。
+ * 家长在家长中心改分后用这个，保证星星真的跟着评价走，而不是「完成即 5 星」。
+ * 返回值 = 实际变动（正数补发、负数退回、0 未变）。
+ */
+export function setJournalStars(s: AppState, week: string, stars: number): number {
+  const target = Math.max(1, Math.min(5, Math.round(stars)));
+  const rows = (s.sideIncomeLog ?? []).filter((r) => r.source === 'journal' && r.note.includes(week));
+  const prev = rows.reduce((sum, r) => sum + r.amount, 0);
+  if (!s.journalGradeOverride) s.journalGradeOverride = {};
+  s.journalGradeOverride[week] = target;
+
+  const delta = target - prev;
+  if (delta === 0) return 0;
+
+  if (delta > 0) {
+    return grantSideIncome(s, 'journal', delta, `写周记 ${week} 家长改分`);
+  }
+  // 退星：不能把余额扣成负数；同时记一条负流水，本周副业额度会跟着回退
+  const give = Math.max(delta, -s.stars);
+  if (give === 0) return 0;
+  s.stars += give;
+  if (!Array.isArray(s.sideIncomeLog)) s.sideIncomeLog = [];
+  s.sideIncomeLog.push({
+    id: genId('side'),
+    date: todayStr(),
+    week,
+    source: 'journal',
+    amount: give,
+    note: `写周记 ${week} 家长改分`,
+  });
+  return give;
+}
+
 /** 今天某个渠道已经赚过几次（用于「每天一次」的限制） */
 export function countSourceToday(s: AppState, source: SideIncomeSource, date = todayStr()): number {
   const log = s.sideIncomeLog ?? [];

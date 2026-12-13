@@ -124,7 +124,7 @@ function ReadingView({ item, onBack, onEarn }: { item: BankReading; onBack: () =
   const [qIdx, setQIdx] = useState(0);
   /** 逐句读文闸门：不点全每一句，就不给「开始答题」 */
   const [chips, setChips] = useState<number[]>([]);
-  const [readAt, setReadAt] = useState(Date.now());
+  const [readAt] = useState(Date.now());
   const clauses = splitClauses(item.text);
   const tapClause = (i: number) => {
     if (chips.includes(i)) return;
@@ -132,7 +132,7 @@ function ReadingView({ item, onBack, onEarn }: { item: BankReading; onBack: () =
     setChips(nx);
     if (nx.length >= clauses.length) {
       saveReadSeconds(item.id, Math.max(1, Math.round((Date.now() - readAt) / 1000)));
-      const got = recordAnswer(true, 1, 'reading');
+      const got = recordAnswer(true, 1, 'reading', { itemId: `read:r:${item.id}` });
       onEarn(got);
     }
   };
@@ -214,11 +214,11 @@ function ReadingView({ item, onBack, onEarn }: { item: BankReading; onBack: () =
     if (correct) {
       playCorrectSound();
       setCorrectCount((c) => c + 1);
-      const got = recordAnswer(true, STAR_VALUE_MAIN, 'reading');
+      const got = recordAnswer(true, STAR_VALUE_MAIN, 'reading', { itemId: `r:${item.id}:${qIdx}` });
       onEarn(got);
     } else {
       playWrongSound();
-      recordAnswer(false, 0, 'reading');
+      recordAnswer(false, 0, 'reading', { itemId: `r:${item.id}:${qIdx}` });
     }
   };
 
@@ -331,11 +331,11 @@ function BookView({ item, onBack, onEarn }: { item: BankBook; onBack: () => void
     if (correct) {
       playCorrectSound();
       setCorrectCount((c) => c + 1);
-      const got = recordAnswer(true, STAR_VALUE_MAIN, 'reading');
+      const got = recordAnswer(true, STAR_VALUE_MAIN, 'reading', { itemId: `bk:${item.n}:${qIdx}` });
       onEarn(got);
     } else {
       playWrongSound();
-      recordAnswer(false, 0, 'reading');
+      recordAnswer(false, 0, 'reading', { itemId: `bk:${item.n}:${qIdx}` });
     }
   };
 

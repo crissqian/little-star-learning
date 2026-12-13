@@ -7,7 +7,7 @@ import type { BankWord, BankSentence } from '@/lib/bank';
 import { recordAnswer, subjectStarStatus } from '@/lib/useAppState';
 import type { AppState } from '@/types';
 import { scoreSpeechDetailed, type SpeechDetail } from '@/lib/scoreUtils';
-import { Languages, Mic, Square, Play, RotateCcw, Clock, Volume2, ChevronLeft, ChevronRight, VolumeX, Pencil } from 'lucide-react';
+import { Languages, Mic, Square, Play, RotateCcw, Clock, Volume2, ChevronLeft, ChevronRight, VolumeX } from 'lucide-react';
 import { speakText, primeVoices, hasEnglishVoice } from '@/lib/speech';
 import { startListening, isSpeechRecognitionSupported, type ListenHandle, type ListenResult } from '@/lib/speechRecognition';
 import { SpellingTab } from '@/components/SpellingTab';
@@ -323,7 +323,7 @@ export function SentencesTab({ sentences, onEarn }: { sentences: BankSentence[];
       setSpeechScore(detail.score);
       if (detail.score >= 75) {
         playCorrectSound();
-        const got = recordAnswer(true, STAR_VALUE_MAIN, 'english');
+        const got = recordAnswer(true, STAR_VALUE_MAIN, 'english', { itemId: `sent:${sentence.en}` });
         setEarnedThisTurn(got);
         if (got > 0) onEarn(got);
       } else {

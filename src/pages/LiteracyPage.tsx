@@ -109,7 +109,7 @@ function CharsTab({ chars, onLearned }: { chars: BankChar[]; onLearned: () => vo
           disabled={isLearned}
           onClick={() => {
             setLearnedSet((prev) => new Set(prev).add(detail.z));
-            recordAnswer(true, STAR_VALUE_MAIN, 'chinese');
+            recordAnswer(true, STAR_VALUE_MAIN, 'chinese', { itemId: `ch:${detail.z}` });
             onLearned();
           }}
         >
@@ -308,7 +308,7 @@ function LogicTab({ items, onScore }: { items: BankLogic[]; onScore: (correct: b
     const correct = opt === q.a;
     if (correct) playCorrectSound();
     else playWrongSound();
-    recordAnswer(correct, STAR_VALUE_MAIN, 'chinese');
+    recordAnswer(correct, STAR_VALUE_MAIN, 'chinese', { itemId: `lg:${q.q}` });
     onScore(correct);
   };
 

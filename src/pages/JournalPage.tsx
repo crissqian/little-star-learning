@@ -11,8 +11,9 @@ import { playCelebrateSound } from '@/lib/soundFx';
 import { MascotSVG } from '@/components/MascotSVG';
 import { getPackByBreed, type Mood } from '@/lib/stickers';
 import {
-  JOURNAL_STAR_REWARD,
+  JOURNAL_STAR_MAX,
   JOURNAL_MIN_CHARS,
+  journalStarsForScore,
 } from '@/lib/economy';
 import { hasSubmittedJournalToday, grantSideIncome, revokeJournalIncome, sideQuotaLeft } from '@/lib/sideIncome';
 import { PetSVG, getExpression, getMoodLabel } from '@/components/PetSVG';
@@ -268,6 +269,9 @@ export function JournalPage({ state }: JournalPageProps) {
     }
 
     const clipDataUrl = journalClip?.dataUrl;
+    // 先按语文评级算这一篇值几星（1–5），不是「写完就给满 5 星」
+    const evalRes = evaluateJournal(text);
+    const wantStars = journalStarsForScore(evalRes.score);
     let earned = 0;
     let quotaFull = false;
 
@@ -294,7 +298,7 @@ export function JournalPage({ state }: JournalPageProps) {
 
         // 走副业额度池：每周副业合计 100 星，写周记只是其中一项
         s.journalSubmittedDate = todayStr();
-        earned = grantSideIncome(s, 'journal', JOURNAL_STAR_REWARD, `写周记 ${wk}`);
+        earned = grantSideIncome(s, 'journal', wantStars, `写周记 ${wk}`);
         if (earned === 0) quotaFull = true;
       }
 
@@ -317,13 +321,12 @@ export function JournalPage({ state }: JournalPageProps) {
       }
     });
 
-    const evalRes = evaluateJournal(text);
     playCelebrateSound();
     closeComposer();
     if (quotaFull) {
-      setToast(`周记保存成功（语文评级 ${evalRes.grade} · ${evalRes.score}分）！本周副业星已赚满`);
+      setToast(`周记保存成功（语文 ${evalRes.grade} 级 · ${evalRes.score}分，本该 ${wantStars}⭐）！本周副业星已赚满`);
     } else if (earned > 0) {
-      setToast(`周记保存成功！语文 ${evalRes.grade} 级（${evalRes.score}分），+${earned}⭐`);
+      setToast(`周记保存成功！语文 ${evalRes.grade} 级（${evalRes.score}分），评 ${wantStars}⭐ → 到账 +${earned}⭐`);
     } else {
       setToast(`周记更新好啦（语文 ${evalRes.grade} 级 · ${evalRes.score}分）`);
     }
@@ -509,10 +512,11 @@ export function JournalPage({ state }: JournalPageProps) {
 
           <Button className="w-full mt-3" onClick={save}>
             <Save size={16} className="mr-1" />{' '}
-            {editing ? '保存修改' : `保存 (+${JOURNAL_STAR_REWARD}⭐)`}
+            {editing ? '保存修改' : '保存并评级'}
           </Button>
           <div className="mt-2 text-[11px] text-gray-400 leading-relaxed">
-            每周写一次，一次 {JOURNAL_STAR_REWARD} 颗。周记和花园、存款利息加起来，一周最多 100 颗。
+            每周写一次，按语文评级发星：写得最差 1 颗，写得最好 {JOURNAL_STAR_MAX} 颗（≥90 分 = 5 颗）。
+            爸爸妈妈看完还可以改成他们觉得对的分数。周记和花园、存款利息加起来，一周最多 100 颗。
           </div>
         </Card>
 

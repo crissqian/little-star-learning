@@ -7,7 +7,10 @@ import { listBackups, restoreBackup, type BackupInfo } from '@/lib/syncEngine';
 import { updateState } from '@/lib/syncEngine';
 import { Shield, RotateCcw, History, UserCog, AlertTriangle, Play, ThumbsUp, ThumbsDown, Volume2 } from 'lucide-react';
 import { PARENT_PRAISE_STAR_REWARD } from '@/lib/economy';
-import { grantSideIncome, sideQuotaLeft } from '@/lib/sideIncome';
+import { grantSideIncome, sideQuotaLeft, setJournalStars, weekSideIncomeBySource } from '@/lib/sideIncome';
+import { weekLabel } from '@/lib/defaultState';
+import { weeklyThinkingQuestions, thinkingSubmitted, grantThinkingBonus } from '@/lib/thinking';
+import { THINKING_PARENT_BONUS } from '@/lib/economy';
 
 interface ParentPageProps {
   state: AppState;
@@ -21,7 +24,24 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
   const [restoreMsg, setRestoreMsg] = useState('');
   const [starInput, setStarInput] = useState(String(state.stars));
   const [starSaved, setStarSaved] = useState(false);
+  const [gradeMsg, setGradeMsg] = useState('');
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  // 本周周记与「想一想」：家长在这里改分 / 打「想得妙」
+  const thisWeek = weekLabel();
+  const thisWeekJournal = state.journals.find((j) => j.weekLabel === thisWeek);
+  const journalStarsNow = weekSideIncomeBySource(state, 'journal', thisWeek);
+  const thinkQuestions = weeklyThinkingQuestions(thisWeek);
+  const thinkDone = thinkQuestions
+    .map((q) => thinkingSubmitted(state, q.id, thisWeek))
+    .filter((r): r is NonNullable<typeof r> => !!r);
+
+  const changeJournalGrade = (stars: number) => {
+    let delta = 0;
+    updateState((s) => { delta = setJournalStars(s, thisWeek, stars); });
+    setGradeMsg(delta > 0 ? `已补发 ${delta} 颗` : delta < 0 ? `已收回 ${Math.abs(delta)} 颗` : '这个分数已经生效');
+    setTimeout(() => setGradeMsg(''), 2500);
+  };
 
   useEffect(() => {
     if (tab === 'backups') {
@@ -179,6 +199,42 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
             </div>
           </Card>
 
+          <Card className="p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="font-bold text-gray-800">本周周记 · 打分</div>
+              <div className="text-xs font-bold text-amber-600">当前 {journalStarsNow} ⭐</div>
+            </div>
+            {thisWeekJournal ? (
+              <>
+                <div className="text-xs text-gray-500 bg-gray-50 rounded-lg p-2.5 max-h-28 overflow-y-auto whitespace-pre-wrap">
+                  {thisWeekJournal.text}
+                </div>
+                <div className="text-xs text-gray-400">按语文评级自动给了 {journalStarsNow} 颗；你可以改成你判断的分数（1 最差，5 最好）。</div>
+                <div className="flex gap-1.5">
+                  {[1, 2, 3, 4, 5].map((n) => {
+                    const active = journalStarsNow === n;
+                    return (
+                      <button
+                        key={n}
+                        onClick={() => changeJournalGrade(n)}
+                        className={`flex-1 py-2 rounded-xl text-sm font-extrabold border-2 transition-all ${
+                          active
+                            ? 'bg-amber-500 text-white border-amber-600'
+                            : 'bg-amber-50 text-amber-600 border-amber-200 hover:bg-amber-100'
+                        }`}
+                      >
+                        {n}⭐
+                      </button>
+                    );
+                  })}
+                </div>
+                {gradeMsg && <div className="text-xs font-bold text-emerald-600">{gradeMsg}</div>}
+              </>
+            ) : (
+              <div className="text-sm text-gray-400">本周还没有周记。写完后这里会出现内容和分数。</div>
+            )}
+          </Card>
+
           <GrowthChart state={state} />
 
           <Card className="p-4">
@@ -218,6 +274,32 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
                 </div>
               </div>
             ))}
+          </Card>
+
+          <Card className="p-4 space-y-2">
+            <div className="font-bold text-gray-800">本周「想一想」</div>
+            {thinkDone.length === 0 ? (
+              <div className="text-sm text-gray-400">这周还没交。孩子答完开放题，这里能看到她写的想法。</div>
+            ) : (
+              thinkDone.map((r) => (
+                <div key={r.id} className="bg-gray-50 rounded-lg p-2.5 space-y-1.5">
+                  <div className="text-xs text-gray-500 whitespace-pre-wrap">{r.text}</div>
+                  <div className="flex items-center justify-between">
+                    <div className="text-xs font-bold text-emerald-600">
+                      已发 {r.stars}⭐{(r.bonus ?? 0) > 0 ? ` · 想得妙 +${r.bonus}⭐` : ''}
+                    </div>
+                    {(r.bonus ?? 0) === 0 && (
+                      <button
+                        onClick={() => { updateState((s) => { grantThinkingBonus(s, r.id); }); }}
+                        className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-600 text-xs font-extrabold border border-emerald-200 hover:bg-emerald-100"
+                      >
+                        想得妙 +{THINKING_PARENT_BONUS}⭐
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
           </Card>
         </>
       )}

@@ -4,13 +4,14 @@ import { todayStr } from '@/lib/defaultState';
 import { weekLabel } from '@/lib/defaultState';
 import { subscribeState, initState, getStoredFamilyCode, setConflictHandler, updateState, peekLocalCache, pullFromCloud } from '@/lib/syncEngine';
 import { settleDaily } from '@/lib/dailySettle';
-import { recordItem } from '@/lib/itemMemory';
+import { recordItem, correctTodayCount, masteryOf } from '@/lib/itemMemory';
 
 import { isValidFamilyCode } from '@/lib/supabaseClient';
 import {
   DAILY_SUBJECT_STAR_CAPS as SUBJECT_CAPS,
   DAILY_LEARNING_STAR_CAP,
-  WEEKLY_LEARNING_STAR_CAP,
+  REPEAT_SAME_DAY_STAR,
+  STAR_VALUE_REVIEW,
   planAnswer,
 } from '@/lib/economy';
 
@@ -141,9 +142,8 @@ export function recordAnswer(
   correct: boolean,
   starReward: number,
   subject: LearningSubject,
-  opts: { quick?: boolean; itemId?: string } = {},
-): number {
-  let earned = 0;
+  opts: { quick?: boolean; itemId?: string; noPenalty?: boolean } = {},
+): number {  let earned = 0;
   updateState((s) => {
     const today = todayStr();
     let rec = s.answerRecords.find((r) => r.date === today);
@@ -163,7 +163,24 @@ export function recordAnswer(
       const subjectEarned = bySubject[subject] ?? 0;
       const dayEarned = rec.learningStarsEarned ?? 0;
       const weekEarned = getWeekLearningStars(s);
-      const eligible = Math.min(starReward, planAnswer({
+
+      /*
+       * 防套利（2026-12-13）：同一道题当天重复答对不再全价。
+       *   今天第 1 次答对 → 全价
+       *   今天第 2 次答对 → 半价（1 星）
+       *   今天第 3 次及以后 → 0 星（还可以练，但没有钱了）
+       * 另外「已经掌握的题」任何时候都只给复习价 1 星，
+       * 不因为隔了几天就又能赚全价。
+       */
+      const key = opts.itemId;
+      const priorToday = key ? correctTodayCount(s, key, today) : 0;
+      const mastered = key ? masteryOf(s, key) === 'mastered' : false;
+      let unitCap = starReward;
+      if (priorToday >= 2) unitCap = 0;
+      else if (priorToday === 1) unitCap = Math.min(starReward, REPEAT_SAME_DAY_STAR);
+      else if (mastered) unitCap = Math.min(starReward, STAR_VALUE_REVIEW);
+
+      const eligible = Math.min(unitCap, planAnswer({
         subject,
         quick: opts.quick,
         slowCorrectBefore: slow[subject] ?? 0,
@@ -191,10 +208,13 @@ export function recordAnswer(
       // 答错扣 1 星：先扣手上现金，现金不够再扣活期、最后扣定期。
       // 之所以要跨账户扣，是因为孩子习惯把星星全存进小金库，
       // 只扣「手上现金」等于错题不用付代价（2026-12-12 家长要求）。
-      if (s.stars > 0) s.stars -= 1;
-      else if (s.bank.checking > 0) s.bank.checking -= 1;
-      else if (s.bank.fixed > 0) s.bank.fixed -= 1;
-      rec.starsLost += 1;
+      // 读题闸门判定「点得太快」时，这题本来就没星，答错也不倒扣（noPenalty）
+      if (!opts.noPenalty) {
+        if (s.stars > 0) s.stars -= 1;
+        else if (s.bank.checking > 0) s.bank.checking -= 1;
+        else if (s.bank.fixed > 0) s.bank.fixed -= 1;
+        rec.starsLost += 1;
+      }
     }
     // 记「这道题做过了」：下一轮出题会避开，也用来判掌握度
     if (opts.itemId) recordItem(s, opts.itemId, correct);

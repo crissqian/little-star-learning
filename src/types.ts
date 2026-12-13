@@ -37,6 +37,27 @@ export interface ItemMemory {
   sdays?: number;
   /** 最后一次作答日期 YYYY-MM-DD */
   last: string;
+  /**
+   * 当天答对过几次（换天自动归零）。
+   * 用来堵「重刷熟题」的套利：当天第 2 次答对只给半价，第 3 次起不给星。
+   */
+  ct?: number;
+}
+
+/** 「想一想」的一条提交记录：开放题没有标准答案，只记录她说了什么 */
+export interface ThinkingRecord {
+  id: string;
+  /** YYYY-Www，限定每周只有 2 道 */
+  week: string;
+  questionId: string;
+  /** YYYY-MM-DD */
+  date: string;
+  /** 她写的想法原文 */
+  text: string;
+  /** 提交时到账的星（12） */
+  stars: number;
+  /** 家长「想得妙」追加的星（0 或 3） */
+  bonus?: number;
 }
 
 export interface BankAccount {
@@ -186,6 +207,10 @@ export interface AppState {
   lastPetTick?: string;
   /** 每道题的作答记忆：用于「不重复出会的题」和掌握度判定 */
   itemLog?: Record<string, ItemMemory>;
+  /** 「想一想」提交记录（每周 2 道开放题，独立 24 星池） */
+  thinkingLog?: ThinkingRecord[];
+  /** 周记家长改分：weekLabel → 家长给的 1–5 星（覆盖自动评级的星数） */
+  journalGradeOverride?: Record<string, number>;
   /** 今天的「每日三格」：只记孩子自己挑的那一格，其余每天自动算 */
   todayGrid?: { date: string; free?: 'chinese' | 'reading' | 'english' | 'math' };
   createdAt: string;

@@ -16,6 +16,7 @@ import { TalentPage } from '@/pages/TalentPage';
 import { JournalPage } from '@/pages/JournalPage';
 import { MathPage } from '@/pages/MathPage';
 import { ParentPage } from '@/pages/ParentPage';
+import { ThinkingPage } from '@/pages/ThinkingPage';
 import { Card, Button } from '@/components/ui';
 import { MascotSVG } from '@/components/MascotSVG';
 import { Home, BookOpen, BookText, Languages, ShoppingBag, User, Flower2, PawPrint, Gift, PiggyBank, Radar, Calculator, AlertCircle, X } from 'lucide-react';
@@ -23,7 +24,7 @@ import { Home, BookOpen, BookText, Languages, ShoppingBag, User, Flower2, PawPri
 type Page =
   | 'home' | 'literacy' | 'reading' | 'english' | 'math' | 'shop' | 'profile'
   | 'garden' | 'pethospital' | 'rewards' | 'bank' | 'talent' | 'journal'
-  | 'parent';
+  | 'parent' | 'think';
 
 const navItems: { id: Page; label: string; icon: typeof Home }[] = [
   { id: 'home', label: '首页', icon: Home },
@@ -151,6 +152,7 @@ export default function App() {
       case 'bank': return <BankPage state={state} />;
       case 'talent': return <TalentPage state={state} />;
       case 'journal': return <JournalPage state={state} />;
+      case 'think': return <ThinkingPage state={state} />;
       case 'profile':
         return (
           <ProfilePage

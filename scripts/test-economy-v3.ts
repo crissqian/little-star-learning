@@ -13,6 +13,7 @@ import {
   WEEKLY_SIDE_STAR_CAP,
   WEEKLY_PARENT_STAR_CAP,
   WEEKLY_TOTAL_STAR_CAP,
+  WEEKLY_THINKING_STAR_CAP,
 } from '../src/lib/economy';
 
 type S = 'chinese' | 'reading' | 'english' | 'math';
@@ -115,9 +116,10 @@ for (let d = 0; d < 7; d += 1) {
 }
 check('每天拉满也只能拿 420（周封顶）', week2, WEEKLY_LEARNING_STAR_CAP);
 
-// 8. 收入总账：三个池加起来 = 620
-check('一周硬顶 620 = 学习 420 + 副业 100 + 家长 100',
-  WEEKLY_LEARNING_STAR_CAP + WEEKLY_SIDE_STAR_CAP + WEEKLY_PARENT_STAR_CAP, WEEKLY_TOTAL_STAR_CAP);
+// 8. 收入总账：四个池加起来 = 644（2026-12-13 加入「想一想」24 星）
+check('一周硬顶 644 = 学习 420 + 副业 100 + 家长 100 + 想一想 24',
+  WEEKLY_LEARNING_STAR_CAP + WEEKLY_SIDE_STAR_CAP + WEEKLY_PARENT_STAR_CAP + WEEKLY_THINKING_STAR_CAP,
+  WEEKLY_TOTAL_STAR_CAP);
 
 // 9. 宠物开销：两只猫一周
 check('每只猫每天 12 星', PET_DAILY_COST_PER_PET, 12);
