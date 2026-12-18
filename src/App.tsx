@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAppState } from '@/lib/useAppState';
 import { getStoredFamilyCode, setStoredFamilyCode, hasConflict, clearConflict, getInitError } from '@/lib/syncEngine';
 import { captureRefParam } from '@/lib/analytics';
@@ -21,7 +21,7 @@ import { ParentPage } from '@/pages/ParentPage';
 import { ThinkingPage } from '@/pages/ThinkingPage';
 import { Card, Button } from '@/components/ui';
 import { MascotSVG } from '@/components/MascotSVG';
-import { Home, BookOpen, BookText, Languages, ShoppingBag, User, Flower2, PawPrint, Gift, PiggyBank, Radar, Calculator, AlertCircle, X } from 'lucide-react';
+import { Home, BookOpen, BookText, Languages, ShoppingBag, User, Flower2, PawPrint, Gift, PiggyBank, Radar, Calculator, AlertCircle, X, Eye } from 'lucide-react';
 
 type Page =
   | 'home' | 'literacy' | 'reading' | 'english' | 'math' | 'shop' | 'profile'
@@ -53,6 +53,22 @@ export default function App() {
   const [codeInput, setCodeInput] = useState('');
   const [codeError, setCodeError] = useState('');
   const [conflictVisible, setConflictVisible] = useState(false);
+  const [eyeCareModal, setEyeCareModal] = useState(false);
+  const activeSecondsRef = useRef(0);
+
+  // 15 分钟连续活跃护眼提醒（仅在孩子端页面可见时计时）
+  useEffect(() => {
+    if (loading || !state || needFamilyCode || parentMode || eyeCareModal) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        activeSecondsRef.current += 1;
+        if (activeSecondsRef.current >= 15 * 60) {
+          setEyeCareModal(true);
+        }
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [loading, state, needFamilyCode, parentMode, eyeCareModal]);
 
   useEffect(() => {
     captureRefParam();
@@ -230,6 +246,45 @@ export default function App() {
           </div>
         </div>
       </div>
+
+      {/* 15 分钟护眼提醒全局弹窗 */}
+      {eyeCareModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-3xl bg-white border-2 border-emerald-200 shadow-2xl p-6 text-center space-y-4">
+            <div className="mx-auto w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
+              <Eye size={28} />
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="text-lg font-black text-slate-800">护眼休息时间到啦</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                已经连续学习 15 分钟了，先看看远处绿色植物、眨眨眼睛喝口水，休息一下再回来吧！
+              </p>
+            </div>
+            <div className="flex gap-2.5 pt-1">
+              <Button
+                variant="secondary"
+                className="flex-1"
+                onClick={() => {
+                  activeSecondsRef.current = 10 * 60;
+                  setEyeCareModal(false);
+                }}
+              >
+                再学 5 分钟
+              </Button>
+              <Button
+                className="flex-1"
+                onClick={() => {
+                  activeSecondsRef.current = 0;
+                  setEyeCareModal(false);
+                  setPage('home');
+                }}
+              >
+                去休息一下
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Bottom nav (mobile) */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t-2 border-slate-100 z-40">
