@@ -221,7 +221,7 @@ export function buildParentCopilotInsights(state: AppState, today = todayStr()):
     `✅ 跨天真掌握题库：${memory.masteredCount} 题（待巩固错题 ${memory.wrongCount} 题）`,
     `🎯 强项学科：${strongLabel} ｜ 重点提升：${weakLabel}（${weakAccText}）`,
     `💡 高阶输出：数学开放猜想 ${thinkDone}/${thinkQs.length} 题 · 本周周记 ${weekJournalCount} 篇`,
-    `⭐ 累计星币资产：${totalStars} 颗（坚持每天15分钟高效伴学，拒绝题海！）`,
+    `⭐ 累计星币资产：${totalStars} 颗（坚持每天20分钟高效伴学，拒绝题海！）`,
   ].join('\n');
 
   return {
