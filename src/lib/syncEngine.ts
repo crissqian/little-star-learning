@@ -1,6 +1,13 @@
 import { supabase } from '@/lib/supabaseClient';
 import type { AppState } from '@/types';
 import { createDefaultState, migrateRewardCatalog, migrateAppState } from '@/lib/defaultState';
+import { trackEvent } from '@/lib/analytics';
+
+export const GUEST_FAMILY_CODE = 'GUEST001';
+
+export function isGuestMode(code?: string): boolean {
+  return (code ?? getStoredFamilyCode()) === GUEST_FAMILY_CODE;
+}
 
 const LOCAL_KEY = 'star_island_state';
 const CODE_KEY = 'star_island_family_code';
@@ -207,6 +214,27 @@ export async function initState(familyCode: string): Promise<AppState> {
   isSyncing = true;
   initError = '';
 
+  // 游客试玩模式：完全跑在本地，不请求或污染 Supabase
+  if (familyCode === GUEST_FAMILY_CODE) {
+    try {
+      cloudOk = false;
+      cloudError = '游客试玩模式（仅存本机）';
+      const cached = loadLocalCache(GUEST_FAMILY_CODE);
+      if (cached) {
+        currentState = cached;
+        currentRev = cached.rev || 0;
+      } else {
+        currentState = createDefaultState(GUEST_FAMILY_CODE);
+        currentRev = 0;
+        saveLocalCache(currentState);
+      }
+      return currentState;
+    } finally {
+      isSyncing = false;
+      notifyListeners();
+    }
+  }
+
   try {
     // 1) Try load_state
     const { data: loadData, error: loadError } = await supabase.rpc('load_state', {
@@ -238,10 +266,24 @@ export async function initState(familyCode: string): Promise<AppState> {
     if (!hasPayload) {
       const def = createDefaultState(familyCode);
 
-      // 关键：云端还没有这个家庭时，优先把「本机已有数据」推上去。
-      // 早期版本这里直接用 def（默认 50 星），云端一接通就会把孩子攒的星星冲掉。
+      // 关键：云端还没有这个家庭时，优先把「本机已有数据」或「游客试玩进度」推上去。
+      const guestCached = loadLocalCache(GUEST_FAMILY_CODE);
       const cached = loadLocalCache();
-      const initial = cached ?? def;
+      let initial = cached ?? def;
+      if (!cached && guestCached && guestCached.answerRecords.length > 0) {
+        initial = {
+          ...def,
+          stars: Math.max(def.stars, guestCached.stars),
+          answerRecords: guestCached.answerRecords,
+          itemLog: guestCached.itemLog,
+          todayGrid: guestCached.todayGrid,
+        };
+        try {
+          localStorage.removeItem(localKeyFor(GUEST_FAMILY_CODE));
+        } catch {
+          // ignore
+        }
+      }
 
       // Try create_family
       const { data: createData, error: createError } = await supabase.rpc('create_family', {
@@ -351,12 +393,26 @@ export async function initState(familyCode: string): Promise<AppState> {
 
 export function updateState(updater: (s: AppState) => void): void {
   if (!currentState) return;
+  const prevAnswered = currentState.answerRecords.reduce((n, r) => n + r.correct + r.wrong, 0);
   const draft: AppState = JSON.parse(JSON.stringify(currentState));
   updater(draft);
   currentState = draft;
   saveLocalCache(draft);
   notifyListeners();
   scheduleCloudSync();
+
+  if (draft.familyCode !== GUEST_FAMILY_CODE) {
+    const nowAnswered = draft.answerRecords.reduce((n, r) => n + r.correct + r.wrong, 0);
+    if (prevAnswered === 0 && nowAnswered > 0) {
+      void trackEvent(draft.familyCode, 'first_task_done', {}, { once: true });
+    }
+    const activeDays = new Set(
+      draft.answerRecords.filter((r) => r.correct + r.wrong > 0).map((r) => r.date),
+    ).size;
+    if (activeDays >= 3) {
+      void trackEvent(draft.familyCode, 'day3_retained', { active_days: activeDays }, { once: true });
+    }
+  }
 }
 
 // ---- Debounced cloud sync ----
@@ -369,7 +425,7 @@ function scheduleCloudSync() {
 }
 
 async function pushToCloud(): Promise<void> {
-  if (!currentState || isSyncing) return;
+  if (!currentState || isSyncing || currentState.familyCode === GUEST_FAMILY_CODE) return;
   isSyncing = true;
 
   try {

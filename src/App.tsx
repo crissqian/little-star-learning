@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAppState } from '@/lib/useAppState';
 import { getStoredFamilyCode, setStoredFamilyCode, hasConflict, clearConflict, getInitError } from '@/lib/syncEngine';
+import { captureRefParam } from '@/lib/analytics';
 import { isValidFamilyCode } from '@/lib/supabaseClient';
 import { AuthEntry } from '@/components/AuthEntry';
 import { HomePage } from '@/pages/HomePage';
@@ -48,16 +49,24 @@ export default function App() {
   const [page, setPage] = useState<Page>('home');
   const [parentMode, setParentMode] = useState(false);
   const [needFamilyCode, setNeedFamilyCode] = useState(false);
+  const [authDefaultMode, setAuthDefaultMode] = useState<'login' | 'signup'>('login');
   const [codeInput, setCodeInput] = useState('');
   const [codeError, setCodeError] = useState('');
   const [conflictVisible, setConflictVisible] = useState(false);
 
   useEffect(() => {
+    captureRefParam();
     const code = getStoredFamilyCode();
     if (!code || !isValidFamilyCode(code)) {
       setNeedFamilyCode(true);
       setCodeInput(code || '');
     }
+    const onOpenAuth = () => {
+      setAuthDefaultMode('signup');
+      setNeedFamilyCode(true);
+    };
+    window.addEventListener('lsl:open-auth', onOpenAuth);
+    return () => window.removeEventListener('lsl:open-auth', onOpenAuth);
   }, []);
 
   // Conflict banner
@@ -81,6 +90,7 @@ export default function App() {
     return (
       <AuthEntry
         initialCode={codeInput}
+        defaultMode={authDefaultMode}
         onEnterFamilyCode={handleEnterCode}
       />
     );

@@ -6,6 +6,7 @@ import { GrowthChart } from '@/components/GrowthChart';
 import { WeeklyReportCard } from '@/components/WeeklyReportCard';
 import { listBackups, restoreBackup, getParentUser, listChildProfiles, addChildProfile, setStoredFamilyCode, signOutParent, type BackupInfo, type ChildProfile } from '@/lib/syncEngine';
 import { updateState } from '@/lib/syncEngine';
+import { trackEvent } from '@/lib/analytics';
 import { Shield, RotateCcw, History, UserCog, AlertTriangle, Play, ThumbsUp, ThumbsDown, Volume2, FileBarChart2, Users, Plus, LogOut, Sparkles, Copy, Check } from 'lucide-react';
 import { buildParentCopilotInsights } from '@/lib/learningAgent';
 import { SUBJECT_LABEL, type GridSubject } from '@/lib/threeGrid';
@@ -56,6 +57,9 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
   useEffect(() => {
     if (tab === 'backups') {
       listBackups(state.familyCode).then(setBackups);
+    }
+    if (tab === 'report') {
+      void trackEvent(state.familyCode, 'report_viewed', { tab: 'report' });
     }
   }, [tab, state.familyCode]);
 
@@ -200,6 +204,7 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
               <button
                 onClick={() => {
                   void navigator.clipboard?.writeText(copilot.shareSummaryText);
+                  void trackEvent(state.familyCode, 'share_clicked', { share_type: 'copy_text' });
                   setCopiedShare(true);
                   setTimeout(() => setCopiedShare(false), 2000);
                 }}

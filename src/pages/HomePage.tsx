@@ -4,7 +4,7 @@ import { Card, StarBadge, ProgressBar, StatusTag, getPetStatusTags } from '@/com
 import { PetSVG, getMoodLabel } from '@/components/PetSVG';
 import { MascotSVG } from '@/components/MascotSVG';
 import { todayStr } from '@/lib/defaultState';
-import { getCloudStatus, updateState } from '@/lib/syncEngine';
+import { getCloudStatus, updateState, isGuestMode } from '@/lib/syncEngine';
 import { buildTodayGrid, dayNumber, SUBJECT_LABEL, SUBJECT_PAGE, type GridSubject } from '@/lib/threeGrid';
 import { computeBadges } from '@/lib/badges';
 import { buildDailyAgentPlan } from '@/lib/learningAgent';
@@ -37,6 +37,7 @@ export function HomePage({ state, navigate }: HomePageProps) {
   const today = todayStr();
   const grid = buildTodayGrid(state, today);
   const agentPlan = buildDailyAgentPlan(state, today);
+  const guestMode = isGuestMode(state.familyCode);
 
   const doneGridCount =
     (grid.strong.finished ? 1 : 0) +
@@ -107,8 +108,10 @@ export function HomePage({ state, navigate }: HomePageProps) {
                 <Award size={11} /> {unlockedBadges}/{badges.length}
               </button>
             </div>
-            <div className="text-xs text-slate-400">家庭码: {state.familyCode}</div>
-            {!cloud.ok && (
+            <div className="text-xs text-slate-400">
+              {guestMode ? '游客试玩模式 · 仅存本机' : `家庭码: ${state.familyCode}`}
+            </div>
+            {!cloud.ok && !guestMode && (
               <div className="text-[11px] text-amber-600 mt-0.5 font-medium">云端未同步 · 数据只存本机</div>
             )}
           </div>
@@ -120,6 +123,22 @@ export function HomePage({ state, navigate }: HomePageProps) {
           </div>
         </div>
       </div>
+
+      {guestMode && (
+        <Card className="p-3 bg-gradient-to-r from-[#FFF8DB] to-[#FFFDF5] border-[#FDE68A] flex items-center justify-between gap-3">
+          <div className="text-xs font-bold text-amber-900 leading-snug">
+            {agentPlan.memory.todayTotal >= 3
+              ? `🎉 星宝已经记住你的 ${state.stars} 颗星星啦！绑定家长邮箱，换手机/iPad 也不会丢`
+              : '🌱 正在免注册体验（仅存本机）· 随时绑定家长邮箱保存进度'}
+          </div>
+          <button
+            onClick={() => window.dispatchEvent(new CustomEvent('lsl:open-auth'))}
+            className="shrink-0 px-3 py-1.5 rounded-xl bg-[#58CC02] border-b-2 border-[#46A302] text-white text-xs font-extrabold active:translate-y-[1px]"
+          >
+            绑定邮箱保存
+          </button>
+        </Card>
+      )}
 
       {/* Duolingo-style mascot greeting banner -> 个人学习 Agent 核心面板 */}
       <Card className="p-3.5 bg-gradient-to-r from-[#E9F9DB] via-white to-[#E5F7FF] border-[#C5EFA0]">

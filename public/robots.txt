@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Allow: /guide/
+
+Sitemap: https://www.xingxingxuexi.cn/sitemap.xml

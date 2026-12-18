@@ -5,20 +5,32 @@ import {
   addChildProfile,
   signInParent,
   signUpParent,
+  GUEST_FAMILY_CODE,
   type ChildProfile,
 } from '@/lib/syncEngine';
-import { Mail, Lock, Sparkles, UserPlus } from 'lucide-react';
+import { getRefParam, trackEvent } from '@/lib/analytics';
+import { Mail, Lock, Sparkles, UserPlus, Play } from 'lucide-react';
 
 interface AuthEntryProps {
   initialCode?: string;
+  defaultMode?: 'login' | 'signup';
   onEnterFamilyCode: (code: string) => void;
 }
 
-export function AuthEntry({ onEnterFamilyCode }: AuthEntryProps) {
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+const HOW_FOUND_OPTIONS = [
+  '小红书',
+  '微信视频号',
+  '家长群 / 朋友推荐',
+  'AI 搜索推荐',
+  '其他',
+];
+
+export function AuthEntry({ defaultMode = 'login', onEnterFamilyCode }: AuthEntryProps) {
+  const [mode, setMode] = useState<'login' | 'signup'>(defaultMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [childName, setChildName] = useState('小星星');
+  const [howFound, setHowFound] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
@@ -76,6 +88,10 @@ export function AuthEntry({ onEnterFamilyCode }: AuthEntryProps) {
       return;
     }
     if (res.familyCode) {
+      void trackEvent(res.familyCode, 'signup', {
+        ref: getRefParam() || 'direct',
+        how_found: howFound || '未填写',
+      });
       onEnterFamilyCode(res.familyCode);
     }
   };
@@ -116,7 +132,16 @@ export function AuthEntry({ onEnterFamilyCode }: AuthEntryProps) {
             ))}
           </Card>
         ) : (
-          <Card className="p-5 space-y-4">
+          <div className="space-y-3">
+            <button
+              onClick={() => onEnterFamilyCode(GUEST_FAMILY_CODE)}
+              className="w-full py-3.5 px-4 rounded-2xl bg-[#58CC02] hover:bg-[#4EB802] border-b-4 border-[#46A302] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm active:translate-y-[1px] transition-all"
+            >
+              <Play size={16} className="fill-white" />
+              先免注册体验 1 分钟（直接试玩）
+            </button>
+
+            <Card className="p-5 space-y-4">
             <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl text-xs font-extrabold">
               <button
                 onClick={() => { setMode('login'); setError(''); }}
@@ -162,16 +187,37 @@ export function AuthEntry({ onEnterFamilyCode }: AuthEntryProps) {
                 </div>
 
                 {mode === 'signup' && (
-                  <div className="relative">
-                    <UserPlus size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="text"
-                      value={childName}
-                      onChange={(e) => setChildName(e.target.value)}
-                      placeholder="孩子昵称（如：小星星）"
-                      className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-[#58CC02] focus:outline-none pl-10 pr-3 py-2.5 text-sm font-semibold"
-                    />
-                  </div>
+                  <>
+                    <div className="relative">
+                      <UserPlus size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        value={childName}
+                        onChange={(e) => setChildName(e.target.value)}
+                        placeholder="孩子昵称（如：小星星）"
+                        className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-[#58CC02] focus:outline-none pl-10 pr-3 py-2.5 text-sm font-semibold"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] font-bold text-slate-500 px-1">从哪知道小星星？（选填）</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {HOW_FOUND_OPTIONS.map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => setHowFound(howFound === opt ? '' : opt)}
+                            className={`text-[11px] font-bold px-2.5 py-1 rounded-full border transition-colors ${
+                              howFound === opt
+                                ? 'bg-[#E9F9DB] text-[#3B8C00] border-[#58CC02]'
+                                : 'bg-slate-50 text-slate-500 border-slate-200 hover:border-slate-300'
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
                 )}
 
                 {error && <div className="text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2 text-center">{error}</div>}
@@ -187,10 +233,11 @@ export function AuthEntry({ onEnterFamilyCode }: AuthEntryProps) {
                   {loading ? '处理中...' : mode === 'login' ? '登录并同步孩子进度' : '注册并创建专属学习岛'}
                 </Button>
                 <p className="text-[11px] text-slate-400 text-center leading-relaxed">
-                  每个家长账号数据完全隔离，最多支持 3 个孩子档案
+                  每个家长账号数据完全隔离，最多支持 3 个孩子档案 · 不收集非必要儿童信息
                 </p>
               </div>
-          </Card>
+            </Card>
+          </div>
         )}
       </div>
     </div>
