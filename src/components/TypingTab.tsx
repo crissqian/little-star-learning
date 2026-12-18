@@ -244,6 +244,11 @@ export function TypingTab({ words, onEarn }: Props) {
             setStarsEarned(got);
             onEarn(got);
           }
+        } else {
+          // 盲敲乱按导致准确率低于 85%，扣 1 颗星
+          recordAnswer(false, 1, 'english', { itemId: `ty:${target}` });
+          setStarsEarned(-1);
+          onEarn(-1);
         }
         window.setTimeout(() => setPhase('result'), 300);
       }
@@ -363,12 +368,17 @@ export function TypingTab({ words, onEarn }: Props) {
             </div>
           </div>
           <div className="mt-3 text-xs font-bold text-slate-500">打对 {correct} 个，按错 {wrong} 次</div>
-          <div className="mt-2 inline-flex items-center gap-1 text-[#B87300] bg-[#FFF5CC] border-2 border-[#FFE066] rounded-full px-3.5 py-1 font-extrabold text-sm">
-            <Star size={16} className="fill-[#FFC800] text-[#E5A400]" /> 本轮获得 {starsEarned} 颗星
+          <div className={`mt-2 inline-flex items-center gap-1 border-2 rounded-full px-3.5 py-1 font-extrabold text-sm ${
+            starsEarned < 0
+              ? 'text-rose-600 bg-rose-50 border-rose-200'
+              : 'text-[#B87300] bg-[#FFF5CC] border-[#FFE066]'
+          }`}>
+            <Star size={16} className={starsEarned < 0 ? 'text-rose-400' : 'fill-[#FFC800] text-[#E5A400]'} />
+            {starsEarned < 0 ? `准确率不足 85%，扣除 ${Math.abs(starsEarned)} 颗星` : `本轮获得 ${starsEarned} 颗星`}
           </div>
-          {starsEarned === 0 && (
+          {starsEarned <= 0 && (
             <div className="mt-2 text-xs text-slate-400">
-              准确率要到 {Math.round(STAR_ACCURACY * 100)}% 才有星，眼睛看屏幕、慢一点打准再来一次！
+              准确率要到 {Math.round(STAR_ACCURACY * 100)}% 才有星，低于 {Math.round(STAR_ACCURACY * 100)}% 会扣 1 颗星；眼睛看屏幕、慢一点打准再来一次！
             </div>
           )}
         </Card>

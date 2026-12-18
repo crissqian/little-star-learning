@@ -21,6 +21,7 @@ import { todayStr } from '@/lib/defaultState';
 
 const MAX_RECORD_MS = 6000;
 const WORDS_PER_PAGE = 20;
+const WORDS_DAILY_PAID = 6;
 
 interface EnglishPageProps {
   state: AppState;
@@ -164,14 +165,32 @@ export function WordsTab({ words, onEarn }: { words: BankWord[]; onEarn: (n: num
     if (learned.has(w.w)) return;
     setLearned((s) => new Set(s).add(w.w));
     const id = `en:${w.w}`;
+    const st = getState();
+    const today = todayStr();
     // 一个词一天只算一次：不然点一遍「读会了」就能反复领星
-    if (getState()?.itemLog?.[id]?.last === todayStr()) {
+    if (st?.itemLog?.[id]?.last === today) {
       setNote(`${w.w} 今天已经练过了，明天再来`);
       setTimeout(() => setNote(''), 2500);
       return;
     }
-    const price = masteryOf(getState(), id) === 'mastered' ? STAR_VALUE_REVIEW : STAR_VALUE_MAIN;
-    const got = recordAnswer(true, price, 'english', { itemId: id });
+    const mastered = masteryOf(st, id) === 'mastered';
+    // 防止只靠点简单单词把当天英语 40 星吃满，把星星留给「句型跟读」和「拼写默写」
+    const wordsPaidToday = Object.entries(st?.itemLog ?? {}).filter(
+      ([k, v]) => k.startsWith('en:') && v.last === today && (v.ct ?? 0) > 0,
+    ).length;
+    if (mastered) {
+      recordAnswer(true, 0, 'english', { itemId: id });
+      setNote(`${w.w} 已掌握（复习巩固 0⭐），试试新词或「句型跟读」拿星吧！`);
+      setTimeout(() => setNote(''), 2800);
+      return;
+    }
+    if (wordsPaidToday >= WORDS_DAILY_PAID) {
+      recordAnswer(true, 0, 'english', { itemId: id });
+      setNote(`今天单词点读奖励(${WORDS_DAILY_PAID}/${WORDS_DAILY_PAID})已领完，去挑战「句型跟读」或「拼写」继续拿星吧！`);
+      setTimeout(() => setNote(''), 3200);
+      return;
+    }
+    const got = recordAnswer(true, STAR_VALUE_MAIN, 'english', { itemId: id });
     if (got > 0) {
       onEarn(got);
       setLastEarn({ word: w.w, stars: got });
@@ -277,13 +296,20 @@ export function SentencesTab({ sentences, onEarn }: { sentences: BankSentence[];
   const [speechDetail, setSpeechDetail] = useState<SpeechDetail | null>(null);
   // 本次跟读实际拿到几颗星（可能因为每日上限是 0）
   const [earnedThisTurn, setEarnedThisTurn] = useState<number | null>(null);
+  const [selfCheckMode, setSelfCheckMode] = useState(false);
   const recorderRef = useRef<VoiceRecorder | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const countdownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   // 语音识别句柄 + 识别结果（录音只用于回放，打分靠识别文本）
   const listenRef = useRef<ListenHandle | null>(null);
   const listenResultRef = useRef<ListenResult | null>(null);
-  const sentence = sentences[idx];
+  // 按记忆优先级排句型：没读过的新句（含三上新句）与错句排最前面，已掌握的沉底，每天不重样
+  const orderedSentences = useMemo(
+    () => pickByPriority(sentences, (s) => `sent:${s.en}`, sentences.length),
+    [sentences],
+  );
+  const sentence = orderedSentences[idx] ?? sentences[0];
+  const sentMastery = sentence ? masteryOf(getState(), `sent:${sentence.en}`) : 'new';
 
   useEffect(() => {
     if (!isRecordingSupported()) setUnsupported(true);
@@ -311,14 +337,21 @@ export function SentencesTab({ sentences, onEarn }: { sentences: BankSentence[];
     setSpeechScore(null);
     setSpeechDetail(null);
     setEarnedThisTurn(null);
+    setSelfCheckMode(false);
     try {
       const audioBase64 = result.dataUrl.split(',')[1];
       if (!audioBase64) throw new Error('录音数据为空');
       void audioBase64; // 保留：将来若接回云端识别可直接使用
       const spoken = String(listenResultRef.current?.transcript ?? '').trim();
       if (!spoken) {
+        // 国内网络/iPad/鸿蒙环境下浏览器语音识别常因连不上海外引擎或双流冲突返回空：
+        // 只要孩子确实录了 >= 1 秒真实音频，降级为「回放自检确认」而不直接卡死报错。
+        if (result.durationMs >= 1000) {
+          setSelfCheckMode(true);
+          return;
+        }
         const reason = listenResultRef.current?.message;
-        throw new Error(reason || '没有识别到清楚的英文，请再试一次');
+        throw new Error(reason || '录音太短，靠近麦克风完整读一遍吧');
       }
       const detail = scoreSpeechDetailed(spoken, sentence.en);
       setTranscript(spoken);
@@ -326,11 +359,14 @@ export function SentencesTab({ sentences, onEarn }: { sentences: BankSentence[];
       setSpeechScore(detail.score);
       if (detail.score >= 75) {
         playCorrectSound();
-        const got = recordAnswer(true, STAR_VALUE_MAIN, 'english', { itemId: `sent:${sentence.en}` });
+        const sentId = `sent:${sentence.en}`;
+        const price = masteryOf(getState(), sentId) === 'mastered' ? STAR_VALUE_REVIEW : STAR_VALUE_MAIN;
+        const got = recordAnswer(true, price, 'english', { itemId: sentId });
         setEarnedThisTurn(got);
         if (got > 0) onEarn(got);
       } else {
         playWrongSound();
+        recordAnswer(false, 0, 'english', { itemId: `sent:${sentence.en}` });
         setEarnedThisTurn(0);
       }
     } catch (e) {
@@ -444,11 +480,12 @@ export function SentencesTab({ sentences, onEarn }: { sentences: BankSentence[];
     setSpeechScore(null);
     setSpeechDetail(null);
     setErrorMsg('');
+    setSelfCheckMode(false);
     if (audioRef.current) { audioRef.current.pause(); audioRef.current.src = ''; }
   };
 
   const nextSentence = () => {
-    setIdx((i) => (i + 1 < sentences.length ? i + 1 : 0));
+    setIdx((i) => (i + 1 < orderedSentences.length ? i + 1 : 0));
     setClip(null);
     setErrorMsg('');
     setEarnedThisTurn(null);
@@ -457,7 +494,20 @@ export function SentencesTab({ sentences, onEarn }: { sentences: BankSentence[];
 
   return (
     <div className="space-y-3">
-      <div className="text-sm text-gray-400 text-center">{idx + 1} / {sentences.length}</div>
+      <div className="flex items-center justify-center gap-2 text-xs text-gray-500">
+        <span>第 {idx + 1} / {orderedSentences.length} 句（优先推新句）</span>
+        <span className={`px-2 py-0.5 rounded-full font-extrabold ${
+          sentMastery === 'new'
+            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+            : sentMastery === 'wrong'
+              ? 'bg-rose-50 text-rose-600 border border-rose-200'
+              : sentMastery === 'mastered'
+                ? 'bg-amber-50 text-amber-600 border border-amber-200'
+                : 'bg-sky-50 text-sky-600 border border-sky-200'
+        }`}>
+          {sentMastery === 'new' ? '✨ 新句挑战 +2⭐' : sentMastery === 'wrong' ? '🔥 错句重练 +2⭐' : sentMastery === 'mastered' ? '✓ 已掌握复习 +1⭐' : '⏳ 巩固中 +2⭐'}
+        </span>
+      </div>
       <Card className="p-5">
         <div className="text-center py-2">
           <div className="text-xl font-bold text-gray-800 mb-2">{sentence.en}</div>
@@ -568,6 +618,28 @@ export function SentencesTab({ sentences, onEarn }: { sentences: BankSentence[];
                 <div className="text-[11px] text-gray-400 mt-2 leading-relaxed text-center">
                   评分依据是语音转写出的文字是否与原句一致，<b>不能判断发音口型或音素</b>（例如 th 是否咬舌）。
                 </div>
+              </div>
+            ) : selfCheckMode ? (
+              <div className="bg-sky-50 border border-sky-200 rounded-xl p-4 text-center space-y-2.5">
+                <div className="text-xs font-bold text-sky-800">
+                  已录下声音！当前浏览器未能自动转写英文，请点上方绿色 ▶ 播放回听对比「听原文」
+                </div>
+                <Button
+                  variant="success"
+                  className="w-full"
+                  onClick={() => {
+                    playCorrectSound();
+                    const sentId = `sent:${sentence.en}`;
+                    const price = masteryOf(getState(), sentId) === 'mastered' ? STAR_VALUE_REVIEW : STAR_VALUE_MAIN;
+                    const got = recordAnswer(true, price, 'english', { itemId: sentId });
+                    setSelfCheckMode(false);
+                    setSpeechScore(85);
+                    setEarnedThisTurn(got);
+                    if (got > 0) onEarn(got);
+                  }}
+                >
+                  我读对了！完成打卡 +{sentMastery === 'mastered' ? STAR_VALUE_REVIEW : STAR_VALUE_MAIN}⭐
+                </Button>
               </div>
             ) : (
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-center text-xs text-amber-700">正在准备核对。录音仅用于本次识别，不会保存在学习记录中。</div>

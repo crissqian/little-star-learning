@@ -4,9 +4,11 @@ import { Card, Button, Modal } from '@/components/ui';
 import { PageBanner } from '@/components/PageBanner';
 import { GrowthChart } from '@/components/GrowthChart';
 import { WeeklyReportCard } from '@/components/WeeklyReportCard';
-import { listBackups, restoreBackup, type BackupInfo } from '@/lib/syncEngine';
+import { listBackups, restoreBackup, getParentUser, listChildProfiles, addChildProfile, setStoredFamilyCode, signOutParent, type BackupInfo, type ChildProfile } from '@/lib/syncEngine';
 import { updateState } from '@/lib/syncEngine';
-import { Shield, RotateCcw, History, UserCog, AlertTriangle, Play, ThumbsUp, ThumbsDown, Volume2 } from 'lucide-react';
+import { Shield, RotateCcw, History, UserCog, AlertTriangle, Play, ThumbsUp, ThumbsDown, Volume2, FileBarChart2, Users, Plus, LogOut, Sparkles, Copy, Check } from 'lucide-react';
+import { buildParentCopilotInsights } from '@/lib/learningAgent';
+import { SUBJECT_LABEL, type GridSubject } from '@/lib/threeGrid';
 import { PARENT_PRAISE_STAR_REWARD } from '@/lib/economy';
 import { grantSideIncome, sideQuotaLeft, setJournalStars, weekSideIncomeBySource } from '@/lib/sideIncome';
 import { weekLabel } from '@/lib/defaultState';
@@ -19,14 +21,21 @@ interface ParentPageProps {
 }
 
 export function ParentPage({ state, onExit }: ParentPageProps) {
-  const [tab, setTab] = useState<'overview' | 'voice' | 'backups' | 'settings'>('overview');
+  const [tab, setTab] = useState<'overview' | 'report' | 'voice' | 'backups' | 'settings'>('report');
+  const [parentEmail, setParentEmail] = useState<string>('');
+  const [children, setChildren] = useState<ChildProfile[]>([]);
+  const [newChildName, setNewChildName] = useState('');
+  const [childMsg, setChildMsg] = useState('');
   const [backups, setBackups] = useState<BackupInfo[]>([]);
   const [restoreConfirm, setRestoreConfirm] = useState<BackupInfo | null>(null);
   const [restoreMsg, setRestoreMsg] = useState('');
   const [starInput, setStarInput] = useState(String(state.stars));
   const [starSaved, setStarSaved] = useState(false);
   const [gradeMsg, setGradeMsg] = useState('');
+  const [copiedShare, setCopiedShare] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const copilot = buildParentCopilotInsights(state);
+  const currentFocus = state.agentFocus ?? 'auto';
 
   // 本周周记与「想一想」：家长在这里改分 / 打「想得妙」
   const thisWeek = weekLabel();
@@ -49,6 +58,15 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
       listBackups(state.familyCode).then(setBackups);
     }
   }, [tab, state.familyCode]);
+
+  useEffect(() => {
+    void getParentUser().then((u) => {
+      if (u) {
+        setParentEmail(u.email);
+        void listChildProfiles().then(setChildren);
+      }
+    });
+  }, [state.familyCode]);
 
   /** 一条录音卡片：播放 + 手动批改（好 / 需再练） */
   const renderNoteCard = (note: VoiceNote, excerpt?: string) => {
@@ -145,30 +163,88 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
       />
 
       {/* Tab bar */}
-      <div className="flex gap-2">
+      <div className="flex gap-1.5">
         {[
+          { id: 'report', label: '周报', icon: FileBarChart2 },
           { id: 'overview', label: '概览', icon: Shield },
-          { id: 'voice', label: '语音批改', icon: Volume2 },
-          { id: 'backups', label: '备份管理', icon: History },
-          { id: 'settings', label: '设置', icon: UserCog },
+          { id: 'voice', label: '语音', icon: Volume2 },
+          { id: 'backups', label: '备份', icon: History },
+          { id: 'settings', label: '账号', icon: UserCog },
         ].map((t) => {
           const Icon = t.icon;
           return (
             <button
               key={t.id}
               onClick={() => setTab(t.id as typeof tab)}
-              className={`flex-1 flex flex-col items-center gap-1 py-2.5 rounded-2xl text-sm font-extrabold transition-all ${
+              className={`flex-1 flex flex-col items-center gap-1 py-2 rounded-2xl text-xs font-extrabold transition-all ${
                 tab === t.id
                   ? 'bg-[#1CB0F6] text-white border-b-4 border-[#118BC6]'
                   : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#84D8FF]'
               }`}
             >
-              <Icon size={18} />
+              <Icon size={17} />
               {t.label}
             </button>
           );
         })}
       </div>
+
+      {tab === 'report' && (
+        <div className="space-y-4">
+          <Card className="p-4 bg-gradient-to-br from-sky-50 via-white to-emerald-50 border-sky-200">
+            <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+              <div className="font-bold text-slate-800 flex items-center gap-1.5">
+                <Sparkles size={16} className="text-sky-500" />
+                星宝家长 AI 副驾驶诊断
+              </div>
+              <button
+                onClick={() => {
+                  void navigator.clipboard?.writeText(copilot.shareSummaryText);
+                  setCopiedShare(true);
+                  setTimeout(() => setCopiedShare(false), 2000);
+                }}
+                className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-sky-700 hover:bg-sky-50"
+              >
+                {copiedShare ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                {copiedShare ? '已复制成长战报' : '复制本周战报分享'}
+              </button>
+            </div>
+            <div className="text-sm font-semibold text-slate-700 mb-2">{copilot.headline}</div>
+            <ul className="space-y-1 text-xs text-slate-600 mb-3">
+              {copilot.observations.map((obs, i) => (
+                <li key={i} className="leading-relaxed">• {obs}</li>
+              ))}
+            </ul>
+            <div className="pt-2.5 border-t border-sky-100 flex flex-wrap items-center gap-1.5">
+              <span className="text-xs font-semibold text-slate-500 mr-1">下发 Agent 强化重点：</span>
+              {(['auto', 'chinese', 'reading', 'english', 'math'] as const).map((key) => {
+                const active = currentFocus === key;
+                const label = key === 'auto' ? '自动推荐' : SUBJECT_LABEL[key as GridSubject];
+                return (
+                  <button
+                    key={key}
+                    onClick={() => {
+                      updateState((draft) => {
+                        draft.agentFocus = key;
+                      });
+                    }}
+                    className={`text-xs px-2.5 py-1 rounded-full font-semibold transition-colors ${
+                      active
+                        ? 'bg-sky-600 text-white'
+                        : 'bg-white text-slate-600 border border-slate-200 hover:border-sky-300'
+                    }`}
+                  >
+                    {label}
+                    {key === copilot.recommendedFocus && key !== 'auto' ? ' (建议)' : ''}
+                  </button>
+                );
+              })}
+            </div>
+          </Card>
+          <WeeklyReportCard state={state} />
+          <GrowthChart state={state} />
+        </div>
+      )}
 
       {tab === 'overview' && (
         <>
@@ -414,6 +490,91 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
 
       {tab === 'settings' && (
         <>
+          <Card className="p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="font-bold text-gray-800 flex items-center gap-1.5">
+                <Users size={16} className="text-sky-500" />
+                家长账号与多孩档案隔离
+              </div>
+              <span className="text-xs font-mono text-gray-400">当前码：{state.familyCode}</span>
+            </div>
+            {parentEmail ? (
+              <div className="space-y-2.5">
+                <div className="text-xs bg-emerald-50 text-emerald-700 rounded-xl px-3 py-2 font-semibold">
+                  已登录家长账号：{parentEmail}（数据已按账号隔离）
+                </div>
+                {children.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="text-xs text-gray-500 font-bold">名下孩子档案（点击切换）：</div>
+                    {children.map((c) => (
+                      <button
+                        key={c.id}
+                        onClick={() => {
+                          if (c.family_code === state.familyCode) return;
+                          setStoredFamilyCode(c.family_code);
+                          window.location.reload();
+                        }}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-bold transition-all ${
+                          c.family_code === state.familyCode
+                            ? 'bg-sky-50 border-sky-400 text-sky-700'
+                            : 'bg-gray-50 border-gray-200 text-gray-600 hover:border-sky-300'
+                        }`}
+                      >
+                        <span>{c.child_name}（{c.grade}）</span>
+                        <span className="font-mono">{c.family_code === state.familyCode ? '当前使用' : `切换 · ${c.family_code}`}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {children.length < 3 && (
+                  <div className="flex gap-2 pt-1">
+                    <input
+                      type="text"
+                      value={newChildName}
+                      onChange={(e) => setNewChildName(e.target.value)}
+                      placeholder="新增第2/3个孩子昵称..."
+                      className="flex-1 p-2 rounded-xl border border-gray-200 text-xs focus:border-sky-400 focus:outline-none"
+                    />
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={async () => {
+                        if (!newChildName.trim()) return;
+                        const res = await addChildProfile(newChildName, '二年级');
+                        if (res.ok) {
+                          setNewChildName('');
+                          setChildMsg(`已创建档案(${res.familyCode})，点击上方即可切换`);
+                          const list = await listChildProfiles();
+                          setChildren(list);
+                        } else {
+                          setChildMsg(res.error || '创建失败');
+                        }
+                      }}
+                    >
+                      <Plus size={14} className="inline mr-0.5" /> 添加
+                    </Button>
+                  </div>
+                )}
+                {childMsg && <div className="text-xs text-sky-600 font-semibold">{childMsg}</div>}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="w-full"
+                  onClick={async () => {
+                    await signOutParent();
+                    window.location.reload();
+                  }}
+                >
+                  <LogOut size={14} className="inline mr-1" /> 退出当前家长账号
+                </Button>
+              </div>
+            ) : (
+              <div className="text-xs text-amber-700 bg-amber-50 rounded-xl p-3 space-y-2">
+                <div>当前以家庭码模式运行（{state.familyCode}）。如需跨设备隔离同步与多孩管理，可退出后使用「家长邮箱」注册登录并认领此家庭码。</div>
+              </div>
+            )}
+          </Card>
+
           <Card className="p-4 space-y-4">
             <div>
               <div className="font-bold text-gray-800 mb-1">孩子姓名</div>

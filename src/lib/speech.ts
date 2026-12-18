@@ -229,36 +229,39 @@ export async function speakText(text: string, opts: SpeakOptions = {}): Promise<
 
   stopAudio();
 
-  // 0) 云端音频优先：平板（鸿蒙）没有系统语音包，这条是唯一能出声的路
-  if (await tryCloudSpeech(text, opts.lang ?? 'en')) {
+  const lang = opts.lang ?? 'en';
+  const hasSynth = 'speechSynthesis' in window;
+  if (hasSynth && cachedVoices.length === 0) {
+    const imm = window.speechSynthesis.getVoices();
+    if (imm.length > 0) cachedVoices = imm;
+  }
+
+  // 1) 若设备支持系统语音，必须在点击的同步调用栈内直接发起 speechSynthesis.speak()；
+  //    不能先 await 云端音频，否则一旦云端超时或 500（如长句），Safari/iPad 会静音拦截！
+  if (hasSynth) {
+    const first = await synthSpeak(text, opts);
+    if (first.ok) return first;
+
+    await primeVoices(2000);
+    if (pickVoice(cachedVoices, lang)) {
+      const second = await synthSpeak(text, opts);
+      if (second.ok) return second;
+    }
+  }
+
+  // 2) 设备无系统语音（如部分鸿蒙平板）或系统朗读失败时，降级走云端音频
+  if (await tryCloudSpeech(text, lang)) {
     return { ok: true };
   }
 
-  if (!('speechSynthesis' in window)) {
+  if (!hasSynth) {
     return { ok: false, reason: 'unsupported', message: '当前环境不支持语音朗读' };
   }
 
-  // 语音列表可能还是空的（首次）。先把 speak 立刻发出去，
-  // 因为部分内核要求手势内同步调用；同时并行等 voices 补齐。
-  const first = await synthSpeak(text, opts);
-  if (first.ok) return first;
-
-  // 失败 → 等 voices 就绪后再试一次
-  await primeVoices(2500);
-  const second = await synthSpeak(text, opts);
-  if (second.ok) return second;
-
-  // 仍旧失败，换个语言 tag 再兜一次（有的内核只认 en_GB 形式）
-  const third = await synthSpeak(text, { ...opts, lang: opts.lang ?? 'en' });
-  if (third.ok) return third;
-
   return {
     ok: false,
-    reason: second.reason ?? 'error',
-    message:
-      second.reason === 'no_voice'
-        ? '设备上没有安装英语语音包'
-        : second.message ?? '朗读失败',
+    reason: 'no_voice',
+    message: '设备上没有可用的英语语音包，请在系统设置中安装英文语音',
   };
 }
 

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useAppState } from '@/lib/useAppState';
 import { getStoredFamilyCode, setStoredFamilyCode, hasConflict, clearConflict, getInitError } from '@/lib/syncEngine';
-import { isValidFamilyCode, normalizeFamilyCode, resolveFamilyCode } from '@/lib/supabaseClient';
+import { isValidFamilyCode } from '@/lib/supabaseClient';
+import { AuthEntry } from '@/components/AuthEntry';
 import { HomePage } from '@/pages/HomePage';
 import { LiteracyPage } from '@/pages/LiteracyPage';
 import { ReadingPage } from '@/pages/ReadingPage';
@@ -66,16 +67,10 @@ export default function App() {
     }
   }, [state]);
 
-  const handleEnterCode = () => {
-    const code = resolveFamilyCode(codeInput);
-    if (!isValidFamilyCode(code)) {
-      setCodeError('家庭码需 8 位字母或数字');
-      return;
-    }
+  const handleEnterCode = (code: string) => {
     setCodeError('');
     setStoredFamilyCode(code);
     setNeedFamilyCode(false);
-    // reinit sets loading=true internally, then re-runs the effect
     reinit();
   };
 
@@ -84,11 +79,9 @@ export default function App() {
 
   if (needFamilyCode || (!hasValidStoredCode && !loading)) {
     return (
-      <FamilyCodeEntry
-        value={codeInput}
-        onChange={setCodeInput}
-        onSubmit={handleEnterCode}
-        error={codeError}
+      <AuthEntry
+        initialCode={codeInput}
+        onEnterFamilyCode={handleEnterCode}
       />
     );
   }
@@ -264,96 +257,6 @@ export default function App() {
             );
           })}
         </div>
-      </div>
-    </div>
-  );
-}
-
-function FamilyCodeEntry({
-  value,
-  onChange,
-  onSubmit,
-  error,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  onSubmit: () => void;
-  error: string;
-}) {
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-[#DFF5FF] via-[#F7FCFF] to-[#EEFCE2] flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Decorative cartoon clouds & bubbles */}
-      <div className="pointer-events-none absolute -top-12 -left-12 w-48 h-48 rounded-full bg-[#FFC800]/15 blur-2xl" />
-      <div className="pointer-events-none absolute -bottom-16 -right-12 w-56 h-56 rounded-full bg-[#58CC02]/15 blur-2xl" />
-
-      <div className="max-w-md w-full space-y-4 relative z-10">
-        {/* Duolingo-style mascot hero with speech bubble */}
-        <div className="flex flex-col items-center text-center">
-          <div className="relative bg-white border-2 border-slate-200 rounded-2xl px-4 py-2.5 shadow-[0_3px_0_0_rgba(226,232,240,0.95)] mb-2">
-            <span className="text-sm font-extrabold text-slate-700">
-              嗨！我是星宝，准备好今天的星星探险了吗？
-            </span>
-            <span className="absolute left-1/2 -bottom-2 -translate-x-1/2 w-3.5 h-3.5 bg-white border-r-2 border-b-2 border-slate-200 rotate-45" />
-          </div>
-
-          <MascotSVG mood="welcome" size={156} className="animate-mascot-float my-1" />
-
-          <h1 className="text-3xl font-black text-slate-800 tracking-tight">小星星学习岛</h1>
-          <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2">
-            <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-[#E9F9DB] text-[#3B8C00] border border-[#B6EC8B]">
-              🧠 逻辑思维
-            </span>
-            <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-[#E1F5FE] text-[#0277BD] border border-[#90DAF8]">
-              📖 语文阅读
-            </span>
-            <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-[#FFF3D6] text-[#B87300] border border-[#FFD97D]">
-              🔤 趣味英语
-            </span>
-            <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-[#F3E8FF] text-[#7E22CE] border border-[#D8B4FE]">
-              🔬 数学科学
-            </span>
-          </div>
-        </div>
-
-        {/* Chunky Duolingo-style entry card */}
-        <Card className="p-6">
-          <p className="text-sm font-bold text-slate-600 text-center mb-3">输入家庭码，立刻进入学习岛</p>
-          <input
-            type="text"
-            value={value}
-            autoCapitalize="characters"
-            autoCorrect="off"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="例如 LITTLEB1"
-            onChange={(e) => onChange(normalizeFamilyCode(e.target.value))}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') onSubmit();
-            }}
-            className="w-full text-center text-xl font-extrabold tracking-widest rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-[#1CB0F6] focus:outline-none px-4 py-3.5 mb-3 transition-colors"
-          />
-          {error && (
-            <div className="text-center text-sm font-bold text-rose-600 bg-rose-50 border-2 border-rose-200 rounded-xl p-2 mb-3">{error}</div>
-          )}
-          <Button
-            className="w-full"
-            variant="success"
-            size="lg"
-            disabled={!isValidFamilyCode(resolveFamilyCode(value))}
-            onClick={onSubmit}
-          >
-            出发去闯关 →
-          </Button>
-          <p className="text-xs text-slate-400 text-center mt-4 leading-relaxed">
-            输入新的家庭码可创建新家庭，相同的家庭码可在不同设备间同步
-          </p>
-          <p className="text-xs text-slate-400/80 text-center mt-1">
-            8 位大写字母或数字，例如 LITTLEB1
-          </p>
-          <p className="text-xs text-slate-400 text-center mt-1.5">
-            第一次使用：自己起一个 6–32 位字母+数字的家庭码，就能创建新家庭。
-          </p>
-        </Card>
       </div>
     </div>
   );

@@ -94,6 +94,7 @@ export function startListening(
   rec.maxAlternatives = 1;
 
   let finalText = '';
+  let lastInterim = '';
   let settled = false;
   let sawAny = false;
   let resolveFn: ((r: ListenResult) => void) | null = null;
@@ -123,7 +124,10 @@ export function startListening(
         interim += txt;
       }
     }
-    if (interim) handle.onInterim?.(interim);
+    if (interim) {
+      lastInterim = interim;
+      handle.onInterim?.(interim);
+    }
     if (!sawAny && interim) sawAny = true;
   };
 
@@ -149,7 +153,7 @@ export function startListening(
 
   rec.onend = () => {
     if (settled) return;
-    const text = finalText.trim();
+    const text = (finalText.trim() || lastInterim.trim());
     if (text) {
       settle({ ok: true, transcript: text });
     } else {

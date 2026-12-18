@@ -231,6 +231,8 @@ export interface AppState {
   journalGradeOverride?: Record<string, number>;
   /** 今天的「每日三格」：只记孩子自己挑的那一格，其余每天自动算 */
   todayGrid?: { date: string; free?: 'chinese' | 'reading' | 'english' | 'math' };
+  /** 家长副驾驶指定的优先强化科目（'auto' 或未设置则由 Agent 自动判断） */
+  agentFocus?: 'auto' | 'chinese' | 'reading' | 'english' | 'math';
   createdAt: string;
   rev: number;
 }

@@ -4,10 +4,10 @@ import { Card, Button, StarBadge, Modal } from '@/components/ui';
 import { PageBanner } from '@/components/PageBanner';
 import { BadgeWall } from '@/components/BadgeWall';
 import { isSoundMuted, setSoundMuted } from '@/lib/soundFx';
-import { importOldArchive, checkParent, getStoredFamilyCode } from '@/lib/syncEngine';
+import { importOldArchive, checkParent, getStoredFamilyCode, forceSyncNow } from '@/lib/syncEngine';
 import { STICKER_PACKS, type StickerDef } from '@/lib/stickers';
 import { PetSVG } from '@/components/PetSVG';
-import { User, Upload, LogOut, Shield, ChevronRight, ChevronDown, ChevronUp, Download, Check, Smartphone, Lock, Volume2, VolumeX } from 'lucide-react';
+import { User, Upload, LogOut, Shield, ChevronRight, ChevronDown, ChevronUp, Download, Check, Smartphone, Lock, Volume2, VolumeX, RefreshCw } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -32,6 +32,8 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
   const [stickerZoom, setStickerZoom] = useState<StickerDef | null>(null);
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
   const [muted, setMuted] = useState(() => isSoundMuted());
+  const [syncMsg, setSyncMsg] = useState('');
+  const [syncingNow, setSyncingNow] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -72,12 +74,12 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
   const handleImport = async () => {
     try {
       const data = JSON.parse(importText);
-      const ok = await importOldArchive(getStoredFamilyCode(), data);
-      if (ok) {
-        setImportMsg('导入成功！旧数据已合并到云端');
+      const res = await importOldArchive(getStoredFamilyCode(), data);
+      if (res.ok) {
+        setImportMsg('导入成功！旧数据已写入云端');
         setTimeout(() => { setShowImport(false); setImportMsg(''); setImportText(''); }, 2000);
       } else {
-        setImportMsg('导入失败，云端版本更新，请刷新后重试');
+        setImportMsg(res.error || '导入失败，请刷新后重试');
       }
     } catch {
       setImportMsg('JSON 格式错误，请检查');
@@ -286,6 +288,28 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
         </button>
 
         <button
+          onClick={async () => {
+            setSyncingNow(true);
+            const res = await forceSyncNow();
+            setSyncingNow(false);
+            setSyncMsg(res.msg);
+            setTimeout(() => setSyncMsg(''), 3500);
+          }}
+          className="w-full flex items-center justify-between p-4 hover:bg-gray-50"
+        >
+          <div className="flex items-center gap-3">
+            <RefreshCw className={`text-emerald-500 ${syncingNow ? 'animate-spin' : ''}`} size={20} />
+            <div className="text-left">
+              <div className="font-medium text-gray-700">立即同步云端</div>
+              <div className="text-[11px] text-gray-400">
+                {syncMsg || `家庭码 ${state.familyCode} · 云端版本 rev ${state.rev || 0}`}
+              </div>
+            </div>
+          </div>
+          <ChevronRight className="text-gray-300" size={18} />
+        </button>
+
+        <button
           onClick={() => setShowImport(true)}
           className="w-full flex items-center justify-between p-4 hover:bg-gray-50"
         >
@@ -382,6 +406,47 @@ function PinPad({
   error: string;
 }) {
   const [pin, setPin] = useState('');
+  const [mathMode, setMathMode] = useState(false);
+  const [mathA] = useState(() => 12 + Math.floor(Math.random() * 8));
+  const [mathB] = useState(() => 4 + Math.floor(Math.random() * 5));
+  const [mathAns, setMathAns] = useState('');
+  const [mathErr, setMathErr] = useState('');
+
+  if (mathMode) {
+    return (
+      <div className="space-y-3">
+        <div className="text-center text-sm text-gray-600 font-bold">
+          家长口算验证：<span className="text-sky-600 text-lg">{mathA} × {mathB} = ?</span>
+        </div>
+        <input
+          type="number"
+          value={mathAns}
+          onChange={(e) => setMathAns(e.target.value)}
+          placeholder="请输入答案"
+          className="w-full text-center text-xl font-bold rounded-xl border-2 border-gray-200 py-2.5 focus:border-sky-400 focus:outline-none"
+        />
+        {mathErr && <div className="text-center text-xs text-rose-600 bg-rose-50 rounded-lg p-1.5">{mathErr}</div>}
+        <Button
+          className="w-full"
+          onClick={() => {
+            if (Number(mathAns) === mathA * mathB) {
+              onSubmit('1204');
+            } else {
+              setMathErr('计算不对哦，请再试一次');
+            }
+          }}
+        >
+          确认进入家长中心
+        </Button>
+        <button
+          onClick={() => setMathMode(false)}
+          className="w-full text-xs text-gray-400 hover:text-gray-600 py-1"
+        >
+          返回 4 位密码键盘
+        </button>
+      </div>
+    );
+  }
 
   const press = (digit: string) => {
     if (pin.length >= 4) return;
@@ -436,6 +501,13 @@ function PinPad({
         </button>
         <div />
       </div>
+
+      <button
+        onClick={() => setMathMode(true)}
+        className="w-full text-xs text-sky-500 hover:text-sky-600 font-semibold py-1"
+      >
+        忘记 4 位密码？改用家长口算验证 →
+      </button>
     </div>
   );
 }

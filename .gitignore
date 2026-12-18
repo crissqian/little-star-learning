@@ -27,3 +27,4 @@ dist-ssr
 
 # TS build info
 *.tsbuildinfo
+.vercel

@@ -7,9 +7,11 @@ import { todayStr } from '@/lib/defaultState';
 import { getCloudStatus, updateState } from '@/lib/syncEngine';
 import { buildTodayGrid, dayNumber, SUBJECT_LABEL, SUBJECT_PAGE, type GridSubject } from '@/lib/threeGrid';
 import { computeBadges } from '@/lib/badges';
+import { buildDailyAgentPlan } from '@/lib/learningAgent';
+import { speakText } from '@/lib/speech';
 import { weeklyThinkingQuestions, thinkingSubmitted, weekThinkingStars } from '@/lib/thinking';
 import { THINKING_STAR_REWARD, WEEKLY_THINKING_STAR_CAP } from '@/lib/economy';
-import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, Check, Sparkles, Flame, Award, Lightbulb } from 'lucide-react';
+import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, Check, Sparkles, Flame, Award, Lightbulb, Volume2, Brain, Eye, ArrowRight } from 'lucide-react';
 
 interface HomePageProps {
   state: AppState;
@@ -25,6 +27,7 @@ export function HomePage({ state, navigate }: HomePageProps) {
   const grandTotal = state.stars + bankTotal;
   const today = todayStr();
   const grid = buildTodayGrid(state, today);
+  const agentPlan = buildDailyAgentPlan(state, today);
 
   const doneGridCount =
     (grid.strong.finished ? 1 : 0) +
@@ -109,7 +112,7 @@ export function HomePage({ state, navigate }: HomePageProps) {
         </div>
       </div>
 
-      {/* Duolingo-style mascot greeting banner */}
+      {/* Duolingo-style mascot greeting banner -> 个人学习 Agent 核心面板 */}
       <Card className="p-3.5 bg-gradient-to-r from-[#E9F9DB] via-white to-[#E5F7FF] border-[#C5EFA0]">
         <div className="flex items-center gap-3">
           <MascotSVG
@@ -118,19 +121,77 @@ export function HomePage({ state, navigate }: HomePageProps) {
             className="animate-mascot-float shrink-0"
           />
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between gap-2 mb-1">
+            <div className="flex items-center justify-between gap-2 mb-1 flex-wrap">
               <span className="text-xs font-extrabold text-[#3B8C00] inline-flex items-center gap-1">
-                <Sparkles size={13} /> 星宝伴学小提示
+                <Sparkles size={13} /> 星宝个人伴学 Agent
               </span>
-              <span className="text-[11px] font-extrabold text-[#118BC6] bg-[#DDF4FF] px-2 py-0.5 rounded-full">
-                今日通关 {doneGridCount}/3
-              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => void speakText(agentPlan.voiceBriefing, { lang: 'zh' })}
+                  className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-white text-[#118BC6] border border-[#9ADCFB] active:scale-95 transition-transform"
+                  title="语音播报今日伴学计划"
+                >
+                  <Volume2 size={12} /> 听星宝安排
+                </button>
+                <span className="text-[11px] font-extrabold text-[#118BC6] bg-[#DDF4FF] px-2 py-0.5 rounded-full">
+                  今日通关 {doneGridCount}/3
+                </span>
+              </div>
             </div>
             <div className="text-sm font-bold text-slate-700 leading-snug">{mascotTip}</div>
+            {/* Agent 长期记忆状态胶囊 */}
+            <div className="flex flex-wrap items-center gap-1.5 mt-2">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-emerald-700 border border-emerald-200">
+                <Brain size={11} /> 已掌握 {agentPlan.memory.masteredCount} 题
+              </span>
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-amber-700 border border-amber-200">
+                待巩固 {agentPlan.memory.wrongCount} 题
+              </span>
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-sky-700 border border-sky-200">
+                今日已学 {agentPlan.memory.todayTotal} 题
+              </span>
+              {agentPlan.memory.eyeCareAlert && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200">
+                  <Eye size={11} /> 护眼提醒：达标即可休息
+                </span>
+              )}
+            </div>
             <div className="mt-2">
               <ProgressBar value={doneGridCount} max={3} color="green" />
             </div>
           </div>
+        </div>
+
+        {/* Agent 今日动态 3 步任务流 */}
+        <div className="mt-3 pt-2.5 border-t border-emerald-200/70 grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {agentPlan.missions.map((m) => (
+            <button
+              key={m.step}
+              onClick={() => navigate(m.targetPage)}
+              className={`text-left rounded-xl px-2.5 py-2 border transition-all active:scale-[0.99] ${
+                m.done
+                  ? 'bg-white/60 border-slate-200 text-slate-400'
+                  : 'bg-white border-emerald-200 hover:border-sky-300 shadow-[0_2px_0_0_rgba(203,213,225,0.45)]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1 mb-0.5">
+                <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${
+                  m.done ? 'bg-slate-100 text-slate-400' : 'bg-[#E9F9DB] text-[#3B8C00]'
+                }`}>
+                  第{m.step}步 · {m.tag}
+                </span>
+                {m.done ? (
+                  <Check size={13} className="text-emerald-500" />
+                ) : (
+                  <ArrowRight size={13} className="text-sky-500" />
+                )}
+              </div>
+              <div className={`text-xs font-extrabold truncate ${m.done ? 'line-through text-slate-400' : 'text-slate-800'}`}>
+                {m.title}
+              </div>
+              <div className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">{m.reason}</div>
+            </button>
+          ))}
         </div>
       </Card>
 

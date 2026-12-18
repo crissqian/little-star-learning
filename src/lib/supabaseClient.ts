@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 
-const SUPABASE_URL = 'https://fscnzyihywubexjydxpz.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzY256eWloeXd1YmV4anlkeHB6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NTkyMTksImV4cCI6MjExMTIzNTIxOX0.BYC-aAgb2IrSuoIde0QMNETp78CdF0wjc_yAkSjY0CQ';
+const SUPABASE_URL = 'https://edhwcrjgomuiuhswlbeo.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVkaHdjcmpnb211aXVoc3dsYmVvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0MDY3NjgsImV4cCI6MjExMjk4Mjc2OH0.VrfRu6ygvYHQyQF-tBZsbh8ksPDLe7ajkZywTt0CnAs';
 
 // 断网时 supabase-js 的请求可能挂起很久（无浏览器级 fetch 超时），
 // 会让 initState 一直 await 下去、界面卡在「加载中」。

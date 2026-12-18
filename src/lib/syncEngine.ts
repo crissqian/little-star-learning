@@ -40,16 +40,26 @@ function getDeviceId(): string {
 
 // ---- Local cache ----
 
-function loadLocalCache(): AppState | null {
+function localKeyFor(familyCode?: string): string {
+  const code = familyCode || getStoredFamilyCode();
+  return code ? `${LOCAL_KEY}_${code}` : LOCAL_KEY;
+}
+
+function loadLocalCache(familyCode?: string): AppState | null {
   try {
-    const raw = localStorage.getItem(LOCAL_KEY);
+    const code = familyCode || getStoredFamilyCode();
+    const namespaced = code ? localStorage.getItem(localKeyFor(code)) : null;
+    const raw = namespaced || localStorage.getItem(LOCAL_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AppState;
+    if (code && parsed.familyCode && parsed.familyCode !== code) {
+      return null;
+    }
     // 旧缓存就地升级：奖励价目表对齐 + 补齐新字段（都只动结构，不动余额）
     const catalogChanged = migrateRewardCatalog(parsed);
     const shapeChanged = migrateAppState(parsed);
-    if (catalogChanged || shapeChanged) {
-      localStorage.setItem(LOCAL_KEY, JSON.stringify(parsed));
+    if (catalogChanged || shapeChanged || (!namespaced && code)) {
+      localStorage.setItem(localKeyFor(code || parsed.familyCode), JSON.stringify(parsed));
     }
     return parsed;
   } catch {
@@ -58,7 +68,7 @@ function loadLocalCache(): AppState | null {
 }
 
 function saveLocalCache(state: AppState) {
-  localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+  localStorage.setItem(localKeyFor(state.familyCode), JSON.stringify(state));
 }
 
 /** 只读地看一眼本机缓存，用于「先渲染再同步」的秒开路径 */
@@ -504,7 +514,7 @@ export async function checkParent(familyCode: string, pin: string): Promise<bool
 export async function importOldArchive(
   familyCode: string,
   oldData: Record<string, unknown>,
-): Promise<boolean> {
+): Promise<{ ok: boolean; error?: string }> {
   try {
     // Snapshot before import
     await supabase.rpc('snapshot', { p_code: familyCode });
@@ -512,7 +522,7 @@ export async function importOldArchive(
     const def = createDefaultState(familyCode);
     const merged = { ...def, ...oldData, familyCode } as AppState;
     migrateRewardCatalog(merged);
-  migrateAppState(merged);
+    migrateAppState(merged);
 
     // Fix pets: ensure breed + id
     if (Array.isArray(merged.pets)) {
@@ -527,33 +537,52 @@ export async function importOldArchive(
       merged.pets = def.pets;
     }
 
-    // Push to cloud
+    // 先拉一次云端最新 rev，防止本机 rev 落后导致 save_state 冲突
+    let targetRev = currentRev;
+    try {
+      const { data: latestLoad } = await supabase.rpc('load_state', { p_code: familyCode });
+      const latestR = extractRpc(latestLoad);
+      if (typeof latestR.rev === 'number') {
+        targetRev = latestR.rev;
+      }
+    } catch { /* ignore */ }
+
     const payload = JSON.parse(JSON.stringify(merged)) as Record<string, unknown>;
-    const { data, error } = await supabase.rpc('save_state', {
+    let { data, error } = await supabase.rpc('save_state', {
       p_code: familyCode,
       p_payload: payload,
-      p_rev: currentRev,
+      p_rev: targetRev,
       p_device: currentDevice,
     });
 
     if (error) {
-      // 云端不可用（接口未建 / 断网）：至少把数据落到本机，别让导入白做。
-      // 首页的「云端未同步」提示会告诉用户这份数据还没上云。
       cloudOk = false;
       cloudError = error.message || '云端未连接';
-      merged.rev = currentRev;
-      currentState = merged;
-      saveLocalCache(merged);
-      notifyListeners();
-      return true;
+      return { ok: false, error: `云端写入失败：${cloudError}` };
     }
 
-    const result = extractRpc(data);
-    if (result.payload) {
-      // Conflict — cloud won
-      return false;
+    let result = extractRpc(data);
+    // 若仍有版本冲突，用云端返回的最新 rev 自动重试一次（以导入存档为准）
+    if (result.ok === false && typeof result.rev === 'number') {
+      const retry = await supabase.rpc('save_state', {
+        p_code: familyCode,
+        p_payload: payload,
+        p_rev: result.rev,
+        p_device: currentDevice,
+      });
+      if (retry.error) {
+        return { ok: false, error: `云端重试失败：${retry.error.message}` };
+      }
+      data = retry.data;
+      result = extractRpc(data);
     }
 
+    if (result.payload || result.ok === false) {
+      return { ok: false, error: `云端拒绝写入：${result.err || '版本冲突'}` };
+    }
+
+    cloudOk = true;
+    cloudError = '';
     if (result.rev) {
       currentRev = result.rev;
       merged.rev = result.rev;
@@ -561,8 +590,205 @@ export async function importOldArchive(
     currentState = merged;
     saveLocalCache(merged);
     notifyListeners();
-    return true;
-  } catch {
-    return false;
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : '导入异常' };
   }
+}
+
+export async function forceSyncNow(): Promise<{ ok: boolean; msg: string }> {
+  const code = getStoredFamilyCode();
+  if (!code || !currentState) return { ok: false, msg: '未登录或无本地数据' };
+  try {
+    const { data, error } = await supabase.rpc('load_state', { p_code: code });
+    if (error) {
+      cloudOk = false;
+      cloudError = error.message || '云端连接失败';
+      return { ok: false, msg: `云端连接失败：${cloudError}` };
+    }
+    const lr = extractRpc(data);
+    const hasPayload = !!lr.payload && Object.keys(lr.payload).length > 0;
+    const remoteRev = lr.rev || 0;
+
+    if (hasPayload && remoteRev > currentRev) {
+      const remote = mergePayload(code, lr.payload);
+      remote.rev = remoteRev;
+      currentState = remote;
+      currentRev = remoteRev;
+      saveLocalCache(remote);
+      notifyListeners();
+      cloudOk = true;
+      cloudError = '';
+      return { ok: true, msg: `已从云端拉取最新进度 (rev ${remoteRev})` };
+    }
+
+    if (!hasPayload || currentRev >= remoteRev) {
+      const payload = JSON.parse(JSON.stringify(currentState)) as Record<string, unknown>;
+      const { data: saveData, error: saveErr } = await supabase.rpc('save_state', {
+        p_code: code,
+        p_payload: payload,
+        p_rev: remoteRev,
+        p_device: currentDevice,
+      });
+      if (saveErr) {
+        return { ok: false, msg: `推送云端失败：${saveErr.message}` };
+      }
+      const sr = extractRpc(saveData);
+      if (sr.rev) {
+        currentRev = sr.rev;
+        currentState.rev = sr.rev;
+        saveLocalCache(currentState);
+        notifyListeners();
+      }
+      cloudOk = true;
+      cloudError = '';
+      return { ok: true, msg: `已同步到云端 (rev ${currentRev})` };
+    }
+    return { ok: true, msg: `已是最新 (rev ${currentRev})` };
+  } catch (e) {
+    return { ok: false, msg: e instanceof Error ? e.message : '同步失败' };
+  }
+}
+
+// ---- Multi-family Auth & Child Profiles (v3) ----
+
+export interface ChildProfile {
+  id: string;
+  family_code: string;
+  child_name: string;
+  grade: string;
+  plan?: string;
+  created_at?: string;
+}
+
+export function generateFamilyCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < 8; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+}
+
+export async function getParentUser(): Promise<{ id: string; email: string } | null> {
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) return null;
+    return { id: data.user.id, email: data.user.email || '' };
+  } catch {
+    return null;
+  }
+}
+
+export async function listChildProfiles(): Promise<ChildProfile[]> {
+  try {
+    const { data, error } = await supabase.rpc('ls_list_my_children');
+    if (error) return [];
+    const res = data as { ok?: boolean; children?: ChildProfile[] } | null;
+    return res?.ok && Array.isArray(res.children) ? res.children : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function addChildProfile(
+  childName: string,
+  grade = '二年级',
+  customFamilyCode?: string,
+): Promise<{ ok: boolean; familyCode?: string; error?: string }> {
+  const code = (customFamilyCode || generateFamilyCode()).toUpperCase();
+  try {
+    const { data, error } = await supabase.rpc('ls_add_child_profile', {
+      p_family_code: code,
+      p_child_name: childName.trim() || '小星星',
+      p_grade: grade.trim() || '二年级',
+    });
+    if (error) return { ok: false, error: error.message };
+    const res = data as { ok?: boolean; err?: string; family_code?: string } | null;
+    if (!res?.ok) {
+      const msg =
+        res?.err === 'max_children_reached'
+          ? '单个家长账号最多支持 3 个孩子档案'
+          : res?.err === 'code_already_owned'
+            ? '该家庭码已被其他家长绑定'
+            : res?.err || '创建孩子档案失败';
+      return { ok: false, error: msg };
+    }
+    return { ok: true, familyCode: res.family_code || code };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : '网络异常' };
+  }
+}
+
+export async function claimFamilyCode(
+  familyCode: string,
+  childName = '小星星',
+): Promise<{ ok: boolean; familyCode?: string; error?: string }> {
+  try {
+    const { data, error } = await supabase.rpc('ls_claim_family_code', {
+      p_family_code: familyCode.toUpperCase(),
+      p_child_name: childName.trim() || '小星星',
+    });
+    if (error) return { ok: false, error: error.message };
+    const res = data as { ok?: boolean; err?: string; family_code?: string } | null;
+    if (!res?.ok) return { ok: false, error: res?.err || '绑定失败' };
+    return { ok: true, familyCode: res.family_code || familyCode };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : '网络异常' };
+  }
+}
+
+export async function signUpParent(
+  email: string,
+  password: string,
+  childName: string,
+  grade = '二年级',
+): Promise<{ ok: boolean; familyCode?: string; needEmailConfirm?: boolean; error?: string }> {
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+    });
+    if (error) return { ok: false, error: error.message };
+    if (!data.session) {
+      return {
+        ok: true,
+        needEmailConfirm: true,
+        error: '注册成功！请先前往邮箱点击确认链接，再回来登录即可自动创建孩子档案。',
+      };
+    }
+    const added = await addChildProfile(childName, grade);
+    if (!added.ok || !added.familyCode) {
+      return { ok: false, error: added.error || '创建孩子档案失败' };
+    }
+    return { ok: true, familyCode: added.familyCode };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : '注册失败' };
+  }
+}
+
+export async function signInParent(
+  email: string,
+  password: string,
+): Promise<{ ok: boolean; children?: ChildProfile[]; error?: string }> {
+  try {
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (error) return { ok: false, error: error.message };
+    const children = await listChildProfiles();
+    return { ok: true, children };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : '登录失败' };
+  }
+}
+
+export async function signOutParent(): Promise<void> {
+  try {
+    await supabase.auth.signOut();
+  } catch {
+    // ignore offline signout error
+  }
+  localStorage.removeItem(CODE_KEY);
 }
