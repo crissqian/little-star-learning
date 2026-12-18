@@ -11,7 +11,8 @@ import { buildDailyAgentPlan } from '@/lib/learningAgent';
 import { speakText } from '@/lib/speech';
 import { weeklyThinkingQuestions, thinkingSubmitted, weekThinkingStars } from '@/lib/thinking';
 import { THINKING_STAR_REWARD, WEEKLY_THINKING_STAR_CAP } from '@/lib/economy';
-import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, Check, Sparkles, Flame, Award, Lightbulb, Volume2, Brain, Eye, ArrowRight } from 'lucide-react';
+import { OnboardingTour } from '@/components/OnboardingTour';
+import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, Check, Sparkles, Flame, Award, Lightbulb, Volume2, Brain, Eye, ArrowRight, HelpCircle } from 'lucide-react';
 
 interface HomePageProps {
   state: AppState;
@@ -21,6 +22,14 @@ interface HomePageProps {
 export function HomePage({ state, navigate }: HomePageProps) {
   const [selectedPet, setSelectedPet] = useState(0);
   const [freeOpen, setFreeOpen] = useState(false);
+  const [showTour, setShowTour] = useState(() => {
+    try {
+      const done = localStorage.getItem(`lsl_onboarding_done_${state.familyCode}`) === '1';
+      return !done && state.answerRecords.length === 0 && !state.todayGrid?.free;
+    } catch {
+      return false;
+    }
+  });
   const pet = state.pets[selectedPet];
   const cloud = getCloudStatus();
   const bankTotal = (state.bank.checking || 0) + (state.bank.fixed || 0);
@@ -126,6 +135,13 @@ export function HomePage({ state, navigate }: HomePageProps) {
                 <Sparkles size={13} /> 星宝个人伴学 Agent
               </span>
               <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => setShowTour(true)}
+                  className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200 active:scale-95 transition-transform"
+                  title="查看 30 秒新手引导"
+                >
+                  <HelpCircle size={12} /> 新手引导
+                </button>
                 <button
                   onClick={() => void speakText(agentPlan.voiceBriefing, { lang: 'zh' })}
                   className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-white text-[#118BC6] border border-[#9ADCFB] active:scale-95 transition-transform"
@@ -440,6 +456,23 @@ export function HomePage({ state, navigate }: HomePageProps) {
           );
         })()}
       </Card>
+
+      {showTour && (
+        <OnboardingTour
+          childName={state.childName}
+          onFinish={(startFirst) => {
+            try {
+              localStorage.setItem(`lsl_onboarding_done_${state.familyCode}`, '1');
+            } catch {
+              // ignore storage error
+            }
+            setShowTour(false);
+            if (startFirst && agentPlan.missions[0]) {
+              navigate(agentPlan.missions[0].targetPage);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }
