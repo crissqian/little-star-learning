@@ -56,13 +56,13 @@ export default function App() {
   const [eyeCareModal, setEyeCareModal] = useState(false);
   const activeSecondsRef = useRef(0);
 
-  // 15 分钟连续活跃护眼提醒（仅在孩子端页面可见时计时）
+  // 20 分钟连续活跃护眼提醒（20-20-20 护眼门槛，仅在孩子端页面可见时计时）
   useEffect(() => {
     if (loading || !state || needFamilyCode || parentMode || eyeCareModal) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         activeSecondsRef.current += 1;
-        if (activeSecondsRef.current >= 15 * 60) {
+        if (activeSecondsRef.current >= 20 * 60) {
           setEyeCareModal(true);
         }
       }
@@ -247,7 +247,7 @@ export default function App() {
         </div>
       </div>
 
-      {/* 15 分钟护眼提醒全局弹窗 */}
+      {/* 20 分钟护眼提醒全局弹窗 */}
       {eyeCareModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-sm rounded-3xl bg-white border-2 border-emerald-200 shadow-2xl p-6 text-center space-y-4">
@@ -257,7 +257,7 @@ export default function App() {
             <div className="space-y-1.5">
               <h3 className="text-lg font-black text-slate-800">护眼休息时间到啦</h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                已经连续学习 15 分钟了，先看看远处绿色植物、眨眨眼睛喝口水，休息一下再回来吧！
+                已经连续学习 20 分钟了，先看看远处绿色植物 20 秒、眨眨眼睛喝口水，休息一下再回来吧！
               </p>
             </div>
             <div className="flex gap-2.5 pt-1">
@@ -265,7 +265,7 @@ export default function App() {
                 variant="secondary"
                 className="flex-1"
                 onClick={() => {
-                  activeSecondsRef.current = 10 * 60;
+                  activeSecondsRef.current = 15 * 60;
                   setEyeCareModal(false);
                 }}
               >
