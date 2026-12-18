@@ -138,7 +138,7 @@ export function AuthEntry({ defaultMode = 'login', onEnterFamilyCode }: AuthEntr
               className="w-full py-3.5 px-4 rounded-2xl bg-[#58CC02] hover:bg-[#4EB802] border-b-4 border-[#46A302] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm active:translate-y-[1px] transition-all"
             >
               <Play size={16} className="fill-white" />
-              先免注册体验 1 分钟（直接试玩）
+              免注册直接免费试玩
             </button>
 
             <Card className="p-5 space-y-4">
