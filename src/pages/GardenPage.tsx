@@ -247,7 +247,7 @@ function WeeklyAestheticDesignCard({ state, showToast }: { state: AppState; show
   const wkNum = Number((/W(\d+)/.exec(wk)?.[1]) ?? 0);
   const theme = AESTHETIC_THEMES[wkNum % AESTHETIC_THEMES.length];
   const storageKey = `star_island_garden_design_${wk}`;
-  const [savedIdea, setSavedIdea] = useState<string>(() => localStorage.getItem(storageKey) ?? '');
+  const savedIdea = state.gardenDesignLog?.[wk] || localStorage.getItem(storageKey) || '';
   const [draft, setDraft] = useState('');
 
   const handleSubmit = () => {
@@ -258,9 +258,9 @@ function WeeklyAestheticDesignCard({ state, showToast }: { state: AppState; show
     }
     const text = draft.trim();
     localStorage.setItem(storageKey, text);
-    setSavedIdea(text);
     let got = 0;
     updateState((s) => {
+      s.gardenDesignLog = { ...(s.gardenDesignLog ?? {}), [wk]: text };
       got = grantSideIncome(s, 'garden', 6, `小小设计师：${theme.title}`);
     });
     if (got > 0) {

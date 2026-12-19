@@ -233,6 +233,10 @@ export interface AppState {
   todayGrid?: { date: string; free?: 'chinese' | 'reading' | 'english' | 'math' };
   /** 家长副驾驶指定的优先强化科目（'auto' 或未设置则由 Agent 自动判断） */
   agentFocus?: 'auto' | 'chinese' | 'reading' | 'english' | 'math';
+  /** 英语每日开放表达记录（date -> text） */
+  openEnglishLog?: Record<string, string>;
+  /** 花园每周小小设计师审美灵感记录（weekLabel -> text） */
+  gardenDesignLog?: Record<string, string>;
   createdAt: string;
   rev: number;
 }

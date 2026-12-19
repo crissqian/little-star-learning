@@ -1,24 +1,29 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useAppState } from '@/lib/useAppState';
 import { getStoredFamilyCode, setStoredFamilyCode, hasConflict, clearConflict, getInitError } from '@/lib/syncEngine';
 import { captureRefParam } from '@/lib/analytics';
 import { isValidFamilyCode } from '@/lib/supabaseClient';
 import { AuthEntry } from '@/components/AuthEntry';
 import { HomePage } from '@/pages/HomePage';
-import { LiteracyPage } from '@/pages/LiteracyPage';
-import { ReadingPage } from '@/pages/ReadingPage';
-import { EnglishPage } from '@/pages/EnglishPage';
-import { ShopPage } from '@/pages/ShopPage';
-import { ProfilePage } from '@/pages/ProfilePage';
-import { GardenPage } from '@/pages/GardenPage';
-import { PetHospitalPage } from '@/pages/PetHospitalPage';
-import { RewardsPage } from '@/pages/RewardsPage';
-import { BankPage } from '@/pages/BankPage';
-import { TalentPage } from '@/pages/TalentPage';
-import { JournalPage } from '@/pages/JournalPage';
-import { MathPage } from '@/pages/MathPage';
-import { ParentPage } from '@/pages/ParentPage';
-import { ThinkingPage } from '@/pages/ThinkingPage';
+
+const LiteracyPage = lazy(() => import('@/pages/LiteracyPage').then((m) => ({ default: m.LiteracyPage })));
+const ReadingPage = lazy(() => import('@/pages/ReadingPage').then((m) => ({ default: m.ReadingPage })));
+const EnglishPage = lazy(() => import('@/pages/EnglishPage').then((m) => ({ default: m.EnglishPage })));
+const ShopPage = lazy(() => import('@/pages/ShopPage').then((m) => ({ default: m.ShopPage })));
+const ProfilePage = lazy(() => import('@/pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const GardenPage = lazy(() => import('@/pages/GardenPage').then((m) => ({ default: m.GardenPage })));
+const PetHospitalPage = lazy(() => import('@/pages/PetHospitalPage').then((m) => ({ default: m.PetHospitalPage })));
+const RewardsPage = lazy(() => import('@/pages/RewardsPage').then((m) => ({ default: m.RewardsPage })));
+const BankPage = lazy(() => import('@/pages/BankPage').then((m) => ({ default: m.BankPage })));
+const TalentPage = lazy(() => import('@/pages/TalentPage').then((m) => ({ default: m.TalentPage })));
+const JournalPage = lazy(() => import('@/pages/JournalPage').then((m) => ({ default: m.JournalPage })));
+const MathPage = lazy(() => import('@/pages/MathPage').then((m) => ({ default: m.MathPage })));
+const ParentPage = lazy(() => import('@/pages/ParentPage').then((m) => ({ default: m.ParentPage })));
+const ThinkingPage = lazy(() => import('@/pages/ThinkingPage').then((m) => ({ default: m.ThinkingPage })));
+
+const PageFallback = () => (
+  <div className="py-16 text-center text-sm font-bold text-slate-400">正在打开模块…</div>
+);
 import { Card, Button } from '@/components/ui';
 import { MascotSVG } from '@/components/MascotSVG';
 import { Home, BookOpen, BookText, Languages, ShoppingBag, User, Flower2, PawPrint, Gift, PiggyBank, Radar, Calculator, AlertCircle, X, Eye } from 'lucide-react';
@@ -151,7 +156,9 @@ export default function App() {
     return (
       <div className="min-h-screen bg-gray-50">
         <div className="max-w-2xl mx-auto p-4 pb-8">
-          <ParentPage state={state} onExit={() => { setParentMode(false); setPage('home'); }} />
+          <Suspense fallback={<PageFallback />}>
+            <ParentPage state={state} onExit={() => { setParentMode(false); setPage('home'); }} />
+          </Suspense>
         </div>
       </div>
     );
@@ -242,7 +249,9 @@ export default function App() {
         {/* Main content */}
         <div className="flex-1 lg:p-6 pb-24 lg:pb-6">
           <div className="max-w-2xl mx-auto p-4 lg:p-0 space-y-4">
-            {renderPage()}
+            <Suspense fallback={<PageFallback />}>
+              {renderPage()}
+            </Suspense>
           </div>
         </div>
       </div>

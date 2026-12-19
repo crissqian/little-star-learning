@@ -16,7 +16,7 @@ import { PhonicsTab } from '@/components/PhonicsTab';
 import { STAR_VALUE_MAIN, STAR_VALUE_REVIEW } from '@/lib/economy';
 import { playCorrectSound, playWrongSound } from '@/lib/soundFx';
 import { masteryOf, pickByPriority } from '@/lib/itemMemory';
-import { getState } from '@/lib/syncEngine';
+import { getState, updateState } from '@/lib/syncEngine';
 import { todayStr } from '@/lib/defaultState';
 
 const MAX_RECORD_MS = 6000;
@@ -705,7 +705,9 @@ function OpenEnglishBox({ onEarn }: { onEarn: (stars: number) => void }) {
   const prompt = OPEN_ENGLISH_PROMPTS[((dayIdx % OPEN_ENGLISH_PROMPTS.length) + OPEN_ENGLISH_PROMPTS.length) % OPEN_ENGLISH_PROMPTS.length];
   const storageKey = `star_island_en_open_${today}`;
 
-  const [savedText, setSavedText] = useState<string>(() => localStorage.getItem(storageKey) ?? '');
+  const [savedText, setSavedText] = useState<string>(
+    () => getState().openEnglishLog?.[today] || localStorage.getItem(storageKey) || ''
+  );
   const [draft, setDraft] = useState('');
   const [tip, setTip] = useState('');
 
@@ -717,6 +719,9 @@ function OpenEnglishBox({ onEarn }: { onEarn: (stars: number) => void }) {
     }
     const clean = draft.trim();
     localStorage.setItem(storageKey, clean);
+    updateState((s) => {
+      s.openEnglishLog = { ...(s.openEnglishLog ?? {}), [today]: clean };
+    });
     setSavedText(clean);
     const got = recordAnswer(true, STAR_VALUE_MAIN, 'english', { itemId: `en_open:${today}` });
     if (got > 0) {

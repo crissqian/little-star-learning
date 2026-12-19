@@ -57,6 +57,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // stale-while-revalidate for JSON question banks so content additions update smoothly
+  if (url.pathname.endsWith('.json')) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(req).then((cached) => {
+          const networkFetch = fetch(req)
+            .then((resp) => {
+              if (resp.ok) cache.put(req, resp.clone());
+              return resp;
+            })
+            .catch(() => cached);
+          return cached || networkFetch;
+        })
+      )
+    );
+    return;
+  }
+
   // cache-first for other same-origin GET requests
   event.respondWith(
     caches.match(req).then((cached) => {
