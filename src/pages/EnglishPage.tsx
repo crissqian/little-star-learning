@@ -682,6 +682,88 @@ export function SentencesTab({ sentences, onEarn }: { sentences: BankSentence[];
           下一句 <ChevronRight size={16} />
         </Button>
       </div>
+
+      <OpenEnglishBox onEarn={onEarn} />
     </div>
+  );
+}
+
+const OPEN_ENGLISH_PROMPTS = [
+  { en: 'What is your favorite animal or pet?', zh: '用 1–2 句简单英文说说你最喜欢的小动物（例如：I like my cat Tuantuan. It is cute.）' },
+  { en: 'What made you happy today?', zh: '用英文说说今天让你开心的一件小事（例如：I played in the park. I am happy!）' },
+  { en: 'What do you want to eat for dinner?', zh: '用英文说说你今晚想吃什么（例如：I want rice and fish.）' },
+  { en: 'Describe your favorite color in one sentence.', zh: '用英文说说你最喜欢的颜色（例如：My favorite color is blue.）' },
+  { en: 'Say hello and introduce yourself!', zh: '用英文简单介绍一下自己（例如：Hello, I am 8 years old. I like drawing.）' },
+  { en: 'What can you see on your desk right now?', zh: '看看书桌，用英文说出你看到的物品（例如：I see a book and a pen.）' },
+  { en: 'Tell me one thing you can do well!', zh: '用英文夸一夸自己会做的一件事（例如：I can ride a bike!）' },
+  { en: 'What is the weather like today?', zh: '看看窗外，用英文说说今天天气怎么样（例如：It is sunny today.）' },
+];
+
+function OpenEnglishBox({ onEarn }: { onEarn: (stars: number) => void }) {
+  const today = todayStr();
+  const dayIdx = Math.floor(Date.parse(`${today}T00:00:00Z`) / 86400000);
+  const prompt = OPEN_ENGLISH_PROMPTS[((dayIdx % OPEN_ENGLISH_PROMPTS.length) + OPEN_ENGLISH_PROMPTS.length) % OPEN_ENGLISH_PROMPTS.length];
+  const storageKey = `star_island_en_open_${today}`;
+
+  const [savedText, setSavedText] = useState<string>(() => localStorage.getItem(storageKey) ?? '');
+  const [draft, setDraft] = useState('');
+  const [tip, setTip] = useState('');
+
+  const handleSubmit = () => {
+    const letters = draft.replace(/[^a-zA-Z]/g, '');
+    if (letters.length < 5) {
+      setTip('至少写出 5 个英文字母哦，不用怕拼错，敢用英文表达就很棒！');
+      return;
+    }
+    const clean = draft.trim();
+    localStorage.setItem(storageKey, clean);
+    setSavedText(clean);
+    const got = recordAnswer(true, STAR_VALUE_MAIN, 'english', { itemId: `en_open:${today}` });
+    if (got > 0) {
+      playCorrectSound();
+      onEarn(got);
+      setTip(`太棒了！敢用英文表达自己，获得 +${got}⭐`);
+    } else {
+      setTip('已记录今天的英语小表达！');
+    }
+  };
+
+  return (
+    <Card className="p-4 bg-gradient-to-br from-sky-50 to-indigo-50 border-sky-200 space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">
+          开放表达 · 用英语说说我自己
+        </span>
+        <button
+          type="button"
+          onClick={() => speakText(prompt.en, 'en-US')}
+          className="inline-flex items-center gap-1 text-xs font-bold text-sky-700 hover:text-sky-900"
+        >
+          <Volume2 size={14} /> 听问题
+        </button>
+      </div>
+      <div className="text-sm font-bold text-slate-800">{prompt.en}</div>
+      <div className="text-xs text-slate-600">{prompt.zh}</div>
+      {savedText ? (
+        <div className="rounded-xl bg-white/90 border border-sky-200 p-3 text-sm text-slate-700">
+          <div className="text-[11px] font-bold text-emerald-600 mb-1">今日已表达：</div>
+          {savedText}
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <input
+            type="text"
+            value={draft}
+            onChange={(e) => { setDraft(e.target.value); setTip(''); }}
+            placeholder="写 1–2 句你自己的英文，不考标准答案…"
+            className="w-full px-3 py-2 rounded-xl border border-sky-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-300"
+          />
+          <Button size="sm" className="w-full" onClick={handleSubmit}>
+            提交我的英语表达（+{STAR_VALUE_MAIN}⭐）
+          </Button>
+        </div>
+      )}
+      {tip && <div className="text-xs font-medium text-emerald-700">{tip}</div>}
+    </Card>
   );
 }
