@@ -99,6 +99,26 @@ export function ThinkingPage({ state }: ThinkingPageProps) {
               </div>
             ) : (
               <>
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-bold text-[#B87300]">不知道怎么开头？点一句直接接着写（没有对错，不扣星）：</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {['我猜是……因为', '如果是我，我会先', '我觉得最奇怪的是'].map((starter) => (
+                      <button
+                        key={starter}
+                        type="button"
+                        onClick={() =>
+                          setDrafts((d) => ({
+                            ...d,
+                            [q.id]: d[q.id]?.trim() ? `${d[q.id]} ${starter}` : starter,
+                          }))
+                        }
+                        className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#FFF8E6] hover:bg-[#FFEFCC] text-[#92722A] border border-[#FFD98A] transition-colors"
+                      >
+                        + {starter}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <textarea
                   value={val}
                   onChange={(e) => setDrafts((d) => ({ ...d, [q.id]: e.target.value }))}

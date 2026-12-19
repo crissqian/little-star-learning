@@ -180,6 +180,22 @@ export function MathConjectureTab({ state }: { state: AppState }) {
               </div>
             )}
 
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-bold text-[#6B21A8]">不知道怎么开头？点一句直接接着写（没有对错，敢猜就算赢）：</div>
+              <div className="flex flex-wrap gap-1.5">
+                {['我猜是……因为', '如果是我，我会先', '我觉得有意思的是'].map((starter) => (
+                  <button
+                    key={starter}
+                    type="button"
+                    onClick={() => setText((prev) => (prev.trim() ? `${prev} ${starter}` : starter))}
+                    className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#F3E8FF] hover:bg-[#E9D5FF] text-[#6B21A8] border border-[#D8B4FE] transition-colors"
+                  >
+                    + {starter}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
