@@ -93,7 +93,9 @@ function pickVoice(voices: SpeechSynthesisVoice[], lang: 'en' | 'zh'): SpeechSyn
     let s = 0;
     const tag = `${v.lang}`.replace('_', '-').toLowerCase();
     if (whitelist.some((w) => tag === w.replace('_', '-').toLowerCase())) s += 100;
-    if (v.localService) s += 30;
+    if (v.localService) s += 200;
+    // 在线 Google 语音在国内网络下常挂死且不触发 onerror
+    if (!v.localService && /^Google/i.test(v.name)) s -= 150;
     // 特效语音名字（Bells/Bubbles/Boing…）扣分
     if (/^(Bells|Bubbles|Boing|Cellos|Wobble|Albert|Bad News|Good News|Bahh|Jester|Organ|Superstar|Trinoids|Whisper|Zarvox)$/i.test(v.name)) {
       s -= 50;
@@ -167,14 +169,44 @@ function playAudioStarted(url: string, waitMs = 1600): Promise<void> {
   });
 }
 
+function splitEnglishChunks(text: string): string[] {
+  const parts = text
+    .split(/(?<=[,.!?;:])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const chunks: string[] = [];
+  for (const part of parts) {
+    const words = part.split(/\s+/);
+    if (words.length <= 5) {
+      chunks.push(part);
+    } else {
+      for (let i = 0; i < words.length; i += 4) {
+        chunks.push(words.slice(i, i + 4).join(' '));
+      }
+    }
+  }
+  return chunks.filter(Boolean);
+}
+
 async function tryCloudSpeech(text: string, lang: 'en' | 'zh'): Promise<boolean> {
   if (lang !== 'en') return false; // 目前只有英文音源稳定
-  if (!text.trim()) return false;
+  const clean = text.trim();
+  if (!clean) return false;
   try {
-    await playAudioStarted(youdaoUrl(text));
+    await playAudioStarted(youdaoUrl(clean));
     return true;
   } catch {
-    return false;
+    // 有道对长句偶尔返回 500：拆成短句逐段播放
+    const chunks = splitEnglishChunks(clean);
+    if (chunks.length <= 1) return false;
+    try {
+      for (const chunk of chunks) {
+        await playAudioUrl(youdaoUrl(chunk));
+      }
+      return true;
+    } catch {
+      return false;
+    }
   }
 }
 
@@ -193,14 +225,23 @@ function synthSpeak(text: string, opts: SpeakOptions): Promise<SpeakResult> {
 
     let done = false;
     let started = false;
+    let startTimer: number | null = null;
     const settle = (r: SpeakResult) => {
       if (done) return;
       done = true;
+      if (startTimer !== null) {
+        window.clearTimeout(startTimer);
+        startTimer = null;
+      }
       resolve(r);
     };
 
     utter.onstart = () => {
       started = true;
+      if (startTimer !== null) {
+        window.clearTimeout(startTimer);
+        startTimer = null;
+      }
     };
     utter.onend = () => settle({ ok: true });
     utter.onerror = (e) => {
@@ -224,14 +265,21 @@ function synthSpeak(text: string, opts: SpeakOptions): Promise<SpeakResult> {
       return;
     }
 
-    // 没 voice 时大概率会静默失败，2 秒内没有 onstart 就判定失败
-    if (!voice) {
-      window.setTimeout(() => {
-        if (!started) {
-          settle({ ok: false, reason: 'no_voice', message: '没有可用的语音包' });
+    // 无论有没有 voice，若 1.2 秒内没有真正开始出声，立刻超时释放并走云端降级
+    startTimer = window.setTimeout(() => {
+      if (!started) {
+        try {
+          synth.cancel();
+        } catch {
+          /* ignore */
         }
-      }, 2000);
-    }
+        settle({
+          ok: false,
+          reason: voice ? 'error' : 'no_voice',
+          message: voice ? '语音引擎无响应' : '没有可用的语音包',
+        });
+      }
+    }, 1200);
   });
 }
 
@@ -253,13 +301,21 @@ export async function speakText(text: string, opts: SpeakOptions = {}): Promise<
     if (imm.length > 0) cachedVoices = imm;
   }
 
+  const knownVoice = hasSynth && cachedVoices.length > 0 ? pickVoice(cachedVoices, lang) : null;
+  const knownNoVoice = hasSynth && cachedVoices.length > 0 && !knownVoice;
+
+  // 若已知设备没有对应语言的本地语音包，直接同步走云端音频，避免等待超时后被 Safari/iPad 拦截手势
+  if (knownNoVoice && (await tryCloudSpeech(text, lang))) {
+    return { ok: true };
+  }
+
   // 1) 若设备支持系统语音，必须在点击的同步调用栈内直接发起 speechSynthesis.speak()；
   //    不能先 await 云端音频，否则一旦云端超时或 500（如长句），Safari/iPad 会静音拦截！
-  if (hasSynth) {
+  if (hasSynth && !knownNoVoice) {
     const first = await synthSpeak(text, opts);
     if (first.ok) return first;
 
-    await primeVoices(2000);
+    await primeVoices(1500);
     if (pickVoice(cachedVoices, lang)) {
       const second = await synthSpeak(text, opts);
       if (second.ok) return second;

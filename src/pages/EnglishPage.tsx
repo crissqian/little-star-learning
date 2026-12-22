@@ -514,13 +514,23 @@ export function SentencesTab({ sentences, onEarn }: { sentences: BankSentence[];
           <div className="text-sm text-gray-400">{sentence.cn}</div>
           <div className="mt-3 flex items-center justify-center gap-3">
             <button
-              onClick={() => speak(sentence.en, (msg) => setErrorMsg(`朗读失败：${msg}`))}
+              onClick={() => {
+                if (audioRef.current) audioRef.current.pause();
+                setErrorMsg('');
+                speak(sentence.en, (msg) => setErrorMsg(`朗读失败：${msg}`));
+              }}
               className="inline-flex items-center gap-1 text-sm text-[#D97706] bg-[#FFF8EB] border border-[#FFD07F] rounded-full px-3 py-1 font-extrabold"
             >
               <Volume2 size={15} /> 听原文
             </button>
             <button
-              onClick={() => void speakText(sentence.en, { lang: 'en', rate: 0.62 })}
+              onClick={() => {
+                if (audioRef.current) audioRef.current.pause();
+                setErrorMsg('');
+                void speakText(sentence.en, { lang: 'en', rate: 0.62 }).then((r) => {
+                  if (!r.ok) setErrorMsg(`朗读失败：${r.message ?? '没有可用的英语语音'}`);
+                });
+              }}
               className="inline-flex items-center gap-1 text-xs text-slate-600 bg-slate-100 border border-slate-200 rounded-full px-3 py-1 font-bold"
             >
               🐢 慢速精听
@@ -741,7 +751,7 @@ function OpenEnglishBox({ onEarn }: { onEarn: (stars: number) => void }) {
         </span>
         <button
           type="button"
-          onClick={() => speakText(prompt.en, 'en-US')}
+          onClick={() => void speakText(prompt.en, { lang: 'en', rate: 0.85 })}
           className="inline-flex items-center gap-1 text-xs font-bold text-sky-700 hover:text-sky-900"
         >
           <Volume2 size={14} /> 听问题
