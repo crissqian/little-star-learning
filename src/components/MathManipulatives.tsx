@@ -33,12 +33,27 @@ function saveVerified(tool: ToolId) {
   }
 }
 
+export interface ProblemLabContext {
+  title?: string;
+  category?: string;
+  questionText: string;
+  askText: string;
+}
+
 /**
  * 可交互数字教具（4 个模型 × 6 道闯关任务 + 3 道理解验证测试 = 36 题）
  */
-export function MathManipulatives({ initialTool = 'blocks' }: { initialTool?: ToolId }) {
+export function MathManipulatives({
+  initialTool = 'blocks',
+  initialMode,
+  problemContext,
+}: {
+  initialTool?: ToolId;
+  initialMode?: ModeId;
+  problemContext?: ProblemLabContext;
+}) {
   const [tool, setTool] = useState<ToolId>(initialTool);
-  const [mode, setMode] = useState<ModeId>('task');
+  const [mode, setMode] = useState<ModeId>(initialMode ?? (problemContext ? 'free' : 'task'));
   const [verifiedMap, setVerifiedMap] = useState<Record<string, boolean>>(() => loadVerified());
 
   const markVerified = (t: ToolId) => {
@@ -55,6 +70,8 @@ export function MathManipulatives({ initialTool = 'blocks' }: { initialTool?: To
 
   return (
     <div className="space-y-3">
+      {problemContext && <ProblemContextLab context={problemContext} />}
+
       {/* 4 个教具模型切换 */}
       <div className="grid grid-cols-4 gap-1.5">
         {tools.map((t) => {
@@ -926,6 +943,184 @@ function NumberLineTool({ mode, onVerified }: { mode: ModeId; onVerified: () => 
           )}
         </div>
       )}
+    </Card>
+  );
+}
+
+/* -------------------- 应用题专属联动摆一摆 -------------------- */
+
+interface ParsedShareProblem {
+  firstNum: number;
+  secondNum?: number;
+  step1Op?: '+' | '-';
+  groups: number;
+}
+
+function parseShareProblem(questionText: string, askText: string): ParsedShareProblem | null {
+  const full = `${questionText} ${askText}`;
+  if (!/平均分|分给|分成|每组|每人|每条|每份/.test(full)) return null;
+  const nums = (questionText.match(/\d+/g) ?? []).map((n) => Number(n)).filter((n) => Number.isFinite(n) && n > 0);
+  if (nums.length === 2) {
+    const [total, groups] = nums;
+    if (groups >= 2 && groups <= 12 && total >= groups) {
+      return { firstNum: total, groups };
+    }
+  }
+  if (nums.length >= 3) {
+    const a = nums[0];
+    const b = nums[1];
+    const groups = nums[nums.length - 1];
+    const isSub = /留出|拿走|吃掉|用去|卖掉|送给|剪掉|少|飞走|下车/.test(questionText);
+    const step1Op: '+' | '-' = isSub ? '-' : '+';
+    const intermediate = step1Op === '+' ? a + b : a - b;
+    if (groups >= 2 && groups <= 12 && intermediate >= groups) {
+      return { firstNum: a, secondNum: b, step1Op, groups };
+    }
+  }
+  return null;
+}
+
+function ProblemContextLab({ context }: { context: ProblemLabContext }) {
+  const share = parseShareProblem(context.questionText, context.askText);
+  const nums = context.questionText.match(/\d+(?:\.\d+)?/g) ?? [];
+  const [step1Done, setStep1Done] = useState(() => !share?.secondNum);
+  const [perGroup, setPerGroup] = useState(0);
+
+  if (!share) {
+    return (
+      <Card className="p-3.5 bg-[#F0FAFF] border-2 border-[#9ADCFB] space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-extrabold text-[#0B6FA4]">🧩 对照当前题目摆一摆</span>
+          {context.category && (
+            <span className="text-[11px] font-bold text-[#118BC6] bg-white px-2 py-0.5 rounded-full border border-[#9ADCFB]">
+              {context.category}
+            </span>
+          )}
+        </div>
+        <div className="text-xs text-slate-700 leading-relaxed">
+          {context.questionText} <span className="font-bold text-slate-900">{context.askText}</span>
+        </div>
+        {nums.length > 0 && (
+          <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+            <span className="text-[11px] font-bold text-slate-500">题目数字：</span>
+            {nums.map((n, i) => (
+              <span key={`${n}-${i}`} className="text-xs font-black px-2 py-0.5 rounded-lg bg-white text-[#118BC6] border border-[#9ADCFB]">
+                {n}
+              </span>
+            ))}
+            <span className="text-[11px] text-slate-500">可在下方自由摆弄教具验证</span>
+          </div>
+        )}
+      </Card>
+    );
+  }
+
+  const totalAfterStep1 = share.secondNum !== undefined
+    ? (share.step1Op === '-' ? share.firstNum - share.secondNum : share.firstNum + share.secondNum)
+    : share.firstNum;
+  const remaining = Math.max(0, totalAfterStep1 - perGroup * share.groups);
+  const canGiveOneMore = step1Done && remaining >= share.groups;
+  const maxPerGroup = Math.floor(totalAfterStep1 / share.groups);
+
+  const resetAll = () => {
+    setStep1Done(!share.secondNum);
+    setPerGroup(0);
+  };
+
+  return (
+    <Card className="p-4 bg-[#FFFDF2] border-2 border-[#FFE066] space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-extrabold text-[#9A5B00]">🍪 本题专属教具 · 一步步摆给它分一分</span>
+        <button
+          onClick={resetAll}
+          className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 hover:text-slate-700"
+        >
+          <RotateCcw size={12} /> 重摆
+        </button>
+      </div>
+
+      <div className="text-xs text-slate-700 bg-white/80 rounded-xl px-3 py-2 border border-[#FFE066]/60 leading-relaxed">
+        {context.questionText} <span className="font-bold text-slate-900">{context.askText}</span>
+      </div>
+
+      {/* 两步题的第一步可视化 */}
+      {share.secondNum !== undefined && (
+        <div className="bg-white rounded-2xl p-3 border border-slate-200 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-extrabold text-slate-700">
+              第 1 步：{share.step1Op === '+' ? '先把两部分合起来' : '先减去拿走/留出的部分'}
+            </span>
+            {!step1Done ? (
+              <Button size="sm" variant="primary" onClick={() => setStep1Done(true)}>
+                {share.step1Op === '+'
+                  ? `合起来 (${share.firstNum} + ${share.secondNum})`
+                  : `减去 (${share.firstNum} − ${share.secondNum})`}
+              </Button>
+            ) : (
+              <span className="text-xs font-black text-[#3B8C00] bg-[#E9F9DB] px-2.5 py-1 rounded-full">
+                {share.firstNum} {share.step1Op} {share.secondNum} = {totalAfterStep1}
+              </span>
+            )}
+          </div>
+          {!step1Done && (
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
+              <span className="px-2.5 py-1 rounded-lg bg-[#DFF5FF] text-[#0B6FA4]">原来：{share.firstNum}</span>
+              <span>{share.step1Op}</span>
+              <span className="px-2.5 py-1 rounded-lg bg-[#FFE8CC] text-[#9A5B00]">
+                {share.step1Op === '+' ? '又拿来' : '拿走/留出'}：{share.secondNum}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 第二步：平均分给 N 份 */}
+      <div className={`bg-white rounded-2xl p-3 border border-slate-200 space-y-2.5 ${!step1Done ? 'opacity-50 pointer-events-none' : ''}`}>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <span className="text-xs font-extrabold text-slate-700">
+            {share.secondNum !== undefined ? '第 2 步：' : ''}把 {totalAfterStep1} 平均分给 {share.groups} 份（还剩 {remaining}）
+          </span>
+          <div className="flex items-center gap-1.5">
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!canGiveOneMore}
+              onClick={() => setPerGroup((p) => p + 1)}
+            >
+              每份发 1 个
+            </Button>
+            <Button
+              size="sm"
+              variant="success"
+              disabled={!canGiveOneMore}
+              onClick={() => setPerGroup(maxPerGroup)}
+            >
+              一键平均分
+            </Button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {Array.from({ length: share.groups }, (_, idx) => (
+            <div key={idx} className="rounded-xl border-2 border-[#9ADCFB] bg-[#F0FAFF] p-2 text-center space-y-1">
+              <div className="text-[11px] font-bold text-[#0B6FA4]">第 {idx + 1} 份</div>
+              <div className="flex flex-wrap justify-center gap-0.5 min-h-[20px]">
+                {Array.from({ length: Math.min(perGroup, 16) }, (_, k) => (
+                  <span key={k} className="inline-block w-2 h-2 rounded-full bg-[#FF9600]" />
+                ))}
+                {perGroup > 16 && <span className="text-[10px] font-bold text-[#FF9600]">…</span>}
+              </div>
+              <div className="text-xs font-black text-slate-800">{perGroup} 个</div>
+            </div>
+          ))}
+        </div>
+
+        {step1Done && remaining === 0 && (
+          <div className="text-xs font-extrabold text-[#3B8C00] bg-[#E9F9DB] border border-[#B6EC8B] rounded-xl px-3 py-2 text-center">
+            🎉 刚好分完！{totalAfterStep1} ÷ {share.groups} = {perGroup}，每份分到 {perGroup} 个！
+          </div>
+        )}
+      </div>
     </Card>
   );
 }

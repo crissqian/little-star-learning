@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MascotSVG } from '@/components/MascotSVG';
-import { speakText } from '@/lib/speech';
-import { Volume2, Sparkles, ChevronRight, RotateCcw } from 'lucide-react';
+import { primeVoices, speakText, stopSpeaking } from '@/lib/speech';
+import { Volume2, VolumeX, Sparkles, ChevronRight, RotateCcw } from 'lucide-react';
 
 interface OfflineSocraticTutorProps {
   /** 学科或题型标签，例如 "两步应用" / "逆向" / "逻辑" / "阅读" */
@@ -12,6 +12,8 @@ interface OfflineSocraticTutorProps {
   askText: string;
   /** 标准解析 why */
   why?: string;
+  /** 第一道门（如有）的正确提示，用于精准衔接第一步 */
+  gateAnswer?: string;
   /** 孩子是否已经作答 */
   answered: boolean;
   /** 孩子是否答对（仅 answered=true 时有意义） */
@@ -29,25 +31,95 @@ interface SocraticStep {
   feedback?: string;
 }
 
-function buildSteps(category: string, questionText: string, askText: string, why: string, pickedOption?: string | null): SocraticStep[] {
+function extractNumbers(text: string): string[] {
+  return text.match(/\d+(?:\.\d+)?/g) ?? [];
+}
+
+function stripFormulaHint(hint: string): string {
+  return hint.replace(/[（(][^）)]*[）)]/g, '').trim();
+}
+
+function detectSecondStepKind(fullText: string): 'divide' | 'multiply' | 'subtract' | 'add' | 'other' {
+  if (/平均分|每人|每组|每条|每排|每份|分给|分成|能买几|需要几|装几|÷/.test(fullText)) {
+    return 'divide';
+  }
+  if (/倍|每.{1,4}(元|块|颗|个|本|只|页)|×/.test(fullText)) {
+    return 'multiply';
+  }
+  if (/还剩|剩下|差多少|多多少|少多少|比.{1,6}(多|少)|拿走|吃掉|用去|剪掉/.test(fullText)) {
+    return 'subtract';
+  }
+  if (/一共|合起来|总共|又拿来|又买来|共有/.test(fullText)) {
+    return 'add';
+  }
+  return 'other';
+}
+
+function buildSteps(
+  category: string,
+  questionText: string,
+  askText: string,
+  why: string,
+  gateAnswer?: string,
+  pickedOption?: string | null,
+  hasLab?: boolean,
+): SocraticStep[] {
   const cat = category || '';
-  const hasNumbers = /\d+/.test(questionText);
+  const nums = extractNumbers(questionText);
+  const fullText = `${questionText} ${askText}`;
+  const labChoice = hasLab ? ['用数字教具摆一摆'] : [];
 
   if (cat.includes('两步')) {
+    const step1Action = gateAnswer ? stripFormulaHint(gateAnswer) : '';
+    const numHint = nums.length >= 2 ? `（比如先看 ${nums[0]} 和 ${nums[1]}）` : '';
+    const secondKind = detectSecondStepKind(`${askText} ${questionText.slice(Math.floor(questionText.length / 2))}`);
+
+    let step2Prompt = `算出中间结果后，再读一遍最后的问题：「${askText}」。想一想这一步要把中间结果怎么处理？`;
+    let step2Choices = ['我想清楚第二步怎么算了', ...labChoice];
+    let step2Feedback = '方向非常对！把第一步的中间结果代进第二步算完，再检查一遍单位。';
+
+    if (pickedOption) {
+      if (secondKind === 'divide') {
+        step2Prompt = `你刚刚选了「${pickedOption}」。这道题最后问「${askText}」，是要把第一步算出的总数「平均分」哦！用乘法口诀想一想，几乘份数等于总数？`;
+        step2Choices = ['我想清楚怎么平均分了', ...labChoice];
+        step2Feedback = '抓到关键啦！平均分就是用除法或乘法口诀反推，摆一摆更直观。';
+      } else if (secondKind === 'multiply') {
+        step2Prompt = `你刚刚选了「${pickedOption}」。再读最后的问题「${askText}」，看看是不是有「几个几」的关系要用乘法？`;
+      } else if (secondKind === 'subtract') {
+        step2Prompt = `你刚刚选了「${pickedOption}」。再读最后的问题「${askText}」，第二步是要从中间结果里「拿走一部分」或「比差多少」哦！`;
+      } else if (secondKind === 'add') {
+        step2Prompt = `你刚刚选了「${pickedOption}」。再读最后的问题「${askText}」，第二步是要把两部分「合起来」哦！`;
+      } else {
+        step2Prompt = `你刚刚选了「${pickedOption}」。结合最后的问题「${askText}」，检查一下第二步的运算对不对？`;
+      }
+    } else {
+      if (secondKind === 'divide') {
+        step2Prompt = `算出中间结果后，再读最后的问题：「${askText}」。这里是要「平均分」哦！想想把第一步的数平均分成几份，用哪句乘法口诀？`;
+        step2Choices = ['我想清楚怎么平均分了', ...labChoice];
+        step2Feedback = '太棒了！遇到「平均分」，点下面的数字教具摆一摆，一眼就能看清每份有多少！';
+      } else if (secondKind === 'multiply') {
+        step2Prompt = `算出中间结果后，再读最后的问题：「${askText}」。这里有「每份几个」或「几倍」的关系，试试用乘法算第二步！`;
+      } else if (secondKind === 'subtract') {
+        step2Prompt = `算出中间结果后，再读最后的问题：「${askText}」。注意题目是要算「还剩」还是「相差多少」，要用减法哦！`;
+      } else if (secondKind === 'add') {
+        step2Prompt = `算出中间结果后，再读最后的问题：「${askText}」。把第一步的结果和另一部分合起来，用加法算一算！`;
+      }
+    }
+
     return [
       {
-        title: '第 1 步 · 找一找藏起来的中间量',
-        prompt: '这道题不能一步直接算完哦！先看看题目里哪两个数字是一组，能先算出一个「中间结果」？',
-        choices: ['我找到能先算的那一步了', '再提示我一下'],
+        title: '第 1 步 · 先算藏起来的中间量',
+        prompt: step1Action
+          ? `这道两步应用题就像搭积木！第一步先想「${step1Action}」${numHint}，先把这个中间结果算出来。`
+          : `这道题不能一步直接算完哦！先看看题目里的数字${numHint}，哪两个条件能先算出一个「中间结果」？`,
+        choices: ['我算出第一步结果了', ...labChoice],
         feedback: '太棒了！两步应用题就像搭积木，先算出第一块，再拿它去算第二步。',
       },
       {
-        title: '第 2 步 · 决定加、减还是乘',
-        prompt: pickedOption
-          ? `你刚刚选了「${pickedOption}」。想一想：第二步是把东西合起来（加/乘），还是拿走一部分（减）？`
-          : '算出中间结果后，再读一遍最后的问题：它是问「一共」还是「还剩 / 差多少」？',
-        choices: ['我想清楚运算符号了', '用数字教具摆一摆'],
-        feedback: '方向非常对！用算出来的数字再检查一遍单位，就不容易出错啦。',
+        title: '第 2 步 · 接着算最后的问题',
+        prompt: step2Prompt,
+        choices: step2Choices,
+        feedback: step2Feedback,
       },
       {
         title: '第 3 步 · 星宝思路小结',
@@ -60,14 +132,14 @@ function buildSteps(category: string, questionText: string, askText: string, why
     return [
       {
         title: '第 1 步 · 先画个关系小天平',
-        prompt: '逆向题最容易把「多」和「少」看反！想一想：题目里到底是谁多、谁少？还是在找被拿走的那一部分？',
-        choices: ['我分清谁多谁少了', '还是有点绕'],
+        prompt: `看问题：「${askText}」。逆向题最容易把「多」和「少」看反！先分清题目里谁是大数、谁是小数？`,
+        choices: ['我分清谁多谁少了', ...labChoice],
         feedback: '记住口诀：求大的数用加法，求小的数用减法；别只看到“多”字就按加号哦！',
       },
       {
         title: '第 2 步 · 倒回去想一想',
         prompt: pickedOption
-          ? `如果答案是「${pickedOption}」，把它代回题目里读一遍，前后能对得上吗？`
+          ? `如果答案是「${pickedOption}」，把它代回「${questionText.slice(0, 24)}${questionText.length > 24 ? '…' : ''}」里读一遍，前后能对得上吗？`
           : '试试把算出的数放回题目里，顺着检查一遍，看看结果合不合理！',
         choices: ['我代回去检查过了'],
         feedback: '逆向题用「代入检验法」几乎百发百中！',
@@ -80,16 +152,21 @@ function buildSteps(category: string, questionText: string, askText: string, why
   }
 
   if (cat.includes('时间') || cat.includes('长度')) {
+    const isTime = cat.includes('时间') || /时|分|钟|点/.test(fullText);
     return [
       {
         title: '第 1 步 · 先看单位一不一样',
-        prompt: '做时间和长度题，先当小侦探检查单位：有没有「米和厘米」混在一起，或者「小时和分钟」要进位？',
-        choices: ['单位我看清楚了', '需要注意 1米=100厘米 / 1时=60分'],
-        feedback: '抓到重点了！先把单位统一，或者在钟表上拨一拨，马上就清楚。',
+        prompt: isTime
+          ? `看问题：「${askText}」。做时间题记得 1 小时 = 60 分，先在钟表上找到起点时间！`
+          : `看问题：「${askText}」。做长度题先当小侦探检查单位：有没有「米和厘米」混在一起（1 米 = 100 厘米）？`,
+        choices: [isTime ? '我看清时间了' : '单位我看清楚了', ...labChoice],
+        feedback: isTime ? '打开下面的拨钟表教具拨一拨，时针分针怎么走马上一目了然！' : '先把单位统一成一样的，再加减就不会出错啦。',
       },
       {
-        title: '第 2 步 · 在脑海里画一条时间/长度线',
-        prompt: '从起点开始，一段一段往后数（或者用大段减去剪掉的小段），不要漏掉中间的休息或重复段哦。',
+        title: '第 2 步 · 按顺序一段一段算',
+        prompt: isTime
+          ? '从开始时间往后推（或用结束时间往前倒推），整小时和分钟分开算更稳妥！'
+          : '在脑海里画一条线段，从起点一段一段往后接，或用总长减去剪掉的部分。',
         choices: ['我理顺顺序了'],
         feedback: '画线段和拨表针是最不容易出错的好办法！',
       },
@@ -123,11 +200,12 @@ function buildSteps(category: string, questionText: string, askText: string, why
     ];
   }
 
+  const hasNumbers = nums.length > 0;
   return [
     {
       title: '第 1 步 · 读懂题目在问什么',
-      prompt: `先看最后的问题：「${askText}」。${hasNumbers ? '题目里的数字哪些有用、哪些可能是干扰信息？' : '先从原文/题干里找出对应的关键词！'}`,
-      choices: ['我圈出关键词了'],
+      prompt: `先看最后的问题：「${askText}」。${hasNumbers ? `题目里的数字（${nums.slice(0, 3).join('、')}）哪些有用、要怎么配合？` : '先从原文/题干里找出对应的关键词！'}`,
+      choices: ['我圈出关键词了', ...labChoice],
       feedback: '读清问题再回头找条件，准确率会立刻提高很多！',
     },
     {
@@ -147,14 +225,15 @@ function buildSteps(category: string, questionText: string, askText: string, why
 
 /**
  * 离线版「苏格拉底讲题员 · 星宝」
- * 过渡版不调用外部 LLM API，而是根据题目分类与作答状态，
- * 提供 3 步阶梯式启发追问 + 语音朗读，先不剧透答案，引导孩子自己想明白。
+ * 根据题目分类、题干、问题与作答状态，
+ * 提供 3 步贴合当前题目的阶梯式启发追问 + 语音朗读，先不剧透答案，引导孩子自己想明白。
  */
 export function OfflineSocraticTutor({
   category = '',
   questionText,
   askText,
   why = '',
+  gateAnswer,
   answered,
   isCorrect,
   pickedOption,
@@ -163,21 +242,50 @@ export function OfflineSocraticTutor({
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [stepReply, setStepReply] = useState<string | null>(null);
+  const [speaking, setSpeaking] = useState(false);
+  const [speakHint, setSpeakHint] = useState<string | null>(null);
 
-  const steps = buildSteps(category, questionText, askText, why, pickedOption);
+  useEffect(() => {
+    void primeVoices();
+    return () => {
+      stopSpeaking();
+    };
+  }, []);
+
+  const steps = buildSteps(
+    category,
+    questionText,
+    askText,
+    why,
+    gateAnswer,
+    pickedOption,
+    Boolean(onOpenLab),
+  );
   // 未作答时，第 3 步不剧透完整 why，只给前两步启发；已作答后可完整看第 3 步
   const maxStep = answered ? steps.length - 1 : Math.max(0, steps.length - 2);
   const current = steps[Math.min(step, maxStep)];
 
   const speakCurrent = (text: string) => {
-    void speakText(text, { lang: 'zh', rate: 0.9 });
+    if (speaking) {
+      stopSpeaking();
+      setSpeaking(false);
+      return;
+    }
+    setSpeakHint(null);
+    setSpeaking(true);
+    void speakText(text, { lang: 'zh', rate: 0.9 }).then((res) => {
+      setSpeaking(false);
+      if (!res.ok) {
+        setSpeakHint('当前设备暂未开启中文语音包，可直接看下方文字讲解哦～');
+      }
+    });
   };
 
   if (!answered && !open) {
     return (
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
         <button
-          onClick={() => { setOpen(true); setStep(0); setStepReply(null); }}
+          onClick={() => { setOpen(true); setStep(0); setStepReply(null); setSpeakHint(null); }}
           className="inline-flex items-center gap-1.5 text-xs font-extrabold px-3.5 py-2 rounded-2xl bg-[#FFF5CC] text-[#9A5B00] border-2 border-[#FFE066] border-b-4 border-b-[#E5A400] active:translate-y-[1px] transition-all"
         >
           <Sparkles size={14} /> 卡住了？问问星宝（不直接给答案）
@@ -187,12 +295,17 @@ export function OfflineSocraticTutor({
             onClick={onOpenLab}
             className="inline-flex items-center gap-1 text-xs font-extrabold px-3 py-2 rounded-2xl bg-[#DFF5FF] text-[#0B6FA4] border-2 border-[#9ADCFB] hover:bg-[#CDEEFF] transition-all"
           >
-            🧮 打开数字教具
+            🧮 用数字教具摆一摆
           </button>
         )}
       </div>
     );
   }
+
+  const textToSpeak =
+    answered && step === maxStep && why
+      ? `${current.title}。${why}`
+      : `${current.title}。${current.prompt}`;
 
   return (
     <div className={`rounded-3xl border-2 p-4 space-y-3 ${
@@ -218,10 +331,15 @@ export function OfflineSocraticTutor({
                 : '星宝启发引导（不剧透）'}
             </span>
             <button
-              onClick={() => speakCurrent(answered && step === maxStep && why ? why : current.prompt)}
-              className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-white/90 text-[#0B6FA4] border border-[#9ADCFB]"
+              onClick={() => speakCurrent(textToSpeak)}
+              className={`inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1 rounded-full border transition-all ${
+                speaking
+                  ? 'bg-[#1CB0F6] text-white border-[#118BC6]'
+                  : 'bg-white/90 text-[#0B6FA4] border-[#9ADCFB]'
+              }`}
             >
-              <Volume2 size={12} /> 听星宝讲
+              {speaking ? <VolumeX size={12} /> : <Volume2 size={12} />}
+              {speaking ? '正在讲（点此停）' : '听星宝讲'}
             </button>
           </div>
 
@@ -229,6 +347,11 @@ export function OfflineSocraticTutor({
           <div className="text-sm font-medium text-slate-700 leading-relaxed mt-1">
             {current.prompt}
           </div>
+          {speakHint && (
+            <div className="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 mt-2">
+              {speakHint}
+            </div>
+          )}
         </div>
       </div>
 
@@ -272,7 +395,7 @@ export function OfflineSocraticTutor({
         <div className="flex items-center gap-2">
           {!answered && (
             <button
-              onClick={() => setOpen(false)}
+              onClick={() => { stopSpeaking(); setSpeaking(false); setOpen(false); }}
               className="text-xs font-bold text-slate-400 hover:text-slate-600"
             >
               收起
@@ -280,14 +403,14 @@ export function OfflineSocraticTutor({
           )}
           {step < maxStep ? (
             <button
-              onClick={() => { setStep((s) => s + 1); setStepReply(null); }}
+              onClick={() => { stopSpeaking(); setSpeaking(false); setStep((s) => s + 1); setStepReply(null); setSpeakHint(null); }}
               className="inline-flex items-center gap-0.5 text-xs font-extrabold px-3 py-1.5 rounded-xl bg-[#1CB0F6] text-white border-b-2 border-[#118BC6]"
             >
               下一步 <ChevronRight size={14} />
             </button>
           ) : step > 0 ? (
             <button
-              onClick={() => { setStep(0); setStepReply(null); }}
+              onClick={() => { stopSpeaking(); setSpeaking(false); setStep(0); setStepReply(null); setSpeakHint(null); }}
               className="inline-flex items-center gap-1 text-xs font-bold text-slate-500"
             >
               <RotateCcw size={12} /> 重听一遍

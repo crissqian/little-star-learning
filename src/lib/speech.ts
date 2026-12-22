@@ -85,18 +85,22 @@ function pickVoice(voices: SpeechSynthesisVoice[], lang: 'en' | 'zh'): SpeechSyn
   if (pool.length === 0) return null;
 
   // 评分：优先 en-US/zh-CN，其次本地语音（离线可用），再避开系统「特效语音」
-  const whitelist = lang === 'en' ? ['en-US', 'en_US', 'en-GB', 'en_GB'] : ['zh-CN', 'zh_CN'];
+  const whitelist =
+    lang === 'en'
+      ? ['en-US', 'en_US', 'en-GB', 'en_GB']
+      : ['zh-CN', 'zh_CN', 'zh-HK', 'zh_HK', 'zh-TW', 'zh_TW', 'zh-SG'];
   const score = (v: SpeechSynthesisVoice) => {
     let s = 0;
     const tag = `${v.lang}`.replace('_', '-').toLowerCase();
-    if (whitelist.some((w) => tag === w.toLowerCase())) s += 100;
+    if (whitelist.some((w) => tag === w.replace('_', '-').toLowerCase())) s += 100;
     if (v.localService) s += 30;
     // 特效语音名字（Bells/Bubbles/Boing…）扣分
     if (/^(Bells|Bubbles|Boing|Cellos|Wobble|Albert|Bad News|Good News|Bahh|Jester|Organ|Superstar|Trinoids|Whisper|Zarvox)$/i.test(v.name)) {
       s -= 50;
     }
     // 常见优质语音名加分
-    if (/^(Samantha|Alex|Ava|Allison|Susan|Tom|Karen|Daniel|Moira|Tessa)$/i.test(v.name)) s += 40;
+    if (/^(Samantha|Alex|Ava|Allison|Susan|Tom|Karen|Daniel|Moira|Tessa|Ting-?Ting|Sin-?Ji|Mei-?Jia|Xiaoxiao|Yunxi|Huihui|Yaoyao|Kangkang)$/i.test(v.name)) s += 40;
+    if (lang === 'zh' && /普通话|中文|Mandarin|Chinese/i.test(v.name)) s += 25;
     return s;
   };
 
@@ -188,12 +192,16 @@ function synthSpeak(text: string, opts: SpeakOptions): Promise<SpeakResult> {
     if (voice) utter.voice = voice;
 
     let done = false;
+    let started = false;
     const settle = (r: SpeakResult) => {
       if (done) return;
       done = true;
       resolve(r);
     };
 
+    utter.onstart = () => {
+      started = true;
+    };
     utter.onend = () => settle({ ok: true });
     utter.onerror = (e) => {
       settle({
@@ -204,7 +212,12 @@ function synthSpeak(text: string, opts: SpeakOptions): Promise<SpeakResult> {
     };
 
     try {
-      synth.cancel();
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
+      }
+      if (synth.paused) {
+        synth.resume();
+      }
       synth.speak(utter);
     } catch (err) {
       settle({ ok: false, reason: 'error', message: String(err) });
@@ -213,7 +226,11 @@ function synthSpeak(text: string, opts: SpeakOptions): Promise<SpeakResult> {
 
     // 没 voice 时大概率会静默失败，2 秒内没有 onstart 就判定失败
     if (!voice) {
-      window.setTimeout(() => settle({ ok: false, reason: 'no_voice', message: '没有可用的英语语音' }), 2000);
+      window.setTimeout(() => {
+        if (!started) {
+          settle({ ok: false, reason: 'no_voice', message: '没有可用的语音包' });
+        }
+      }, 2000);
     }
   });
 }

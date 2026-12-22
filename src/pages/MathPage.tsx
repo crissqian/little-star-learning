@@ -626,6 +626,7 @@ export function WordTab({
           questionText={q.text}
           askText={ask.q}
           why={ask.why}
+          gateAnswer={gate?.a}
           answered={picked !== null}
           isCorrect={isRight}
           pickedOption={picked}
@@ -634,7 +635,17 @@ export function WordTab({
       )}
 
       {showLabDrawer && phase === 'answer' && (
-        <MathManipulatives initialTool={q.lv.includes('时间') ? 'clock' : 'blocks'} />
+        <MathManipulatives
+          key={`lab-${q.id}`}
+          initialTool={q.lv.includes('时间') ? 'clock' : 'blocks'}
+          initialMode="free"
+          problemContext={{
+            title: q.t,
+            category: q.lv,
+            questionText: q.text,
+            askText: ask.q,
+          }}
+        />
       )}
 
       {picked !== null && (
