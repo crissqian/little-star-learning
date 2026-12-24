@@ -82,14 +82,14 @@ export type ListenHandle = {
  * 返回一个句柄，调用 .stop() 拿最终识别文本。
  */
 export function startListening(
-  opts: { lang?: string; durationMs?: number } = {},
+  opts: { lang?: string; durationMs?: number; continuous?: boolean } = {},
 ): ListenHandle | null {
   const Ctor = getRecognitionCtor();
   if (!Ctor) return null;
 
   const rec = new Ctor();
   rec.lang = opts.lang ?? 'en-US';
-  rec.continuous = false;
+  rec.continuous = opts.continuous ?? false;
   rec.interimResults = true;
   rec.maxAlternatives = 1;
 
@@ -154,6 +154,7 @@ export function startListening(
   rec.onend = () => {
     if (settled) return;
     const text = (finalText.trim() || lastInterim.trim());
+    const isZh = (opts.lang ?? 'en-US').toLowerCase().startsWith('zh');
     if (text) {
       settle({ ok: true, transcript: text });
     } else {
@@ -161,7 +162,7 @@ export function startListening(
         ok: false,
         transcript: '',
         reason: errReason === 'error' && sawAny ? 'no-speech' : errReason,
-        message: errMsg || '没有识别到英文，请再试一次',
+        message: errMsg || (isZh ? '没有识别到声音，靠近麦克风再说一遍哦' : '没有识别到英文，请再试一次'),
       });
     }
   };

@@ -96,6 +96,8 @@ export interface TalentScore {
   sports: number;
 }
 
+export type StudioStageType = 'news' | 'pitch' | 'story' | 'debate';
+
 export interface JournalEntry {
   id: string;
   weekLabel: string;      // e.g. "2026-W48"
@@ -103,6 +105,14 @@ export interface JournalEntry {
   text: string;
   mood: string;
   hasVoice: boolean;
+  /** 星光演播厅舞台类型（老周记缺省） */
+  stageType?: StudioStageType;
+  /** 星光演播厅通告主题 */
+  promptTitle?: string;
+  /** 关联的 VoiceNote ID，便于档案页一键回听 */
+  voiceNoteId?: string;
+  /** 播报录音时长（秒） */
+  audioDurationSec?: number;
 }
 
 export interface RewardItem {

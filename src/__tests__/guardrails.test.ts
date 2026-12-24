@@ -18,6 +18,12 @@ import {
   planAnswer,
   journalStarsForScore,
 } from '@/lib/economy';
+import {
+  STUDIO_STAGES,
+  STUDIO_PROMPTS,
+  getPromptsByStage,
+  evaluateStudioPerformance,
+} from '@/lib/expressionStudio';
 
 const ROOT = resolve(__dirname, '../..');
 
@@ -160,5 +166,35 @@ describe('L2 题库 JSON 完整性校验', () => {
     const data = JSON.parse(raw) as Record<string, unknown>;
     expect(data).toBeTruthy();
     expect(Object.keys(data).length).toBeGreaterThan(0);
+  });
+});
+
+describe('L2 星光演播厅（Alpha 表达力工坊）确定性单测', () => {
+  it('4 大舞台齐全，每个舞台至少 10 个通告，且每个通告含 3 张提词卡', () => {
+    expect(STUDIO_STAGES).toHaveLength(4);
+    expect(STUDIO_PROMPTS.length).toBeGreaterThanOrEqual(40);
+    for (const st of STUDIO_STAGES) {
+      const list = getPromptsByStage(st.id);
+      expect(list.length).toBeGreaterThanOrEqual(10);
+      for (const p of list) {
+        expect(p.cueCards).toHaveLength(3);
+        expect(p.cueStarters).toHaveLength(3);
+      }
+    }
+  });
+
+  it('纯录音模式（无语音转文字但开口满 12 秒）也能拿到保底评价与自信开麦徽章', () => {
+    const res = evaluateStudioPerformance('', 12);
+    expect(res.finalScore).toBeGreaterThanOrEqual(70);
+    expect(res.badges.find((b) => b.id === 'confidence')?.earned).toBe(true);
+    expect(res.audienceCheers.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('结构完整 + 录音达标能点亮多枚表达徽章', () => {
+    const sample = '大家好，今天我要播报放学路上的发现！首先我看到一只圆圆的小猫像雪球一样可爱，接着它跳上了花坛，最后大家都笑得特别开心！';
+    const res = evaluateStudioPerformance(sample, 22);
+    expect(res.finalScore).toBeGreaterThanOrEqual(85);
+    const earnedCount = res.badges.filter((b) => b.earned).length;
+    expect(earnedCount).toBeGreaterThanOrEqual(3);
   });
 });

@@ -45,7 +45,7 @@ const navItems: { id: Page; label: string; icon: typeof Home }[] = [
   { id: 'rewards', label: '奖励', icon: Gift },
   { id: 'bank', label: '金库', icon: PiggyBank },
   { id: 'talent', label: '天赋', icon: Radar },
-  { id: 'journal', label: '周记', icon: BookText },
+  { id: 'journal', label: '演播厅', icon: BookText },
   { id: 'profile', label: '我的', icon: User },
 ];
 
