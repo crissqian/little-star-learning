@@ -604,12 +604,14 @@ export async function importOldArchive(
     } catch { /* ignore */ }
 
     const payload = JSON.parse(JSON.stringify(merged)) as Record<string, unknown>;
-    let { data, error } = await supabase.rpc('save_state', {
+    const saveRes = await supabase.rpc('save_state', {
       p_code: familyCode,
       p_payload: payload,
       p_rev: targetRev,
       p_device: currentDevice,
     });
+    let data = saveRes.data;
+    const error = saveRes.error;
 
     if (error) {
       cloudOk = false;

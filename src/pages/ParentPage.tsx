@@ -240,7 +240,7 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
                     }`}
                   >
                     {label}
-                    {key === copilot.recommendedFocus && key !== 'auto' ? ' (建议)' : ''}
+                    {key === copilot.recommendedFocus ? ' (建议)' : ''}
                   </button>
                 );
               })}

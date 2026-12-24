@@ -24,7 +24,7 @@ const ThinkingPage = lazy(() => import('@/pages/ThinkingPage').then((m) => ({ de
 const PageFallback = () => (
   <div className="py-16 text-center text-sm font-bold text-slate-400">正在打开模块…</div>
 );
-import { Card, Button } from '@/components/ui';
+import { Button } from '@/components/ui';
 import { MascotSVG } from '@/components/MascotSVG';
 import { Home, BookOpen, BookText, Languages, ShoppingBag, User, Flower2, PawPrint, Gift, PiggyBank, Radar, Calculator, AlertCircle, X, Eye } from 'lucide-react';
 
@@ -56,7 +56,7 @@ export default function App() {
   const [needFamilyCode, setNeedFamilyCode] = useState(false);
   const [authDefaultMode, setAuthDefaultMode] = useState<'login' | 'signup'>('login');
   const [codeInput, setCodeInput] = useState('');
-  const [codeError, setCodeError] = useState('');
+  const [, setCodeError] = useState('');
   const [conflictVisible, setConflictVisible] = useState(false);
   const [eyeCareModal, setEyeCareModal] = useState(false);
   const activeSecondsRef = useRef(0);
