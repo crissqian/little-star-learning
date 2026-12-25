@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { AppState } from '@/types';
 import { Card, StarBadge, ProgressBar, StatusTag, getPetStatusTags } from '@/components/ui';
 import { PetSVG, getMoodLabel } from '@/components/PetSVG';
@@ -6,13 +6,15 @@ import { MascotSVG } from '@/components/MascotSVG';
 import { todayStr } from '@/lib/defaultState';
 import { getCloudStatus, updateState, isGuestMode } from '@/lib/syncEngine';
 import { buildTodayGrid, dayNumber, SUBJECT_LABEL, SUBJECT_PAGE, type GridSubject } from '@/lib/threeGrid';
+import { computeWeeklyRhythm, WEEKLY_ACTIVE_GOAL } from '@/lib/rhythmShield';
 import { computeBadges } from '@/lib/badges';
 import { buildDailyAgentPlan } from '@/lib/learningAgent';
 import { speakText } from '@/lib/speech';
 import { weeklyThinkingQuestions, thinkingSubmitted, weekThinkingStars } from '@/lib/thinking';
 import { THINKING_STAR_REWARD, WEEKLY_THINKING_STAR_CAP } from '@/lib/economy';
 import { OnboardingTour } from '@/components/OnboardingTour';
-import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, Check, Sparkles, Flame, Award, Lightbulb, Volume2, Brain, Eye, ArrowRight, HelpCircle } from 'lucide-react';
+import { CelebrationOverlay } from '@/components/CelebrationOverlay';
+import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, Check, Sparkles, Flame, Award, Lightbulb, Volume2, Brain, Eye, ArrowRight, HelpCircle, ShieldCheck } from 'lucide-react';
 
 interface HomePageProps {
   state: AppState;
@@ -22,6 +24,7 @@ interface HomePageProps {
 export function HomePage({ state, navigate }: HomePageProps) {
   const [selectedPet, setSelectedPet] = useState(0);
   const [freeOpen, setFreeOpen] = useState(false);
+  const [showCelebration, setShowCelebration] = useState(false);
   const [showTour, setShowTour] = useState(() => {
     try {
       const done = localStorage.getItem(`lsl_onboarding_done_${state.familyCode}`) === '1';
@@ -36,8 +39,23 @@ export function HomePage({ state, navigate }: HomePageProps) {
   const grandTotal = state.stars + bankTotal;
   const today = todayStr();
   const grid = buildTodayGrid(state, today);
+  const rhythm = computeWeeklyRhythm(state, today);
   const agentPlan = buildDailyAgentPlan(state, today);
   const guestMode = isGuestMode(state.familyCode);
+
+  // 今日三格首次全通关：0 延迟本地触发庆祝礼花与音效（每天仅自动弹一次）
+  useEffect(() => {
+    if (!grid.allDone) return;
+    const key = `lsl_celebrated_${state.familyCode}_${today}`;
+    try {
+      if (localStorage.getItem(key) !== '1') {
+        localStorage.setItem(key, '1');
+        setShowCelebration(true);
+      }
+    } catch {
+      setShowCelebration(true);
+    }
+  }, [grid.allDone, state.familyCode, today]);
 
   const doneGridCount =
     (grid.strong.finished ? 1 : 0) +
@@ -197,6 +215,46 @@ export function HomePage({ state, navigate }: HomePageProps) {
           </div>
         </div>
 
+        {/* 本周温和学习节奏 & 休息护盾（每周目标 ≥3 天，自动允许 2 天休息不断档） */}
+        <div className="mt-3 pt-2.5 border-t border-emerald-200/70 flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5">
+            {rhythm.days.map((d) => {
+              const cls =
+                d.status === 'active'
+                  ? 'bg-[#58CC02] text-white border-[#46A302]'
+                  : d.status === 'shield'
+                    ? 'bg-[#E5F7FF] text-[#0E74A6] border-[#9ADCFB]'
+                    : d.status === 'today'
+                      ? 'bg-white text-slate-700 border-[#1CB0F6] ring-2 ring-[#DDF4FF]'
+                      : 'bg-white/70 text-slate-400 border-slate-200';
+              return (
+                <span
+                  key={d.date}
+                  title={
+                    d.status === 'active'
+                      ? `周${d.label}：已打卡`
+                      : d.status === 'shield'
+                        ? `周${d.label}：温和休息护盾保护`
+                        : d.status === 'today'
+                          ? `今天（周${d.label}）`
+                          : `周${d.label}`
+                  }
+                  className={`w-6 h-6 rounded-full border text-[11px] font-extrabold inline-flex items-center justify-center ${cls}`}
+                >
+                  {d.status === 'shield' ? '🛡' : d.label}
+                </span>
+              );
+            })}
+          </div>
+          <div className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600">
+            <ShieldCheck size={13} className="text-[#1CB0F6] shrink-0" />
+            <span>
+              本周 {rhythm.activeDaysThisWeek}/{WEEKLY_ACTIVE_GOAL} 天
+              {rhythm.weeklyGoalReached ? '已达标' : ''} · 休息护盾余 {rhythm.shieldsRemaining} 枚
+            </span>
+          </div>
+        </div>
+
         {/* Agent 今日动态 3 步任务流 */}
         <div className="mt-3 pt-2.5 border-t border-emerald-200/70 grid grid-cols-1 sm:grid-cols-3 gap-2">
           {agentPlan.missions.map((m) => (
@@ -338,9 +396,12 @@ export function HomePage({ state, navigate }: HomePageProps) {
         )}
 
         {grid.allDone && (
-          <div className="mt-3 text-center text-sm font-extrabold text-[#3B8C00] bg-[#E9F9DB] rounded-2xl py-2">
-            今天通关了 🎉
-          </div>
+          <button
+            onClick={() => setShowCelebration(true)}
+            className="mt-3 w-full text-center text-sm font-extrabold text-[#3B8C00] bg-[#E9F9DB] hover:bg-[#DCF5C6] border border-[#B6EC8B] rounded-2xl py-2 tactile-press"
+          >
+            今天通关了 🎉 点这里再放一次礼花
+          </button>
         )}
       </Card>
 
@@ -475,6 +536,17 @@ export function HomePage({ state, navigate }: HomePageProps) {
           );
         })()}
       </Card>
+
+      <CelebrationOverlay
+        open={showCelebration}
+        childName={state.childName}
+        activeDaysThisWeek={rhythm.activeDaysThisWeek}
+        onClose={() => setShowCelebration(false)}
+        onGoPet={() => {
+          setShowCelebration(false);
+          navigate('pethospital');
+        }}
+      />
 
       {showTour && (
         <OnboardingTour

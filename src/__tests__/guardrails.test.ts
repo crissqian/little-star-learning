@@ -24,6 +24,12 @@ import {
   getPromptsByStage,
   evaluateStudioPerformance,
 } from '@/lib/expressionStudio';
+import {
+  computeWeeklyRhythm,
+  WEEKLY_REST_SHIELDS,
+  WEEKLY_ACTIVE_GOAL,
+} from '@/lib/rhythmShield';
+import type { AppState } from '@/types';
 
 const ROOT = resolve(__dirname, '../..');
 
@@ -196,5 +202,50 @@ describe('L2 星光演播厅（Alpha 表达力工坊）确定性单测', () => {
     expect(res.finalScore).toBeGreaterThanOrEqual(85);
     const earnedCount = res.badges.filter((b) => b.earned).length;
     expect(earnedCount).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('L2 硅谷雷达第 01 期：原生触感层与温和休息护盾护栏', () => {
+  it('index.css 保留 touch-action: manipulation 与安全区 pb-safe 样式', () => {
+    const css = readRepoFile('src/index.css');
+    expect(css).toContain('touch-action: manipulation');
+    expect(css).toContain('.pb-safe');
+    expect(css).toContain('prefers-reduced-motion: reduce');
+  });
+
+  it('温和休息护盾：允许每周最多 2 天休息不断档，且建号前不误扣护盾', () => {
+    // 2026-12-25 为周五（周一 12-21，周二 12-22，周三 12-23，周四 12-24，周五 12-25）
+    const mockState = {
+      createdAt: '2026-12-21T08:00:00.000Z',
+      answerRecords: [
+        { date: '2026-12-21', correct: 10, wrong: 1, starsEarned: 20, starsLost: 0 },
+        { date: '2026-12-23', correct: 8, wrong: 2, starsEarned: 16, starsLost: 0 },
+        { date: '2026-12-25', correct: 12, wrong: 0, starsEarned: 24, starsLost: 0 },
+      ],
+    } as unknown as AppState;
+
+    const res = computeWeeklyRhythm(mockState, '2026-12-25');
+    expect(res.days).toHaveLength(7);
+    expect(res.activeDaysThisWeek).toBe(3);
+    expect(res.weeklyGoalReached).toBe(true);
+    expect(WEEKLY_ACTIVE_GOAL).toBe(3);
+    // 周二 12-22 和周四 12-24 没学，正好用掉 2 枚温和护盾，不断档
+    expect(res.shieldsUsed).toBe(WEEKLY_REST_SHIELDS);
+    expect(res.shieldsRemaining).toBe(0);
+    expect(res.days[1].status).toBe('shield');
+    expect(res.days[3].status).toBe('shield');
+    expect(res.gentleStreak).toBe(3);
+  });
+
+  it('新建家庭当天不误消耗休息护盾', () => {
+    const mockState = {
+      createdAt: '2026-12-25T09:00:00.000Z',
+      answerRecords: [],
+    } as unknown as AppState;
+
+    const res = computeWeeklyRhythm(mockState, '2026-12-25');
+    expect(res.shieldsUsed).toBe(0);
+    expect(res.shieldsRemaining).toBe(WEEKLY_REST_SHIELDS);
+    expect(res.days[4].status).toBe('today');
   });
 });

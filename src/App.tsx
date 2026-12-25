@@ -258,8 +258,8 @@ export default function App() {
 
       {/* 20 分钟护眼提醒全局弹窗 */}
       {eyeCareModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-3xl bg-white border-2 border-emerald-200 shadow-2xl p-6 text-center space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4 animate-modal-backdrop pb-safe">
+          <div className="w-full max-w-sm rounded-3xl bg-white border-2 border-emerald-200 shadow-2xl p-6 text-center space-y-4 animate-modal-spring">
             <div className="mx-auto w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
               <Eye size={28} />
             </div>
@@ -296,7 +296,7 @@ export default function App() {
       )}
 
       {/* Bottom nav (mobile) */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t-2 border-slate-100 z-40">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t-2 border-slate-100 z-40 pb-safe">
         <div className="grid grid-cols-6 gap-0.5 px-1 py-1 max-w-2xl mx-auto">
           {navItems.slice(0, 6).map((item) => {
             const Icon = item.icon;
@@ -304,7 +304,7 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => setPage(item.id)}
-                className={`flex flex-col items-center gap-0.5 py-1.5 rounded-xl transition-colors ${
+                className={`flex flex-col items-center gap-0.5 py-1.5 rounded-xl tactile-press ${
                   page === item.id ? 'text-[#1CB0F6] bg-[#EFF9FF]' : 'text-slate-400'
                 }`}
               >
@@ -321,7 +321,7 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => setPage(item.id)}
-                className={`flex flex-col items-center gap-0.5 py-1.5 rounded-xl transition-colors ${
+                className={`flex flex-col items-center gap-0.5 py-1.5 rounded-xl tactile-press ${
                   page === item.id ? 'text-[#1CB0F6] bg-[#EFF9FF]' : 'text-slate-400'
                 }`}
               >
