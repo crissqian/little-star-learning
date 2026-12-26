@@ -71,13 +71,15 @@ export function ThinkingPage({ state }: ThinkingPageProps) {
         </div>
       </Card>
 
-      {questions.map((q, i) => {
-        const rec = thinkingSubmitted(state, q.id, week);
+      {questions
+        .map((q, origIdx) => ({ q, origIdx, rec: thinkingSubmitted(state, q.id, week) }))
+        .sort((a, b) => Number(Boolean(a.rec)) - Number(Boolean(b.rec)))
+        .map(({ q, origIdx, rec }) => {
         const val = drafts[q.id] ?? '';
         return (
           <Card key={q.id} className="p-4 space-y-2.5">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-extrabold text-white bg-[#FF9600] rounded-full px-2 py-0.5">第 {i + 1} 题</span>
+              <span className="text-[11px] font-extrabold text-white bg-[#FF9600] rounded-full px-2 py-0.5">第 {origIdx + 1} 题</span>
               <span className="font-black text-slate-800">{q.title}</span>
               {rec && <Check size={16} className="text-[#3B8C00] ml-auto" />}
             </div>

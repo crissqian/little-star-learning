@@ -199,11 +199,11 @@ function pickRound(pool: BankReading[], cats: string[] = WORD_CATS, roundSize = 
   const picked: BankReading[] = [];
   for (const cat of cats) {
     const list = byCat[cat];
-    if (list?.length) picked.push(pickByPriority(list, (q) => q.id, 1)[0]);
+    if (list?.length) picked.push(pickByPriority(list, (q) => `m:${q.id}`, 1)[0]);
   }
   const rest = pool.filter((q) => !picked.includes(q));
   if (picked.length < roundSize) {
-    picked.push(...pickByPriority(rest, (q) => q.id, roundSize - picked.length));
+    picked.push(...pickByPriority(rest, (q) => `m:${q.id}`, roundSize - picked.length));
   }
   return picked.filter(Boolean).slice(0, roundSize);
 }

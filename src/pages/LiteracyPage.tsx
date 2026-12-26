@@ -71,7 +71,7 @@ export function LiteracyPage({ state }: { state: AppState }) {
         ))}
       </div>
 
-      {tab === 'chars' && <CharsTab chars={data.CHARS} onLearned={() => setScore((s) => s + 1)} />}
+      {tab === 'chars' && <CharsTab chars={data.CHARS} state={state} onLearned={() => setScore((s) => s + 1)} />}
       {tab === 'confuse' && <ConfuseTab items={data.CONFUSE} onScore={(c) => { if (c) setScore((s) => s + 1); }} />}
       {tab === 'duoyin' && <DuoyinTab items={data.DUOYIN} />}
       {tab === 'logic' && <LogicTab items={data.LOGIC} onScore={(c) => { if (c) setScore((s) => s + 1); }} />}
@@ -81,16 +81,24 @@ export function LiteracyPage({ state }: { state: AppState }) {
 
 const PAGE_SIZE = 20;
 
-function CharsTab({ chars, onLearned }: { chars: BankChar[]; onLearned: () => void }) {
+function CharsTab({ chars, state, onLearned }: { chars: BankChar[]; state: AppState; onLearned: () => void }) {
   const [page, setPage] = useState(0);
   const [detail, setDetail] = useState<BankChar | null>(null);
   const [learnedSet, setLearnedSet] = useState<Set<string>>(new Set());
 
-  const totalPages = Math.ceil(chars.length / PAGE_SIZE);
-  const pageChars = chars.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const isCharLearned = (z: string) => learnedSet.has(z) || Boolean(state.itemLog?.[`ch:${z}`]);
+
+  const orderedChars = useMemo(() => {
+    const unlearned = chars.filter((c) => !learnedSet.has(c.z) && !state.itemLog?.[`ch:${c.z}`]);
+    const learned = chars.filter((c) => learnedSet.has(c.z) || Boolean(state.itemLog?.[`ch:${c.z}`]));
+    return [...unlearned, ...learned];
+  }, [chars, state.itemLog, learnedSet]);
+
+  const totalPages = Math.ceil(orderedChars.length / PAGE_SIZE);
+  const pageChars = orderedChars.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   if (detail) {
-    const isLearned = learnedSet.has(detail.z);
+    const isLearned = isCharLearned(detail.z);
     return (
       <Card className="p-8 text-center space-y-4">
         <div className="text-8xl font-bold text-gray-800">{detail.z}</div>
@@ -124,7 +132,7 @@ function CharsTab({ chars, onLearned }: { chars: BankChar[]; onLearned: () => vo
     <div className="space-y-3">
       <div className="grid grid-cols-5 gap-2">
         {pageChars.map((c) => {
-          const learned = learnedSet.has(c.z);
+          const learned = isCharLearned(c.z);
           return (
             <button
               key={c.z}
@@ -281,7 +289,13 @@ function DuoyinTab({ items }: { items: { z: string; r: [string, string][] }[] })
 }
 
 function LogicTab({ items, onScore }: { items: BankLogic[]; onScore: (correct: boolean) => void }) {
-  const shuffled = useMemo(() => [...items].sort(() => Math.random() - 0.5), [items]);
+  const [roundKey, setRoundKey] = useState(0);
+  const shuffled = useMemo(
+    () => pickByPriority(items, (q) => `lg:${q.q}`, items.length),
+    // roundKey 变了就重新按优先级挑一轮
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, roundKey],
+  );
   const [idx, setIdx] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [showResult, setShowResult] = useState(false);
@@ -292,7 +306,7 @@ function LogicTab({ items, onScore }: { items: BankLogic[]; onScore: (correct: b
       <Card className="p-8 text-center">
         <MascotSVG mood="celebrate" size={104} className="animate-mascot-float mx-auto mb-2" />
         <div className="font-black text-xl text-slate-800">逻辑题完成！</div>
-        <Button className="mt-4" onClick={() => { setIdx(0); setFinished(false); setSelected(null); setShowResult(false); }}>
+        <Button className="mt-4" onClick={() => { setRoundKey((k) => k + 1); setIdx(0); setFinished(false); setSelected(null); setShowResult(false); }}>
           <RotateCcw size={16} className="mr-1" /> 再来一轮
         </Button>
       </Card>

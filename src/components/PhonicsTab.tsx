@@ -3,6 +3,7 @@ import { Card, Button } from '@/components/ui';
 import { MascotSVG } from '@/components/MascotSVG';
 import { speakText } from '@/lib/speech';
 import { recordAnswer } from '@/lib/useAppState';
+import { getState } from '@/lib/syncEngine';
 import { STAR_VALUE_MAIN } from '@/lib/economy';
 import { playCorrectSound, playWrongSound, playCelebrateSound } from '@/lib/soundFx';
 import { Volume2, ChevronLeft, Sparkles, Check, X, RotateCcw } from 'lucide-react';
@@ -333,8 +334,17 @@ function buildQuizOptions(target: PhonicsWord): PhonicsWord[] {
   return [target, ...shuffled].sort(() => Math.random() - 0.5);
 }
 
+function isPhonicsUnitDone(unit: PhonicsUnit): boolean {
+  const log = getState()?.itemLog;
+  if (!log || unit.words.length === 0) return false;
+  return unit.words.every((w) => Boolean(log[`ph:${w.w}`]));
+}
+
 export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
-  const [selectedStage, setSelectedStage] = useState<PhonicsStage>(PHONICS_STAGES[0]);
+  const [selectedStage, setSelectedStage] = useState<PhonicsStage>(() => {
+    const firstTodo = PHONICS_STAGES.find((st) => st.units.some((u) => !isPhonicsUnitDone(u)));
+    return firstTodo ?? PHONICS_STAGES[0];
+  });
   const [selectedUnit, setSelectedUnit] = useState<PhonicsUnit | null>(null);
   const [wordIdx, setWordIdx] = useState(0);
   const [familyHead, setFamilyHead] = useState<string | null>(null);
@@ -667,33 +677,62 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
         <div className="text-xs font-bold opacity-85 mt-0.5">{selectedStage.subtitle}</div>
       </div>
 
-      {/* 课程单元列表 */}
-      <div className="space-y-2.5">
-        {selectedStage.units.map((u, idx) => (
+      {/* 课程单元列表：未学排前，已学沉底可复习 */}
+      {(() => {
+        const indexed = selectedStage.units.map((u, idx) => ({ u, idx, done: isPhonicsUnitDone(u) }));
+        const todo = indexed.filter((x) => !x.done);
+        const doneList = indexed.filter((x) => x.done);
+        const renderUnit = ({ u, idx, done }: { u: PhonicsUnit; idx: number; done: boolean }) => (
           <button
             key={u.id}
             onClick={() => openUnit(u)}
-            className="w-full text-left p-4 rounded-2xl border-2 border-slate-200 border-b-4 border-b-slate-300 bg-white hover:border-[#FF9600] hover:bg-[#FFF8EB] transition-all active:translate-y-[2px] active:border-b-2"
+            className={`w-full text-left p-4 rounded-2xl border-2 border-b-4 transition-all active:translate-y-[2px] active:border-b-2 ${
+              done
+                ? 'border-slate-200 border-b-slate-300 bg-slate-50/90 opacity-85 hover:border-[#FF9600]'
+                : 'border-slate-200 border-b-slate-300 bg-white hover:border-[#FF9600] hover:bg-[#FFF8EB]'
+            }`}
           >
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <span className={`shrink-0 w-9 h-9 rounded-2xl ${selectedStage.badgeBg} text-white text-sm font-black flex items-center justify-center`}>
+                <span className={`shrink-0 w-9 h-9 rounded-2xl text-sm font-black flex items-center justify-center ${
+                  done ? 'bg-slate-200 text-slate-500' : `${selectedStage.badgeBg} text-white`
+                }`}>
                   {idx + 1}
                 </span>
                 <div className="min-w-0">
-                  <div className="font-extrabold text-slate-800 text-sm">{u.pattern}</div>
+                  <div className="flex items-center gap-2">
+                    <span className={`font-extrabold text-sm ${done ? 'text-slate-500' : 'text-slate-800'}`}>{u.pattern}</span>
+                    {done && (
+                      <span className="shrink-0 inline-flex items-center gap-0.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">
+                        <Check size={11} /> 已学
+                      </span>
+                    )}
+                  </div>
                   <div className="text-xs font-bold text-slate-400 mt-0.5 truncate">
                     例词：{u.words.map((w) => `${w.e} ${w.w}`).join(' · ')}
                   </div>
                 </div>
               </div>
               <span className="shrink-0 text-xs font-extrabold text-[#B85D00] bg-[#FFF1D6] px-2.5 py-1 rounded-full">
-                去拼读 →
+                {done ? '去复习 →' : '去拼读 →'}
               </span>
             </div>
           </button>
-        ))}
-      </div>
+        );
+        return (
+          <div className="space-y-2.5">
+            {todo.map(renderUnit)}
+            {todo.length > 0 && doneList.length > 0 && (
+              <div className="flex items-center gap-2 pt-2 pb-1 text-xs font-bold text-slate-400">
+                <div className="h-px flex-1 bg-slate-200" />
+                <span>已学过 · 点击可复习（{doneList.length} 课）</span>
+                <div className="h-px flex-1 bg-slate-200" />
+              </div>
+            )}
+            {doneList.map(renderUnit)}
+          </div>
+        );
+      })()}
     </div>
   );
 }
