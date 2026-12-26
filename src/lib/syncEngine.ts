@@ -11,7 +11,29 @@ export function isGuestMode(code?: string): boolean {
 
 const LOCAL_KEY = 'star_island_state';
 const CODE_KEY = 'star_island_family_code';
+const PENDING_NAME_PREFIX = 'star_island_child_name_';
 const SYNC_DEBOUNCE_MS = 2000;
+
+function savePendingChildName(familyCode: string, childName: string) {
+  const trimmed = childName.trim();
+  if (!familyCode || !trimmed) return;
+  try {
+    localStorage.setItem(`${PENDING_NAME_PREFIX}${familyCode}`, trimmed);
+  } catch {
+    // ignore
+  }
+}
+
+function consumePendingChildName(familyCode: string): string {
+  try {
+    const key = `${PENDING_NAME_PREFIX}${familyCode}`;
+    const name = localStorage.getItem(key) || '';
+    if (name) localStorage.removeItem(key);
+    return name.trim();
+  } catch {
+    return '';
+  }
+}
 
 type ConflictHandler = () => void;
 
@@ -266,6 +288,19 @@ export async function initState(familyCode: string): Promise<AppState> {
     if (!hasPayload) {
       const def = createDefaultState(familyCode);
 
+      // 优先同步注册/新建孩子档案时填写的昵称，避免首页默认显示「小朋友」
+      let resolvedChildName = consumePendingChildName(familyCode);
+      if (!resolvedChildName) {
+        const profiles = await listChildProfiles();
+        const matched = profiles.find((p) => p.family_code === familyCode);
+        if (matched?.child_name?.trim()) {
+          resolvedChildName = matched.child_name.trim();
+        }
+      }
+      if (resolvedChildName) {
+        def.childName = resolvedChildName;
+      }
+
       // 关键：云端还没有这个家庭时，优先把「本机已有数据」或「游客试玩进度」推上去。
       const guestCached = loadLocalCache(GUEST_FAMILY_CODE);
       const cached = loadLocalCache();
@@ -283,6 +318,9 @@ export async function initState(familyCode: string): Promise<AppState> {
         } catch {
           // ignore
         }
+      }
+      if (resolvedChildName && (!initial.childName || initial.childName === '小朋友')) {
+        initial = { ...initial, childName: resolvedChildName };
       }
 
       // Try create_family
@@ -318,6 +356,8 @@ export async function initState(familyCode: string): Promise<AppState> {
         }
       }
 
+      let saveRev = 0;
+
       if (familyExists) {
         // Reload state for existing family
         const { data: reloadData, error: reloadError } = await supabase.rpc('load_state', {
@@ -326,6 +366,9 @@ export async function initState(familyCode: string): Promise<AppState> {
 
         if (!reloadError && reloadData) {
           const rr = extractRpc(reloadData);
+          if (typeof rr.rev === 'number') {
+            saveRev = rr.rev;
+          }
           if (rr.payload && Object.keys(rr.payload).length > 0) {
             currentState = mergePayload(familyCode, rr.payload);
             currentRev = rr.rev || 0;
@@ -334,19 +377,16 @@ export async function initState(familyCode: string): Promise<AppState> {
             return currentState;
           }
         }
-        // Fallback: 云端仍为空，退回本机数据
-        currentState = initial;
-        currentRev = initial.rev || 0;
-        saveLocalCache(initial);
-        return currentState;
+        // 若云端记录已存在但 payload 仍为空（例如刚通过 ls_add_child_profile 创建），
+        // 继续往下执行 save_state，把孩子昵称与迁移的游客进度立刻写入云端。
       }
 
-      // New family created — save initial state（把本机数据推上云）
+      // New family created (or empty cloud row) — save initial state（把本机数据推上云）
       const payload = JSON.parse(JSON.stringify(initial)) as Record<string, unknown>;
       const { data: saveData, error: saveError } = await supabase.rpc('save_state', {
         p_code: familyCode,
         p_payload: payload,
-        p_rev: 0,
+        p_rev: saveRev,
         p_device: currentDevice,
       });
 
@@ -760,7 +800,9 @@ export async function addChildProfile(
             : res?.err || '创建孩子档案失败';
       return { ok: false, error: msg };
     }
-    return { ok: true, familyCode: res.family_code || code };
+    const finalCode = res.family_code || code;
+    savePendingChildName(finalCode, childName.trim() || '小星星');
+    return { ok: true, familyCode: finalCode };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : '网络异常' };
   }
