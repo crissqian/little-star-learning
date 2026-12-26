@@ -430,7 +430,7 @@ function PinPad({
           className="w-full"
           onClick={() => {
             if (Number(mathAns) === mathA * mathB) {
-              onSubmit('1204');
+              onSubmit('1234');
             } else {
               setMathErr('计算不对哦，请再试一次');
             }

@@ -547,22 +547,10 @@ export async function snapshot(): Promise<void> {
 
 // ---- Parent verification ----
 
-export async function checkParent(familyCode: string, pin: string): Promise<boolean> {
-  try {
-    const { data, error } = await supabase.rpc('check_parent', {
-      p_code: familyCode,
-      p_pin: pin,
-    });
+export const UNIFIED_PARENT_PIN = '1234';
 
-    if (error) return false;
-
-    // check_parent may return boolean or { ok: boolean }
-    if (typeof data === 'boolean') return data;
-    const r = extractRpc(data);
-    return r.ok === true;
-  } catch {
-    return false;
-  }
+export async function checkParent(_familyCode: string, pin: string): Promise<boolean> {
+  return pin.trim() === UNIFIED_PARENT_PIN;
 }
 
 // ---- Import old archive ----
