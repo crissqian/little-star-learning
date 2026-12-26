@@ -83,38 +83,72 @@ export function ReadingPage({ state }: { state: AppState }) {
         >科学实验</button>
       </div>
 
-      {tab === 'reading' && <ReadingTab items={data.READING} onEarn={(n) => setEarned((e) => e + n)} />}
-      {tab === 'book' && <BookTab items={data.BOOK} onEarn={(n) => setEarned((e) => e + n)} />}
+      {tab === 'reading' && <ReadingTab items={data.READING} state={state} onEarn={(n) => setEarned((e) => e + n)} />}
+      {tab === 'book' && <BookTab items={data.BOOK} state={state} onEarn={(n) => setEarned((e) => e + n)} />}
       {tab === 'extra' && <ReadingTab items={[
         ...(data.ENCY ?? []).filter((r) => r.t !== '飞机为什么能飞').map((r, i) => ({ id: `ency-${i}`, t: r.t, lv: `科普 · ${r.cat}`, text: r.text, qs: r.qs })),
         ...(data.CLASSIC ?? []).map((r, i) => ({ id: `classic-${i}`, t: r.t, lv: `经典 · ${r.cat}`, text: r.text, qs: r.qs })),
         ...(data.WEEKLY ?? []).flatMap((group, gi) => group.a.map((r, i) => ({ id: `weekly-${gi}-${i}`, t: r.t, lv: `主题阅读 · ${group.tag}`, text: r.text, qs: r.qs }))),
-      ]} onEarn={(n) => setEarned((e) => e + n)} />}
+      ]} state={state} onEarn={(n) => setEarned((e) => e + n)} />}
       {tab === 'science' && <ScienceLabTab />}
     </div>
   );
 }
 
-export function ReadingTab({ items, onEarn }: { items: BankReading[]; onEarn: (n: number) => void }) {
+function isReadingDone(state: AppState | undefined, item: BankReading): boolean {
+  const log = state?.itemLog;
+  if (!log) return false;
+  if (log[`read:r:${item.id}`]) return true;
+  if (item.qs.length > 0 && item.qs.every((_, idx) => Boolean(log[`r:${item.id}:${idx}`]))) {
+    return true;
+  }
+  return false;
+}
+
+export function ReadingTab({ items, state, onEarn }: { items: BankReading[]; state?: AppState; onEarn: (n: number) => void }) {
   const [current, setCurrent] = useState<BankReading | null>(null);
 
   if (current) {
     return <ReadingView item={current} onBack={() => setCurrent(null)} onEarn={onEarn} />;
   }
 
+  const unread = items.filter((r) => !isReadingDone(state, r));
+  const read = items.filter((r) => isReadingDone(state, r));
+
+  const renderCard = (r: BankReading, done: boolean) => (
+    <Card
+      key={r.id}
+      onClick={() => setCurrent(r)}
+      className={`p-4 ${done ? 'bg-slate-50/90 opacity-85' : ''}`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className={`font-bold truncate ${done ? 'text-gray-500' : 'text-gray-800'}`}>{r.t}</span>
+            {done && (
+              <span className="shrink-0 inline-flex items-center gap-0.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">
+                <Check size={11} /> 已读
+              </span>
+            )}
+          </div>
+          <div className="text-xs text-gray-400 mt-1">{r.lv} · {r.qs.length}题</div>
+        </div>
+        <ArrowLeft size={16} className="text-gray-300 rotate-180 shrink-0" />
+      </div>
+    </Card>
+  );
+
   return (
     <div className="space-y-3">
-      {items.map((r) => (
-        <Card key={r.id} onClick={() => setCurrent(r)} className="p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex-1">
-              <div className="font-bold text-gray-800">{r.t}</div>
-              <div className="text-xs text-gray-400 mt-1">{r.lv} · {r.qs.length}题</div>
-            </div>
-            <ArrowLeft size={16} className="text-gray-300 rotate-180" />
-          </div>
-        </Card>
-      ))}
+      {unread.map((r) => renderCard(r, false))}
+      {unread.length > 0 && read.length > 0 && (
+        <div className="flex items-center gap-2 pt-2 pb-1 text-xs font-bold text-slate-400">
+          <div className="h-px flex-1 bg-slate-200" />
+          <span>已读过 · 点击可复习（{read.length} 篇）</span>
+          <div className="h-px flex-1 bg-slate-200" />
+        </div>
+      )}
+      {read.map((r) => renderCard(r, true))}
     </div>
   );
 }
@@ -275,31 +309,69 @@ function ReadingView({ item, onBack, onEarn }: { item: BankReading; onBack: () =
   );
 }
 
-function BookTab({ items, onEarn }: { items: BankBook[]; onEarn: (n: number) => void }) {
+function bookDoneCount(state: AppState | undefined, item: BankBook): number {
+  const log = state?.itemLog;
+  if (!log) return 0;
+  return item.qs.reduce((acc, _, idx) => acc + (log[`bk:${item.n}:${idx}`] ? 1 : 0), 0);
+}
+
+function BookTab({ items, state, onEarn }: { items: BankBook[]; state?: AppState; onEarn: (n: number) => void }) {
   const [current, setCurrent] = useState<BankBook | null>(null);
 
   if (current) {
     return <BookView item={current} onBack={() => setCurrent(null)} onEarn={onEarn} />;
   }
 
-  return (
-    <div className="space-y-3">
-      {items.map((b) => (
-        <Card key={b.n} onClick={() => setCurrent(b)} className="p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center text-sm font-bold text-emerald-600">
-                {b.n}
+  const isDone = (b: BankBook) => b.qs.length > 0 && bookDoneCount(state, b) >= b.qs.length;
+  const todo = items.filter((b) => !isDone(b));
+  const doneList = items.filter((b) => isDone(b));
+
+  const renderCard = (b: BankBook, done: boolean) => {
+    const doneCnt = bookDoneCount(state, b);
+    return (
+      <Card
+        key={b.n}
+        onClick={() => setCurrent(b)}
+        className={`p-4 ${done ? 'bg-slate-50/90 opacity-85' : ''}`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 ${
+              done ? 'bg-slate-200 text-slate-500' : 'bg-emerald-100 text-emerald-600'
+            }`}>
+              {b.n}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className={`font-bold truncate ${done ? 'text-gray-500' : 'text-gray-800'}`}>{b.t}</span>
+                {done && (
+                  <span className="shrink-0 inline-flex items-center gap-0.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">
+                    <Check size={11} /> 已学
+                  </span>
+                )}
               </div>
-              <div>
-                <div className="font-bold text-gray-800">{b.t}</div>
-                <div className="text-xs text-gray-400 mt-0.5">{b.qs.length}题</div>
+              <div className="text-xs text-gray-400 mt-0.5">
+                {done ? `${b.qs.length}题 · 已完成` : doneCnt > 0 ? `已做 ${doneCnt}/${b.qs.length}题` : `${b.qs.length}题`}
               </div>
             </div>
-            <ArrowLeft size={16} className="text-gray-300 rotate-180" />
           </div>
-        </Card>
-      ))}
+          <ArrowLeft size={16} className="text-gray-300 rotate-180 shrink-0" />
+        </div>
+      </Card>
+    );
+  };
+
+  return (
+    <div className="space-y-3">
+      {todo.map((b) => renderCard(b, false))}
+      {todo.length > 0 && doneList.length > 0 && (
+        <div className="flex items-center gap-2 pt-2 pb-1 text-xs font-bold text-slate-400">
+          <div className="h-px flex-1 bg-slate-200" />
+          <span>已学过 · 点击可复习（{doneList.length} 课）</span>
+          <div className="h-px flex-1 bg-slate-200" />
+        </div>
+      )}
+      {doneList.map((b) => renderCard(b, true))}
     </div>
   );
 }
