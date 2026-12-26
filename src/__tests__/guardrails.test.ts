@@ -173,6 +173,61 @@ describe('L2 题库 JSON 完整性校验', () => {
     expect(data).toBeTruthy();
     expect(Object.keys(data).length).toBeGreaterThan(0);
   });
+
+  it('语文扩充题库（DUOYIN / CONFUSE / BOOK / READING / ORDER）结构完整无重复', () => {
+    const raw = readRepoFile('public/bank_g2.json');
+    const data = JSON.parse(raw) as {
+      DUOYIN: { z: string; r: [string, string][] }[];
+      CONFUSE: { s: string; a: string; o: string[] }[];
+      BOOK: { n: number; t: string; qs: { q: string; o: string[]; a: string; why: string }[] }[];
+      READING: { id: string; t: string; text: string; qs: { q: string; o: string[]; a: string; why: string }[] }[];
+      ORDER: { id: string; title: string; sentences: string[]; hint: string; why: string }[];
+    };
+
+    // DUOYIN: >= 50 且无重复字、每个至少 2 个读音
+    expect(data.DUOYIN.length).toBeGreaterThanOrEqual(50);
+    expect(new Set(data.DUOYIN.map((d) => d.z)).size).toBe(data.DUOYIN.length);
+    for (const d of data.DUOYIN) {
+      expect(d.r.length).toBeGreaterThanOrEqual(2);
+    }
+
+    // CONFUSE: >= 120 且答案必在选项中
+    expect(data.CONFUSE.length).toBeGreaterThanOrEqual(120);
+    for (const c of data.CONFUSE) {
+      expect(c.o).toContain(c.a);
+    }
+
+    // BOOK: >= 24 且每篇答案必在选项中
+    expect(data.BOOK.length).toBeGreaterThanOrEqual(24);
+    for (const b of data.BOOK) {
+      expect(b.qs.length).toBeGreaterThanOrEqual(1);
+      for (const q of b.qs) {
+        expect(q.o).toContain(q.a);
+      }
+    }
+
+    // READING: >= 49 且无重复 id、答案必在选项中
+    expect(data.READING.length).toBeGreaterThanOrEqual(49);
+    expect(new Set(data.READING.map((r) => r.id)).size).toBe(data.READING.length);
+    for (const r of data.READING) {
+      expect(r.qs.length).toBeGreaterThanOrEqual(1);
+      for (const q of r.qs) {
+        expect(q.o).toContain(q.a);
+      }
+    }
+
+    // ORDER: >= 16 且无重复 id、每题至少 4 句且句内无空串
+    expect(Array.isArray(data.ORDER)).toBe(true);
+    expect(data.ORDER.length).toBeGreaterThanOrEqual(16);
+    expect(new Set(data.ORDER.map((o) => o.id)).size).toBe(data.ORDER.length);
+    for (const item of data.ORDER) {
+      expect(item.sentences.length).toBeGreaterThanOrEqual(4);
+      for (const s of item.sentences) {
+        expect(s.trim().length).toBeGreaterThan(0);
+      }
+      expect(item.why.trim().length).toBeGreaterThan(0);
+    }
+  });
 });
 
 describe('L2 星光演播厅（Alpha 表达力工坊）确定性单测', () => {

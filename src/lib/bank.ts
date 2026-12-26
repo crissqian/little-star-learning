@@ -16,6 +16,7 @@ export interface BankChar { z: string; p: string; w: string; }
 export interface BankConfuse { s: string; a: string; o: string[]; }
 export interface BankDuoyin { z: string; r: [string, string][]; }
 export interface BankLogic { q: string; o: string[]; a: string; why: string; }
+export interface BankOrder { id: string; title: string; sentences: string[]; hint: string; why: string; }
 export interface BankReadingQ { q: string; o: string[]; a: string; why: string; }
 /**
  * 卡片互动（目前只用在「搭配」）：
@@ -49,6 +50,7 @@ export interface BankData {
   CONFUSE: BankConfuse[];
   DUOYIN: BankDuoyin[];
   LOGIC: BankLogic[];
+  ORDER?: BankOrder[];
   READING: BankReading[];
   BOOK: BankBook[];
   WORDS: BankWord[];

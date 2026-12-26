@@ -9,19 +9,20 @@ import { recordAnswer } from '@/lib/useAppState';
 import type { AppState } from '@/types';
 import { todayStr } from '@/lib/defaultState';
 import { useBank } from '@/lib/bank';
-import type { BankChar, BankConfuse, BankLogic } from '@/lib/bank';
-import { BookOpen, Check, X, RotateCcw, ChevronLeft, ChevronRight, Volume2 } from 'lucide-react';
+import type { BankChar, BankConfuse, BankLogic, BankOrder } from '@/lib/bank';
+import { BookOpen, Check, X, RotateCcw, ChevronLeft, ChevronRight, Volume2, Lightbulb } from 'lucide-react';
 import { STAR_VALUE_MAIN, STAR_VALUE_REVIEW } from '@/lib/economy';
 import { masteryOf, pickByPriority } from '@/lib/itemMemory';
 import { getState } from '@/lib/syncEngine';
 
-type Tab = 'chars' | 'confuse' | 'duoyin' | 'logic';
+type Tab = 'chars' | 'confuse' | 'duoyin' | 'logic' | 'order';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'chars', label: '生字' },
   { id: 'confuse', label: '辨字' },
   { id: 'duoyin', label: '多音字' },
   { id: 'logic', label: '逻辑' },
+  { id: 'order', label: '排句子' },
 ];
 
 export function LiteracyPage({ state }: { state: AppState }) {
@@ -44,7 +45,7 @@ export function LiteracyPage({ state }: { state: AppState }) {
     <div className="space-y-4">
       <PageBanner
         title="识字与逻辑"
-        subtitle="生字 · 辨字 · 多音字 · 思维推理"
+        subtitle="生字 · 辨字 · 多音字 · 逻辑 · 排句子"
         theme="sky"
         mood="cheer"
         icon={<BookOpen size={15} />}
@@ -75,6 +76,7 @@ export function LiteracyPage({ state }: { state: AppState }) {
       {tab === 'confuse' && <ConfuseTab items={data.CONFUSE} onScore={(c) => { if (c) setScore((s) => s + 1); }} />}
       {tab === 'duoyin' && <DuoyinTab items={data.DUOYIN} />}
       {tab === 'logic' && <LogicTab items={data.LOGIC} onScore={(c) => { if (c) setScore((s) => s + 1); }} />}
+      {tab === 'order' && <OrderTab items={data.ORDER ?? []} onScore={(c) => { if (c) setScore((s) => s + 1); }} />}
     </div>
   );
 }
@@ -370,6 +372,240 @@ function LogicTab({ items, onScore }: { items: BankLogic[]; onScore: (correct: b
           else setFinished(true);
         }}>
           下一题
+        </Button>
+      )}
+    </Card>
+  );
+}
+
+const ORDER_ROUND = 6;
+
+function shuffleDifferent(sentences: string[]): string[] {
+  if (sentences.length <= 1) return [...sentences];
+  const arr = [...sentences];
+  for (let attempt = 0; attempt < 8; attempt++) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    if (arr.some((s, idx) => s !== sentences[idx])) return arr;
+  }
+  return [...sentences.slice(1), sentences[0]];
+}
+
+function OrderTab({ items, onScore }: { items: BankOrder[]; onScore: (correct: boolean) => void }) {
+  const [roundKey, setRoundKey] = useState(0);
+  const roundItems = useMemo(
+    () => pickByPriority(items, (i) => `ord:${i.id}`, Math.min(ORDER_ROUND, items.length)),
+    // roundKey 变了就重新挑一轮
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, roundKey],
+  );
+  const [idx, setIdx] = useState(0);
+  const current = roundItems[idx];
+
+  const pool = useMemo(
+    () => (current ? shuffleDifferent(current.sentences) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [current?.id, roundKey],
+  );
+
+  const [picked, setPicked] = useState<string[]>([]);
+  const [showHint, setShowHint] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [finished, setFinished] = useState(false);
+
+  if (items.length === 0) {
+    return (
+      <Card className="p-8 text-center text-sm text-gray-400">
+        排句子题库准备中，请刷新页面后重试。
+      </Card>
+    );
+  }
+
+  if (finished || !current) {
+    return (
+      <Card className="p-8 text-center">
+        <MascotSVG mood="celebrate" size={104} className="animate-mascot-float mx-auto mb-2" />
+        <div className="font-black text-xl text-slate-800">排句子通关啦！</div>
+        <p className="text-xs text-slate-500 mt-1">连句成段越来越顺手了</p>
+        <Button
+          className="mt-4"
+          onClick={() => {
+            setRoundKey((k) => k + 1);
+            setIdx(0);
+            setPicked([]);
+            setShowHint(false);
+            setChecked(false);
+            setFinished(false);
+          }}
+        >
+          <RotateCcw size={16} className="mr-1" /> 再来一轮
+        </Button>
+      </Card>
+    );
+  }
+
+  const remaining = pool.filter((s) => !picked.includes(s));
+  const isAllPicked = picked.length === current.sentences.length;
+  const isAllCorrect = checked && picked.every((s, i) => s === current.sentences[i]);
+  const isMastered = masteryOf(getState(), `ord:${current.id}`) === 'mastered';
+
+  const handlePick = (sentence: string) => {
+    if (checked) return;
+    setPicked((prev) => [...prev, sentence]);
+  };
+
+  const handleRemove = (sentence: string) => {
+    if (checked) return;
+    setPicked((prev) => prev.filter((s) => s !== sentence));
+  };
+
+  const handleCheck = () => {
+    if (!isAllPicked || checked) return;
+    setChecked(true);
+    const correct = picked.every((s, i) => s === current.sentences[i]);
+    if (correct) playCorrectSound();
+    else playWrongSound();
+    recordAnswer(correct, isMastered ? STAR_VALUE_REVIEW : STAR_VALUE_MAIN, 'chinese', { itemId: `ord:${current.id}` });
+    onScore(correct);
+  };
+
+  const handleNext = () => {
+    if (idx + 1 < roundItems.length) {
+      setIdx(idx + 1);
+      setPicked([]);
+      setShowHint(false);
+      setChecked(false);
+    } else {
+      setFinished(true);
+    }
+  };
+
+  return (
+    <Card className="p-5 space-y-4">
+      <div className="flex items-center justify-between text-xs text-gray-400">
+        <span>
+          {idx + 1} / {roundItems.length}
+          {isMastered && <span className="ml-2 text-amber-600">复习 · 1⭐</span>}
+        </span>
+        <button
+          type="button"
+          onClick={() => setShowHint((h) => !h)}
+          className="inline-flex items-center gap-1 text-amber-600 font-bold bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full"
+        >
+          <Lightbulb size={13} /> {showHint ? '收起提示' : '找顺序线索'}
+        </button>
+      </div>
+
+      <div className="text-center">
+        <div className="text-base font-extrabold text-slate-800">《{current.title}》</div>
+        <div className="text-xs text-slate-400 mt-0.5">按先后顺序点击下面的句子，连成通顺的一段话</div>
+      </div>
+
+      {showHint && (
+        <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+          💡 {current.hint}
+        </div>
+      )}
+
+      {/* 已排好的顺序区 */}
+      <div className="space-y-2 bg-sky-50/60 border-2 border-dashed border-sky-200 rounded-2xl p-3 min-h-[112px]">
+        <div className="flex items-center justify-between text-xs font-bold text-sky-700">
+          <span>我排的顺序（{picked.length} / {current.sentences.length}）</span>
+          {!checked && picked.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setPicked([])}
+              className="text-slate-400 hover:text-slate-600 underline"
+            >
+              清空重排
+            </button>
+          )}
+        </div>
+        {picked.length === 0 ? (
+          <div className="text-xs text-slate-400 text-center py-5">点一点下方的句子，把第 1 句放到这里</div>
+        ) : (
+          <div className="space-y-2">
+            {picked.map((s, i) => {
+              const slotOk = checked && s === current.sentences[i];
+              const slotWrong = checked && s !== current.sentences[i];
+              let cls = 'bg-white border-sky-200 text-slate-800';
+              if (slotOk) cls = 'bg-emerald-50 border-emerald-300 text-emerald-800';
+              else if (slotWrong) cls = 'bg-rose-50 border-rose-300 text-rose-800';
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  disabled={checked}
+                  onClick={() => handleRemove(s)}
+                  className={`w-full text-left p-3 rounded-xl border-2 text-sm leading-relaxed flex items-start gap-2.5 transition-all ${cls}`}
+                >
+                  <span className="w-6 h-6 rounded-full bg-sky-500 text-white text-xs font-black flex items-center justify-center shrink-0 mt-0.5">
+                    {i + 1}
+                  </span>
+                  <span className="flex-1">{s}</span>
+                  {!checked && <span className="text-[11px] text-slate-400 shrink-0 mt-0.5">点撤回</span>}
+                  {slotOk && <Check size={16} className="text-emerald-500 shrink-0 mt-0.5" />}
+                  {slotWrong && <X size={16} className="text-rose-500 shrink-0 mt-0.5" />}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* 待选句子区 */}
+      {remaining.length > 0 && (
+        <div className="space-y-2">
+          <div className="text-xs font-bold text-slate-500">待选句子（点击依次排入）</div>
+          {remaining.map((s) => (
+            <div key={s} className="flex items-stretch gap-2">
+              <button
+                type="button"
+                onClick={() => handlePick(s)}
+                className="flex-1 text-left p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-sky-300 hover:bg-sky-50/40 text-sm text-slate-700 leading-relaxed transition-all active:scale-[0.99]"
+              >
+                {s}
+              </button>
+              <button
+                type="button"
+                onClick={() => void speakText(s, { lang: 'zh', rate: 0.9 })}
+                className="px-2.5 rounded-xl bg-[#DFF5FF] text-[#0B6FA4] border border-[#9ADCFB] shrink-0 flex items-center justify-center"
+                aria-label="朗读句子"
+              >
+                <Volume2 size={15} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* 检查结果与解析 */}
+      {checked && (
+        <div className={`rounded-xl p-3.5 text-sm space-y-2 border-2 ${isAllCorrect ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
+          <div className="font-extrabold">
+            {isAllCorrect ? '🎉 太棒了，顺序完全正确！' : '差一点点，看看正确的顺序吧：'}
+          </div>
+          {!isAllCorrect && (
+            <ol className="list-decimal list-inside space-y-1 text-xs text-slate-700 bg-white/80 rounded-lg p-2.5">
+              {current.sentences.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ol>
+          )}
+          <div className="text-xs leading-relaxed">🌟 {current.why}</div>
+        </div>
+      )}
+
+      {/* 底部操作按钮 */}
+      {!checked ? (
+        <Button className="w-full" disabled={!isAllPicked} onClick={handleCheck}>
+          {isAllPicked ? '检查顺序' : `还差 ${current.sentences.length - picked.length} 句未排`}
+        </Button>
+      ) : (
+        <Button className="w-full" onClick={handleNext}>
+          {idx + 1 < roundItems.length ? '下一题' : '完成本轮'}
         </Button>
       )}
     </Card>
