@@ -190,7 +190,8 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
               </Button>
             )}
             <div className="text-xs text-gray-500 bg-gray-50 rounded-lg p-2.5 leading-relaxed">
-              华为浏览器右上角菜单 → 添加到桌面
+              iPhone / iPad Safari：点底部「分享」→「添加到主屏幕」<br />
+              Android / 电脑浏览器：点右上角菜单 →「添加到桌面 / 安装应用」
             </div>
           </div>
         )}
@@ -326,10 +327,23 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
         >
           <div className="flex items-center gap-3">
             <LogOut className="text-gray-400" size={20} />
-            <span className="font-medium text-gray-700">切换家庭码</span>
+            <span className="font-medium text-gray-700">切换家庭账号</span>
           </div>
           <ChevronRight className="text-gray-300" size={18} />
         </button>
+
+        <a
+          href="/privacy.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-full flex items-center justify-between p-4 hover:bg-gray-50"
+        >
+          <div className="flex items-center gap-3">
+            <Shield className="text-emerald-500" size={20} />
+            <span className="font-medium text-gray-700">隐私政策 / Privacy Policy</span>
+          </div>
+          <ChevronRight className="text-gray-300" size={18} />
+        </a>
       </Card>
 
       {/* Pin pad modal */}
@@ -406,7 +420,7 @@ function PinPad({
   error: string;
 }) {
   const [pin, setPin] = useState('');
-  const [mathMode, setMathMode] = useState(false);
+  const [mathMode, setMathMode] = useState(true);
   const [mathA] = useState(() => 12 + Math.floor(Math.random() * 8));
   const [mathB] = useState(() => 4 + Math.floor(Math.random() * 5));
   const [mathAns, setMathAns] = useState('');

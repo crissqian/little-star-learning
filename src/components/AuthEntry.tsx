@@ -112,6 +112,17 @@ export function AuthEntry({ defaultMode = 'login', onEnterFamilyCode }: AuthEntr
 
           <MascotSVG mood="welcome" size={140} className="animate-mascot-float my-1" />
           <h1 className="text-3xl font-black text-slate-800 tracking-tight">小星星学习岛</h1>
+          <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2">
+            <span className="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-white/90 text-slate-700 border border-slate-200">
+              小学低年级适用
+            </span>
+            <span className="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-[#E9F9DB] text-[#3B8C00] border border-[#C5EFA0]">
+              每天 20 分钟护眼
+            </span>
+            <span className="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-[#DFF5FF] text-[#0B6FA4] border border-[#9ADCFB]">
+              记错题 · 不刷题海
+            </span>
+          </div>
         </div>
 
         {childrenToPick ? (
@@ -233,7 +244,15 @@ export function AuthEntry({ defaultMode = 'login', onEnterFamilyCode }: AuthEntr
                   {loading ? '处理中...' : mode === 'login' ? '登录并同步孩子进度' : '注册并创建专属学习岛'}
                 </Button>
                 <p className="text-[11px] text-slate-400 text-center leading-relaxed">
-                  每个家长账号数据完全隔离，最多支持 3 个孩子档案 · 不收集非必要儿童信息
+                  每个家长账号数据完全隔离，最多支持 3 个孩子档案 · 零广告无第三方追踪 ·{' '}
+                  <a
+                    href="/privacy.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#0B6FA4] underline font-bold"
+                  >
+                    隐私政策 / Privacy Policy
+                  </a>
                 </p>
               </div>
             </Card>

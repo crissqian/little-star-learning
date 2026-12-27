@@ -647,12 +647,18 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
           </Card>
 
           <Card className="p-4">
-            <div className="font-bold text-gray-800 mb-2">安全提示</div>
+            <div className="font-bold text-gray-800 mb-2">隐私与数据安全</div>
             <ul className="space-y-1 text-sm text-gray-500">
-              <li>• 家长验证码已存于服务端，不会在界面显示</li>
-              <li>• 连续 5 次错误会锁定 10 分钟</li>
-              <li>• 所有数据通过家庭码区分，跨设备同步</li>
-              <li>• 每日自动备份，保留 30 天</li>
+              <li>• 零广告、零第三方行为追踪，不向第三方出售数据</li>
+              <li>• 家长后台采用口算家长门保护，防止低龄儿童误改设置</li>
+              <li>• 家庭数据独立隔离，支持每日备份与手动 JSON 导出</li>
+              <li>
+                • 如需彻底删除账号与儿童学习记录，请查阅{' '}
+                <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="text-sky-600 underline font-semibold">
+                  隐私政策 / Privacy Policy
+                </a>{' '}
+                或联系 crissqian@icloud.com
+              </li>
             </ul>
           </Card>
         </>

@@ -369,4 +369,11 @@ describe('L2 P0 体验与儿童内容安全护栏（2026-12-27 Review 固化）'
     const src = readRepoFile('src/lib/defaultState.ts');
     expect(src).not.toContain('Asia/Shanghai');
   });
+
+  it('public/privacy.html 存在且包含中英双语零追踪声明与家长删除联系邮箱', () => {
+    const html = readRepoFile('public/privacy.html');
+    expect(html).toContain('Privacy Policy');
+    expect(html).toContain('crissqian@icloud.com');
+    expect(html).toContain('COPPA');
+  });
 });
