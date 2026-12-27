@@ -24,6 +24,7 @@ import {
   journalStarsForScore,
 } from '@/lib/economy';
 import { hasSubmittedJournalToday, grantSideIncome, revokeJournalIncome, sideQuotaLeft } from '@/lib/sideIncome';
+import { getUiLang, t, studioStageText, defaultVoiceLang, type VoiceLang } from '@/lib/i18n';
 import {
   Mic,
   Square,
@@ -61,10 +62,15 @@ function findVoiceNoteForEntry(entry: JournalEntry, notes: VoiceNote[]): VoiceNo
 }
 
 export function JournalPage({ state }: JournalPageProps) {
+  const lang = getUiLang(state);
+  const [voiceLang, setVoiceLang] = useState<VoiceLang>(() => defaultVoiceLang(lang));
   const [selectedStage, setSelectedStage] = useState<StudioStageType>('news');
   const [promptOffset, setPromptOffset] = useState(0);
   const currentPrompt: StudioPrompt = getDailyPrompt(selectedStage, promptOffset);
   const stageMeta = getStageMeta(selectedStage);
+  const stageName = (m: { id: string; name: string }) => studioStageText(lang, m.id, 'name', m.name);
+  const stageShort = (m: { id: string; shortName: string }) => studioStageText(lang, m.id, 'shortName', m.shortName);
+  const stageTagline = (m: { id: string; tagline: string }) => studioStageText(lang, m.id, 'tagline', m.tagline);
 
   const [editing, setEditing] = useState<JournalEntry | null>(null);
   const [composing, setComposing] = useState(false);
@@ -102,6 +108,11 @@ export function JournalPage({ state }: JournalPageProps) {
   useEffect(() => {
     if (!isRecordingSupported()) setUnsupported(true);
   }, []);
+
+  // 语音转写语言默认跟随界面语言（zh → zh-CN，en → en-AU）
+  useEffect(() => {
+    setVoiceLang(defaultVoiceLang(lang));
+  }, [lang]);
 
   useEffect(() => {
     if (!toast) return;
@@ -144,12 +155,12 @@ export function JournalPage({ state }: JournalPageProps) {
     audioRef.current.onended = () => setPlayingId(null);
     audioRef.current.onerror = () => {
       setPlayingId(null);
-      setToast('这段录音暂时无法播放，请换个浏览器试试');
+      setToast(t(lang, 'journal.errPlay'));
     };
     setPlayingId(id);
     void audioRef.current.play().catch(() => {
       setPlayingId(null);
-      setToast('浏览器阻止了自动播放，请再点一次播放按钮');
+      setToast(t(lang, 'journal.errAutoplay'));
     });
   };
 
@@ -240,7 +251,7 @@ export function JournalPage({ state }: JournalPageProps) {
         recorderStarted = true;
       } catch {
         recorderRef.current = null;
-        setError('麦克风权限未开启，请点浏览器地址栏允许麦克风后再开播～');
+        setError(t(lang, 'journal.errMic'));
         return;
       }
     }
@@ -249,7 +260,7 @@ export function JournalPage({ state }: JournalPageProps) {
     let sttStarted = false;
     if (isSpeechRecognitionSupported()) {
       const handle = startListening({
-        lang: 'zh-CN',
+        lang: voiceLang,
         durationMs: MAX_RECORD_MS,
         continuous: true,
       });
@@ -261,7 +272,7 @@ export function JournalPage({ state }: JournalPageProps) {
     }
 
     if (!recorderStarted && !sttStarted) {
-      setError('当前浏览器不支持录音和语音识别，可以直接点下方提词卡或打字完成通告～');
+      setError(t(lang, 'journal.errUnsupported'));
       return;
     }
 
@@ -308,7 +319,7 @@ export function JournalPage({ state }: JournalPageProps) {
       setText((prev) => {
         const base = prev.trim();
         const spoken = sttRes.transcript.trim();
-        return base ? `${base}，${spoken}` : spoken;
+        return base ? `${base}${lang === 'en' ? ', ' : '，'}${spoken}` : spoken;
       });
     } else if (clipRes && !sttRes?.ok) {
       setVoiceOnlyMode(true);
@@ -331,7 +342,7 @@ export function JournalPage({ state }: JournalPageProps) {
         setText((prev) => {
           const base = prev.trim();
           const spoken = res.transcript.trim();
-          return base ? `${base}，${spoken}` : spoken;
+          return base ? `${base}${lang === 'en' ? ', ' : '，'}${spoken}` : spoken;
         });
       } else if (res.message) {
         setError(res.message);
@@ -341,9 +352,9 @@ export function JournalPage({ state }: JournalPageProps) {
 
     setError('');
     setDictateInterim('');
-    const handle = startListening({ lang: 'zh-CN', durationMs: 45000, continuous: true });
+    const handle = startListening({ lang: voiceLang, durationMs: 45000, continuous: true });
     if (!handle) {
-      setError('当前浏览器不支持语音转文字，可以直接录音或点提词卡输入');
+      setError(t(lang, 'journal.errNoStt'));
       return;
     }
     handle.onInterim = (t) => setDictateInterim(t);
@@ -362,7 +373,7 @@ export function JournalPage({ state }: JournalPageProps) {
 
   const saveBroadcast = () => {
     if (broadcasting) {
-      setError('先点「结束播报」停下麦克风，再发布节目哦～');
+      setError(t(lang, 'journal.errStopFirst'));
       return;
     }
 
@@ -372,17 +383,17 @@ export function JournalPage({ state }: JournalPageProps) {
 
     if (chars < JOURNAL_MIN_CHARS && !hasValidAudio) {
       if (chars === 0 && !journalClip) {
-        setError('点上面红色麦克风开口播报至少 8 秒，或者写满 30 字就可以发布啦！');
+        setError(t(lang, 'journal.errEmpty'));
       } else if (journalClip && !hasValidAudio) {
-        setError(`刚才录了 ${audioSec} 秒，再多说几句满 8 秒，或者补写到 ${JOURNAL_MIN_CHARS} 字就能发布啦～`);
+        setError(t(lang, 'journal.errTooShortAudio', { s: audioSec, min: JOURNAL_MIN_CHARS }));
       } else {
-        setError(`还差 ${JOURNAL_MIN_CHARS - chars} 个字（或者直接开口录音满 8 秒也能发布！）`);
+        setError(t(lang, 'journal.errTooShortText', { n: JOURNAL_MIN_CHARS - chars }));
       }
       return;
     }
 
     if (!editing && hasSubmittedJournalToday(state)) {
-      setError('今天已经在演播厅拿过一次星星啦，明天再来录新节目吧～');
+      setError(t(lang, 'journal.errAlready'));
       return;
     }
 
@@ -467,7 +478,7 @@ export function JournalPage({ state }: JournalPageProps) {
       s.journals = s.journals.filter((j) => j.id !== id);
       if (target) refunded = revokeJournalIncome(s, target.weekLabel);
     });
-    if (refunded > 0) setToast(`节目已删除，同时退回了 ${refunded}⭐`);
+    if (refunded > 0) setToast(t(lang, 'journal.toastDeleted', { n: refunded }));
   };
 
   // ==================== 演播中界面 ====================
@@ -489,22 +500,22 @@ export function JournalPage({ state }: JournalPageProps) {
 
     const liveAudienceMsg = broadcasting
       ? elapsedSec >= 25
-        ? '🏆 亮起金话筒啦！台下掌声雷动！'
+        ? t(lang, 'journal.audGold')
         : elapsedSec >= 10
-          ? '👏 讲得真顺畅！团团和蓝蓝听入迷啦～'
-          : '👂 竖起小耳朵认真听你开播中…'
+          ? t(lang, 'journal.audGood')
+          : t(lang, 'journal.audListen')
       : journalClip
-        ? `🎉 刚才播报了 ${Math.round(journalClip.durationMs / 1000)} 秒！点下方可以试听哦`
-        : '🎙️ 观众已就座！点红色麦克风直接开口说吧';
+        ? t(lang, 'journal.audDone', { s: Math.round(journalClip.durationMs / 1000) })
+        : t(lang, 'journal.audReady');
 
     return (
       <div className="space-y-4 pb-24">
         <div className="flex items-center justify-between">
           <button onClick={closeStudio} className="text-sm font-extrabold text-teal-600">
-            ← 返回演播厅大厅
+            {t(lang, 'journal.backLobby')}
           </button>
           <span className={`text-xs font-extrabold px-2.5 py-1 rounded-full border ${activeStageMeta.badgeColor}`}>
-            {activeStageMeta.emoji} {activeStageMeta.name}
+            {activeStageMeta.emoji} {stageName(activeStageMeta)}
           </span>
         </div>
 
@@ -512,7 +523,7 @@ export function JournalPage({ state }: JournalPageProps) {
         <Card className={`p-4 bg-gradient-to-br ${activeStageMeta.bgGradient} border-2 ${activeStageMeta.borderColor}`}>
           <div className="flex items-start justify-between gap-2">
             <div>
-              <div className="text-[11px] font-extrabold text-slate-500">🎬 今日通告主题</div>
+              <div className="text-[11px] font-extrabold text-slate-500">{t(lang, 'journal.todayPrompt')}</div>
               <div className="text-base font-black text-slate-800 mt-0.5">{activePrompt.title}</div>
               <p className="text-xs text-slate-600 mt-1 leading-relaxed">{activePrompt.brief}</p>
             </div>
@@ -525,7 +536,7 @@ export function JournalPage({ state }: JournalPageProps) {
               }`}
             >
               <Volume2 size={14} />
-              {speakingDirector ? '停止朗读' : '听星宝念'}
+              {speakingDirector ? t(lang, 'journal.stopRead') : t(lang, 'journal.hearStar')}
             </button>
           </div>
         </Card>
@@ -535,18 +546,18 @@ export function JournalPage({ state }: JournalPageProps) {
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-1.5 text-xs font-extrabold text-amber-300">
               <Radio size={14} className={broadcasting ? 'animate-pulse text-rose-400' : ''} />
-              {broadcasting ? `ON AIR 直播录音中 · ${elapsedSec}s / 60s` : '星光演播厅 · 观众席'}
+              {broadcasting ? t(lang, 'journal.onAir', { s: elapsedSec }) : t(lang, 'journal.audience')}
             </div>
             {broadcasting && (
               <span className="text-[11px] font-bold text-rose-300 flex items-center gap-1">
-                <Clock size={12} /> 还剩 {Math.max(0, 60 - elapsedSec)}s
+                <Clock size={12} /> {t(lang, 'journal.leftSec', { s: Math.max(0, 60 - elapsedSec) })}
               </span>
             )}
           </div>
           <div className="flex items-end justify-around py-1">
             <div className={`flex flex-col items-center transition-transform ${broadcasting ? 'scale-105' : ''}`}>
               <MascotSVG mood={broadcasting && elapsedSec >= 10 ? 'celebrate' : 'cheer'} size={52} />
-              <span className="text-[11px] text-slate-200 font-bold mt-1">星宝导演</span>
+              <span className="text-[11px] text-slate-200 font-bold mt-1">{t(lang, 'journal.director')}</span>
             </div>
             {state.pets.slice(0, 2).map((pet) => (
               <div key={pet.id} className={`flex flex-col items-center transition-transform ${broadcasting ? 'animate-bounce' : ''}`}>
@@ -563,7 +574,7 @@ export function JournalPage({ state }: JournalPageProps) {
         {/* 3 张发光提词卡（可点击直接插入开头句） */}
         <div className="space-y-2">
           <div className="text-xs font-extrabold text-slate-600 flex items-center justify-between">
-            <span>✨ 3 步发光提词卡（照着说，点卡片可填入开头句）</span>
+            <span>{t(lang, 'journal.cueTitle')}</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {activePrompt.cueCards.map((cue, idx) => {
@@ -593,7 +604,7 @@ export function JournalPage({ state }: JournalPageProps) {
         <Card className="p-4 space-y-3">
           {unsupported && !isSpeechRecognitionSupported() ? (
             <div className="text-xs text-amber-700 bg-amber-50 rounded-xl p-2.5">
-              当前浏览器暂不支持麦克风，请用平板/手机主流浏览器打开，或直接点上面提词卡打字完成通告。
+              {t(lang, 'journal.unsupportedMic')}
             </div>
           ) : broadcasting ? (
             <div className="flex flex-col items-center gap-2 py-2">
@@ -602,22 +613,50 @@ export function JournalPage({ state }: JournalPageProps) {
                 className="w-full py-3.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-black text-base flex items-center justify-center gap-2 shadow-md animate-pulse"
               >
                 <Square size={18} />
-                结束播报并生成录音（已说 {elapsedSec} 秒）
+                {t(lang, 'journal.stopBroadcast', { s: elapsedSec })}
               </button>
               {voiceOnlyMode && (
                 <div className="text-[11px] font-bold text-slate-500">
-                  🎙️ 纯录音模式稳定录制中（已满 8 秒即可直接发布，爸妈能听到你的原声）
+                  {t(lang, 'journal.voiceOnly')}
                 </div>
               )}
             </div>
           ) : (
             <div className="space-y-2.5">
+              {/* 语音转写语言切换：默认跟随界面语言，说中文选普通话、说英文选 English */}
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-[11px] font-bold text-slate-500">{t(lang, 'journal.voiceLangLabel')}</span>
+                <div className="flex gap-1.5">
+                  {(
+                    [
+                      ['zh-CN', t(lang, 'journal.voiceLangZh')],
+                      ['en-AU', t(lang, 'journal.voiceLangEn')],
+                    ] as const
+                  ).map(([code, label]) => (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => setVoiceLang(code)}
+                      disabled={dictating}
+                      aria-pressed={voiceLang === code}
+                      className={`px-3 py-1 rounded-full text-[11px] font-extrabold border-2 transition-all ${
+                        voiceLang === code
+                          ? 'bg-teal-500 text-white border-teal-600'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-teal-300'
+                      } ${dictating ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="text-[10px] text-slate-400 leading-relaxed">{t(lang, 'journal.voiceLangNote')}</div>
               <button
                 onClick={() => void startBroadcast()}
                 className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-600 hover:to-orange-600 text-white font-black text-base flex items-center justify-center gap-2 shadow-md border-b-4 border-rose-700 active:translate-y-[1px]"
               >
                 <Mic size={20} />
-                {journalClip ? '🎙️ 重新开播（覆盖刚才的录音）' : '🎙️ 一键开播（同步录音 + 实时字幕）'}
+                {journalClip ? t(lang, 'journal.startAgain') : t(lang, 'journal.startBroadcast')}
               </button>
 
               {journalClip && (
@@ -631,10 +670,10 @@ export function JournalPage({ state }: JournalPageProps) {
                     </button>
                     <div>
                       <div className="text-xs font-black text-emerald-800">
-                        录音已就绪（{Math.max(1, Math.round(journalClip.durationMs / 1000))} 秒）
+                        {t(lang, 'journal.clipReady', { s: Math.max(1, Math.round(journalClip.durationMs / 1000)) })}
                       </div>
                       <div className="text-[11px] text-emerald-600">
-                        发布后可随时回听，爸妈在家长端也能听见！
+                        {t(lang, 'journal.clipHint')}
                       </div>
                     </div>
                   </div>
@@ -645,7 +684,7 @@ export function JournalPage({ state }: JournalPageProps) {
                     }}
                     className="text-xs font-bold text-rose-500"
                   >
-                    清除
+                    {t(lang, 'journal.clear')}
                   </button>
                 </div>
               )}
@@ -654,14 +693,14 @@ export function JournalPage({ state }: JournalPageProps) {
 
           {dictateInterim && (
             <div className="text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-xl px-3 py-2">
-              🎤 实时字幕：{dictateInterim}
+              {t(lang, 'journal.liveCaption', { text: dictateInterim })}
             </div>
           )}
 
           {/* 播报文稿区（可自动识别也可手动微调） */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-extrabold text-slate-600">📝 我的播报文稿（说完自动填入，也可自己改）</span>
+              <span className="text-xs font-extrabold text-slate-600">{t(lang, 'journal.scriptTitle')}</span>
               {isSpeechRecognitionSupported() && !broadcasting && (
                 <button
                   onClick={() => void toggleStandaloneDictate()}
@@ -671,14 +710,14 @@ export function JournalPage({ state }: JournalPageProps) {
                       : 'bg-sky-100 text-sky-700'
                   }`}
                 >
-                  {dictating ? '⏹ 停止补充' : '🗣️ 补充语音转文字'}
+                  {dictating ? t(lang, 'journal.stopDictate') : t(lang, 'journal.startDictate')}
                 </button>
               )}
             </div>
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="点上方红色「一键开播」直接说出来，或者点提词卡拼出你的节目稿吧～"
+              placeholder={t(lang, 'journal.scriptPh')}
               className="w-full p-3 rounded-2xl border-2 border-slate-200 text-sm focus:border-teal-500 focus:outline-none min-h-[110px]"
             />
             <div className="mt-1 flex items-center justify-between text-xs">
@@ -690,18 +729,18 @@ export function JournalPage({ state }: JournalPageProps) {
                 }
               >
                 {journalClip && journalClip.durationMs >= MIN_VOICE_ONLY_MS
-                  ? `✅ 录音 ${Math.round(journalClip.durationMs / 1000)} 秒达标 · 文稿 ${countChars(text)} 字`
-                  : `文稿 ${countChars(text)} / ${JOURNAL_MIN_CHARS} 字（或录音满 8 秒）`}
+                  ? t(lang, 'journal.charOk', { s: Math.round(journalClip.durationMs / 1000), c: countChars(text) })
+                  : t(lang, 'journal.charHint', { c: countChars(text), min: JOURNAL_MIN_CHARS })}
               </span>
               {!editing && (
-                <span className="text-slate-400">本周副业星余量 {sideQuotaLeft(state)}⭐</span>
+                <span className="text-slate-400">{t(lang, 'journal.sideLeft', { n: sideQuotaLeft(state) })}</span>
               )}
             </div>
           </div>
 
           {/* 心情小表情 */}
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-xs font-bold text-slate-500 mr-1">今日主播心情：</span>
+            <span className="text-xs font-bold text-slate-500 mr-1">{t(lang, 'journal.moodLabel')}</span>
             {moodEmojis.map((m) => (
               <button
                 key={m}
@@ -721,7 +760,7 @@ export function JournalPage({ state }: JournalPageProps) {
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black text-teal-800">{liveEval.headline}</span>
                 <span className="text-xs font-extrabold text-teal-600">
-                  预计 +{journalStarsForScore(liveEval.finalScore)}⭐
+                  {t(lang, 'journal.estStars', { n: journalStarsForScore(liveEval.finalScore) })}
                 </span>
               </div>
               <div className="grid grid-cols-4 gap-1.5">
@@ -750,10 +789,10 @@ export function JournalPage({ state }: JournalPageProps) {
 
           <Button className="w-full" onClick={saveBroadcast}>
             <Save size={16} className="mr-1.5" />
-            {editing ? '更新本期节目' : '🎉 发布本期节目并领表达徽章'}
+            {editing ? t(lang, 'journal.updateBtn') : t(lang, 'journal.publishBtn')}
           </Button>
           <div className="text-[11px] text-slate-400 leading-relaxed">
-            每天可发布 1 次领星（按表达表现发 1–{JOURNAL_STAR_MAX}⭐，本周副业池上限 100⭐）。妈妈可以在家长端回听你的录音并给你点赞！
+            {t(lang, 'journal.footNote', { max: JOURNAL_STAR_MAX })}
           </div>
         </Card>
 
@@ -766,8 +805,8 @@ export function JournalPage({ state }: JournalPageProps) {
   return (
     <div className="space-y-4">
       <PageBanner
-        title="星光演播厅"
-        subtitle="每天 3 分钟 · 像 Alpha School 一样练出自信表达力"
+        title={t(lang, 'journal.title')}
+        subtitle={t(lang, 'journal.subtitle')}
         theme="teal"
         mood="celebrate"
         icon={<Radio size={15} />}
@@ -781,23 +820,23 @@ export function JournalPage({ state }: JournalPageProps) {
             <div className="flex items-center gap-2">
               <Sparkles size={18} className="text-amber-500" />
               <span className="font-black text-amber-900">
-                演播成功！{celebration.evalRes.headline}
+                {t(lang, 'journal.published', { h: celebration.evalRes.headline })}
               </span>
             </div>
             <button
               onClick={() => setCelebration(null)}
               className="text-xs font-bold text-amber-600"
             >
-              收起
+              {t(lang, 'journal.collapse')}
             </button>
           </div>
           <div className="text-xs font-bold text-amber-800">
             《{celebration.stageName} · {celebration.promptTitle}》
             {celebration.quotaFull
-              ? ` 本次评 ${celebration.wantStars}⭐（本周副业星已赚满）`
+              ? t(lang, 'journal.celQuota', { n: celebration.wantStars })
               : celebration.earned > 0
-                ? ` 到账 +${celebration.earned}⭐！`
-                : ' 节目已更新！'}
+                ? t(lang, 'journal.celEarned', { n: celebration.earned })
+                : t(lang, 'journal.celUpdated')}
           </div>
           <div className="grid grid-cols-4 gap-1.5">
             {celebration.evalRes.badges.map((b) => (
@@ -817,7 +856,7 @@ export function JournalPage({ state }: JournalPageProps) {
           <div className="space-y-1.5 bg-white/80 rounded-xl p-2.5">
             {celebration.evalRes.audienceCheers.map((c) => (
               <div key={c.speaker} className="text-xs text-slate-700">
-                <span className="font-black text-teal-700">{c.speaker}：</span>
+                <span className="font-black text-teal-700">{c.speaker}{lang === 'en' ? ': ' : '：'}</span>
                 {c.text}
               </div>
             ))}
@@ -843,8 +882,8 @@ export function JournalPage({ state }: JournalPageProps) {
               }`}
             >
               <div className="text-lg">{st.emoji}</div>
-              <div className="text-xs font-black text-slate-800 mt-0.5">{st.name}</div>
-              <div className="text-[10px] font-bold text-slate-500 mt-0.5 line-clamp-1">{st.shortName}</div>
+              <div className="text-xs font-black text-slate-800 mt-0.5">{stageName(st)}</div>
+              <div className="text-[10px] font-bold text-slate-500 mt-0.5 line-clamp-1">{stageShort(st)}</div>
             </button>
           );
         })}
@@ -857,7 +896,7 @@ export function JournalPage({ state }: JournalPageProps) {
             <MascotSVG mood="cheer" size={48} />
             <div>
               <div className="text-[11px] font-extrabold text-slate-500">
-                {stageMeta.emoji} {stageMeta.name} · {stageMeta.tagline}
+                {stageMeta.emoji} {stageName(stageMeta)} · {stageTagline(stageMeta)}
               </div>
               <div className="text-base font-black text-slate-900 mt-0.5">{currentPrompt.title}</div>
             </div>
@@ -867,7 +906,7 @@ export function JournalPage({ state }: JournalPageProps) {
             className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-slate-600 hover:border-teal-400"
           >
             <RefreshCw size={13} />
-            换个通告
+            {t(lang, 'journal.changePrompt')}
           </button>
         </div>
 
@@ -888,7 +927,7 @@ export function JournalPage({ state }: JournalPageProps) {
             onClick={() => openStudio(currentPrompt, false)}
           >
             <Mic size={16} className="mr-1.5" />
-            进演播厅开播
+            {t(lang, 'journal.enterStudio')}
           </Button>
           <button
             onClick={() => void speakDirectorBrief(currentPrompt)}
@@ -899,7 +938,7 @@ export function JournalPage({ state }: JournalPageProps) {
             }`}
           >
             <Volume2 size={15} />
-            {speakingDirector ? '停止' : '听通告'}
+            {speakingDirector ? t(lang, 'journal.stop') : t(lang, 'journal.listenPrompt')}
           </button>
         </div>
       </Card>
@@ -907,13 +946,13 @@ export function JournalPage({ state }: JournalPageProps) {
       {/* 我的电台档案（兼容老周记 + 支持一键回听声音） */}
       <div className="space-y-3">
         <div className="flex items-center justify-between px-1">
-          <div className="text-sm font-black text-slate-800">📻 我的电台档案（{state.journals.length} 期）</div>
-          <div className="text-[11px] font-bold text-slate-400">带小喇叭的都能回听原声</div>
+          <div className="text-sm font-black text-slate-800">{t(lang, 'journal.archive', { n: state.journals.length })}</div>
+          <div className="text-[11px] font-bold text-slate-400">{t(lang, 'journal.archiveHint')}</div>
         </div>
 
         {state.journals.length === 0 && (
           <Card className="p-6 text-center text-slate-400 text-sm">
-            还没有录过节目，点上方「进演播厅开播」录制你的第 1 期吧！
+            {t(lang, 'journal.empty')}
           </Card>
         )}
 
@@ -933,16 +972,16 @@ export function JournalPage({ state }: JournalPageProps) {
                       <span>{j.promptTitle || j.weekLabel}</span>
                       {meta ? (
                         <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${meta.badgeColor}`}>
-                          {meta.emoji} {meta.name}
+                          {meta.emoji} {stageName(meta)}
                         </span>
                       ) : (
                         <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">
-                          成长周记
+                          {t(lang, 'journal.growthTag')}
                         </span>
                       )}
                     </div>
                     <div className="text-xs text-slate-400 mt-0.5">
-                      {new Date(j.date).toLocaleDateString('zh-CN')} · {ev.headline}
+                      {new Date(j.date).toLocaleDateString(lang === 'en' ? 'en-AU' : 'zh-CN')} · {ev.headline}
                     </div>
                   </div>
                 </div>
@@ -952,12 +991,12 @@ export function JournalPage({ state }: JournalPageProps) {
                       onClick={() => openStudio(currentPrompt, true)}
                       className="text-xs text-teal-600 font-bold"
                     >
-                      编辑
+                      {t(lang, 'journal.edit')}
                     </button>
                   )}
                   <button
                     onClick={() => {
-                      if (window.confirm(`确定删除这期节目（${j.promptTitle || j.weekLabel}）吗？`)) {
+                      if (window.confirm(t(lang, 'journal.confirmDelete', { name: j.promptTitle || j.weekLabel }))) {
                         deleteEntry(j.id);
                       }
                     }}
@@ -994,8 +1033,8 @@ export function JournalPage({ state }: JournalPageProps) {
                   >
                     {playingId === j.id ? <Pause size={12} /> : <Play size={12} />}
                     {playingId === j.id
-                      ? '停止播放'
-                      : `回听原声 (${Math.max(1, Math.round(note.durationMs / 1000))}s)`}
+                      ? t(lang, 'journal.stopPlay')
+                      : t(lang, 'journal.replay', { s: Math.max(1, Math.round(note.durationMs / 1000)) })}
                   </button>
                 )}
               </div>

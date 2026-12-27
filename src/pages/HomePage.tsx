@@ -5,7 +5,7 @@ import { PetSVG, getMoodLabel } from '@/components/PetSVG';
 import { MascotSVG } from '@/components/MascotSVG';
 import { todayStr } from '@/lib/defaultState';
 import { getCloudStatus, updateState, isGuestMode } from '@/lib/syncEngine';
-import { buildTodayGrid, dayNumber, SUBJECT_LABEL, SUBJECT_PAGE, type GridSubject } from '@/lib/threeGrid';
+import { buildTodayGrid, dayNumber, SUBJECT_PAGE, type GridSubject } from '@/lib/threeGrid';
 import { computeWeeklyRhythm, WEEKLY_ACTIVE_GOAL } from '@/lib/rhythmShield';
 import { computeBadges } from '@/lib/badges';
 import { buildDailyAgentPlan } from '@/lib/learningAgent';
@@ -14,7 +14,7 @@ import { weeklyThinkingQuestions, thinkingSubmitted, weekThinkingStars } from '@
 import { THINKING_STAR_REWARD, WEEKLY_THINKING_STAR_CAP } from '@/lib/economy';
 import { OnboardingTour } from '@/components/OnboardingTour';
 import { CelebrationOverlay } from '@/components/CelebrationOverlay';
-import { getUiLang, t, isPilotTrack, TRACK_META } from '@/lib/i18n';
+import { getUiLang, t, isPilotTrack, TRACK_META, subjectLabel, weekdayLabel } from '@/lib/i18n';
 import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, Check, Sparkles, Flame, Award, Lightbulb, Volume2, Brain, Eye, HelpCircle, ShieldCheck, BarChart3 } from 'lucide-react';
 
 interface HomePageProps {
@@ -88,16 +88,16 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
       : '太棒啦！今天的三格任务全通关，去照顾猫咪或逛商城领奖励吧！'
     : !grid.strong.finished
       ? lang === 'en'
-        ? `Start with your strongest subject「${SUBJECT_LABEL[grid.strong.subject]}」for an easy warm-up and stars!`
-        : `先从最拿手的「${SUBJECT_LABEL[grid.strong.subject]}」开局，轻松热身拿星星！`
+        ? `Start with your strongest subject「${subjectLabel(lang, grid.strong.subject)}」for an easy warm-up and stars!`
+        : `先从最拿手的「${subjectLabel(lang, grid.strong.subject)}」开局，轻松热身拿星星！`
       : !grid.weak.finished
         ? lang === 'en'
-          ? `Warm-up done! Now take on「${SUBJECT_LABEL[grid.weak.subject]}」and patch that gap!`
-          : `热身成功！再来挑战「${SUBJECT_LABEL[grid.weak.subject]}」，把小漏洞补牢！`
+          ? `Warm-up done! Now take on「${subjectLabel(lang, grid.weak.subject)}」and patch that gap!`
+          : `热身成功！再来挑战「${subjectLabel(lang, grid.weak.subject)}」，把小漏洞补牢！`
         : grid.freeChosen
           ? lang === 'en'
-            ? `Last one:「${SUBJECT_LABEL[grid.freeChosen]}」— finish today's missions!`
-            : `最后一格「${SUBJECT_LABEL[grid.freeChosen]}」，冲刺今天通关！`
+            ? `Last one:「${subjectLabel(lang, grid.freeChosen)}」— finish today's missions!`
+            : `最后一格「${subjectLabel(lang, grid.freeChosen)}」，冲刺今天通关！`
           : lang === 'en'
             ? 'Two done! For the last one, pick whichever subject you feel like!'
             : '前两格都完成啦！最后一格由你自己挑想玩的科目！';
@@ -166,7 +166,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
                 <button
                   onClick={onOpenParent}
                   className="inline-flex items-center gap-0.5 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 active:scale-95 transition-transform"
-                  title="查看家长学习报告与设置"
+                  title={t(lang, 'home.parentReportTip')}
                 >
                   <BarChart3 size={11} /> {t(lang, 'home.parentReport')}
                 </button>
@@ -221,14 +221,14 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
                 <button
                   onClick={() => setShowTour(true)}
                   className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200 active:scale-95 transition-transform"
-                  title="查看 30 秒新手引导"
+                  title={t(lang, 'home.tourTip')}
                 >
                   <HelpCircle size={12} /> {t(lang, 'home.tour')}
                 </button>
                 <button
                   onClick={() => void speakText(agentPlan.voiceBriefing, { lang: 'zh' })}
                   className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-white text-[#118BC6] border border-[#9ADCFB] active:scale-95 transition-transform"
-                  title="语音播报今日伴学计划"
+                  title={t(lang, 'home.listenTip')}
                 >
                   <Volume2 size={12} /> {t(lang, 'home.listen')}
                 </button>
@@ -273,21 +273,22 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
                     : d.status === 'today'
                       ? 'bg-white text-slate-700 border-[#1CB0F6] ring-2 ring-[#DDF4FF]'
                       : 'bg-white/70 text-slate-400 border-slate-200';
+              const wd = weekdayLabel(lang, d.label);
               return (
                 <span
                   key={d.date}
                   title={
                     d.status === 'active'
-                      ? `周${d.label}：已打卡`
+                      ? t(lang, 'home.dayTipActive', { l: wd })
                       : d.status === 'shield'
-                        ? `周${d.label}：温和休息护盾保护`
+                        ? t(lang, 'home.dayTipShield', { l: wd })
                         : d.status === 'today'
-                          ? `今天（周${d.label}）`
-                          : `周${d.label}`
+                          ? t(lang, 'home.dayTipToday', { l: wd })
+                          : t(lang, 'home.dayTip', { l: wd })
                   }
                   className={`w-6 h-6 rounded-full border text-[11px] font-extrabold inline-flex items-center justify-center ${cls}`}
                 >
-                  {d.status === 'shield' ? '🛡' : d.label}
+                  {d.status === 'shield' ? '🛡' : wd}
                 </span>
               );
             })}
@@ -326,7 +327,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
             <div className="text-[10px] font-extrabold opacity-90 mb-0.5">{t(lang, 'home.slot1')}</div>
             <div className="text-sm font-black truncate">
               {grid.strong.finished && <Check size={13} className="inline mr-0.5" />}
-              {SUBJECT_LABEL[grid.strong.subject]}
+              {subjectLabel(lang, grid.strong.subject)}
             </div>
             <div className="text-[11px] font-bold mt-1 opacity-95">
               {grid.strong.finished ? t(lang, 'home.done') : t(lang, 'home.qCount', { n: grid.strong.count })}
@@ -350,7 +351,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
             <div className="text-[10px] font-extrabold opacity-80 mb-0.5">{t(lang, 'home.slot2')}</div>
             <div className="text-sm font-black truncate">
               {grid.weak.finished && <Check size={13} className="inline mr-0.5" />}
-              {SUBJECT_LABEL[grid.weak.subject]}
+              {subjectLabel(lang, grid.weak.subject)}
             </div>
             <div className="text-[11px] font-bold mt-1">
               {grid.weak.finished ? t(lang, 'home.done') : t(lang, 'home.qCount', { n: grid.weak.count })}
@@ -383,7 +384,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
             <div className="text-[10px] font-extrabold opacity-75 mb-0.5">{t(lang, 'home.slot3')}</div>
             <div className="text-sm font-black truncate">
               {grid.free?.finished && <Check size={13} className="inline mr-0.5" />}
-              {grid.freeChosen ? SUBJECT_LABEL[grid.freeChosen] : t(lang, 'home.pick')}
+              {grid.freeChosen ? subjectLabel(lang, grid.freeChosen) : t(lang, 'home.pick')}
             </div>
             <div className="text-[11px] font-bold mt-1">
               {grid.free?.finished
@@ -411,7 +412,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
                 onClick={() => chooseFree(s)}
                 className="flex-1 py-2.5 rounded-2xl bg-[#E5F7FF] text-[#118BC6] text-sm font-extrabold border-2 border-[#84D8FF] border-b-4 border-b-[#1CB0F6] active:translate-y-[1px]"
               >
-                {t(lang, 'home.doSubject', { s: SUBJECT_LABEL[s] })}
+                {t(lang, 'home.doSubject', { s: subjectLabel(lang, s) })}
               </button>
             ))}
           </div>
@@ -480,19 +481,19 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
             <div className="text-xs font-medium text-slate-400 mb-1">
               {pet.breed === 'ragdoll' ? t(lang, 'pet.breedRagdoll') : t(lang, 'pet.breedBritish')}
             </div>
-            <div className="text-xs font-bold text-slate-500 mb-2">{getMoodLabel(pet)}</div>
+            <div className="text-xs font-bold text-slate-500 mb-2">{getMoodLabel(pet, lang)}</div>
             <div className="flex justify-center gap-1.5 flex-wrap">
-              {getPetStatusTags(pet).map((tag, i) => (
+              {getPetStatusTags(pet, lang).map((tag, i) => (
                 <StatusTag key={i} status={tag.status} text={tag.text} />
               ))}
             </div>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3 p-4">
-          <ProgressBar value={100 - pet.hunger} label="饱足" color="yellow" />
-          <ProgressBar value={100 - pet.thirst} label="水分" color="sky" />
-          <ProgressBar value={pet.health} label="健康" color="green" />
-          <ProgressBar value={pet.happiness} label="快乐" color="yellow" />
+          <ProgressBar value={100 - pet.hunger} label={t(lang, 'pet.barFull')} color="yellow" />
+          <ProgressBar value={100 - pet.thirst} label={t(lang, 'pet.barWater')} color="sky" />
+          <ProgressBar value={pet.health} label={t(lang, 'pet.barHealth')} color="green" />
+          <ProgressBar value={pet.happiness} label={t(lang, 'pet.barHappy')} color="yellow" />
         </div>
         {/* Pet selector */}
         {state.pets.length > 1 && (

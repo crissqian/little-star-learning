@@ -8,7 +8,22 @@ import { chargeStars } from '@/lib/spend';
 import { STICKER_PACKS } from '@/lib/stickers';
 import { SHOP_ICONS } from '@/lib/shopIcons';
 import { ShoppingBag, Check } from 'lucide-react';
-import { getUiLang, t } from '@/lib/i18n';
+import { getUiLang, t, shopItemName, shopItemDesc, stickerPackName, stickerPackSubtitle } from '@/lib/i18n';
+
+/** 商品效果标签：饥饿 / 口渴 / 健康 / 心情 / 清洁 */
+function effectTags(lang: ReturnType<typeof getUiLang>, effect?: ShopItemDef['effect']): string[] {
+  if (!effect) return [];
+  const tags: string[] = [];
+  const push = (labelKey: Parameters<typeof t>[1], value: number) => {
+    tags.push(`${t(lang, labelKey)} ${value > 0 ? '+' : ''}${value}`);
+  };
+  if (effect.hunger) push('shop.eff.hunger', effect.hunger);
+  if (effect.thirst) push('shop.eff.thirst', effect.thirst);
+  if (effect.health) push('shop.eff.health', effect.health);
+  if (effect.happiness) push('shop.eff.happy', effect.happiness);
+  if (effect.cleanliness) push('shop.eff.clean', effect.cleanliness);
+  return tags;
+}
 
 interface ShopPageProps {
   state: AppState;
@@ -104,7 +119,7 @@ export function ShopPage({ state }: ShopPageProps) {
                 <div className="flex items-center justify-center h-16 mb-2">
                   <img
                     src={SHOP_ICONS[item.id]}
-                    alt={item.name}
+                    alt={shopItemName(lang, item)}
                     width={64}
                     height={64}
                     loading="lazy"
@@ -119,8 +134,20 @@ export function ShopPage({ state }: ShopPageProps) {
                     }}
                   />
                 </div>
-                <div className="font-bold text-sm text-gray-800">{item.name}</div>
-                <div className="text-xs text-gray-400 mt-1">{item.description}</div>
+                <div className="font-bold text-sm text-gray-800">{shopItemName(lang, item)}</div>
+                <div className="text-xs text-gray-400 mt-1">{shopItemDesc(lang, item)}</div>
+                {effectTags(lang, item.effect).length > 0 && (
+                  <div className="mt-1.5 flex flex-wrap justify-center gap-1">
+                    {effectTags(lang, item.effect).map((tag) => (
+                      <span
+                        key={tag}
+                        className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-100"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 <div className="mt-2 flex items-center justify-center gap-1">
                   <StarBadge amount={item.cost} size="sm" />
                   {inInv && <span className="text-xs text-gray-400">x{inInv.quantity}</span>}
@@ -157,7 +184,7 @@ export function ShopPage({ state }: ShopPageProps) {
                   <div className="w-full aspect-square rounded-xl overflow-hidden bg-gradient-to-br from-pink-50 to-amber-50 mb-2 flex items-center justify-center">
                     <img
                       src={coverUrl}
-                      alt={pack.name}
+                      alt={stickerPackName(lang, pack)}
                       loading="lazy"
                       className="w-full h-full object-contain"
                       onError={(e) => {
@@ -165,8 +192,8 @@ export function ShopPage({ state }: ShopPageProps) {
                       }}
                     />
                   </div>
-                  <div className="font-bold text-sm text-gray-800">{pack.name}</div>
-                  <div className="text-xs text-gray-400 mt-0.5">{pack.subtitle}</div>
+                  <div className="font-bold text-sm text-gray-800">{stickerPackName(lang, pack)}</div>
+                  <div className="text-xs text-gray-400 mt-0.5">{stickerPackSubtitle(lang, pack)}</div>
                   <div className="mt-2 flex items-center justify-center gap-1">
                     <StarBadge amount={pack.price} size="sm" />
                   </div>
@@ -202,7 +229,7 @@ export function ShopPage({ state }: ShopPageProps) {
             <div className="flex items-center justify-center h-20 mb-3">
               <img
                 src={SHOP_ICONS[selected.id]}
-                alt={selected.name}
+                alt={shopItemName(lang, selected)}
                 width={64}
                 height={64}
                 loading="lazy"
@@ -217,8 +244,8 @@ export function ShopPage({ state }: ShopPageProps) {
                 }}
               />
             </div>
-            <div className="font-bold text-lg text-gray-800">{selected.name}</div>
-            <div className="text-sm text-gray-400 mt-1">{selected.description}</div>
+            <div className="font-bold text-lg text-gray-800">{shopItemName(lang, selected)}</div>
+            <div className="text-sm text-gray-400 mt-1">{shopItemDesc(lang, selected)}</div>
             <div className="mt-3 mb-4">
               <StarBadge amount={selected.cost} size="lg" />
             </div>

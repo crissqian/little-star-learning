@@ -7,7 +7,14 @@ import { WEEKLY_LEARNING_STAR_CAP, WEEKLY_SIDE_STAR_CAP, WEEKLY_PARENT_STAR_CAP,
 import { weekSideIncome, sideIncomeBreakdown } from '@/lib/sideIncome';
 import { weekLabel, genId } from '@/lib/defaultState';
 import { Gift } from 'lucide-react';
-import { getUiLang, t } from '@/lib/i18n';
+import { getUiLang, t, rewardDisplayName, type I18nKey } from '@/lib/i18n';
+
+const SOURCE_LABEL_KEY: Record<string, I18nKey> = {
+  journal: 'rewards.source.journal',
+  garden: 'rewards.source.garden',
+  interest: 'rewards.source.interest',
+  parent: 'rewards.source.parent',
+};
 
 interface RewardsPageProps {
   state: AppState;
@@ -100,7 +107,7 @@ export function RewardsPage({ state }: RewardsPageProps) {
                 .filter((b) => b.earned > 0)
                 .map((b) => (
                   <span key={b.source}>
-                    {b.label} +{b.earned}
+                    {t(lang, SOURCE_LABEL_KEY[b.source] ?? 'rewards.source.journal')} +{b.earned}
                   </span>
                 ))
             )}
@@ -108,12 +115,16 @@ export function RewardsPage({ state }: RewardsPageProps) {
         </div>
 
         <div className="text-xs leading-relaxed text-gray-600 bg-white/60 rounded-lg p-2">
-          一周最多赚 <span className="font-semibold text-gray-800">{WEEKLY_TOTAL_STAR_CAP} 颗</span>
-          （学习 {WEEKLY_LEARNING_STAR_CAP} + 副业 {WEEKLY_SIDE_STAR_CAP} + 家长 {WEEKLY_PARENT_STAR_CAP}，
-          平常大约能拿 400 颗）；
-          两只猫咪一周大约要花 <span className="font-semibold text-gray-800">{WEEKLY_PET_COST} 颗</span>，
-          加上看病、买衣服、零食，一周花出去 150–200 颗才算正常。
-          学习赚的是「收入」，账户里的是「存款」，<span className="font-semibold text-gray-700">存款够就能换</span>。
+          {t(lang, 'rewards.rule1', { total: WEEKLY_TOTAL_STAR_CAP })}
+          {t(lang, 'rewards.rule2', {
+            learn: WEEKLY_LEARNING_STAR_CAP,
+            side: WEEKLY_SIDE_STAR_CAP,
+            parent: WEEKLY_PARENT_STAR_CAP,
+            pet: WEEKLY_PET_COST,
+          })}
+          {t(lang, 'rewards.rule3')}
+          <span className="font-semibold text-gray-700">{t(lang, 'rewards.rule4')}</span>
+          {t(lang, 'rewards.rule5')}
         </div>
       </Card>
 
@@ -130,7 +141,7 @@ export function RewardsPage({ state }: RewardsPageProps) {
                     {reward.icon}
                   </div>
                   <div>
-                    <div className="font-bold text-gray-800">{reward.name}</div>
+                    <div className="font-bold text-gray-800">{rewardDisplayName(lang, reward)}</div>
                     <div className="mt-1"><StarBadge amount={reward.cost} size="sm" /></div>
                   </div>
                 </div>
@@ -154,7 +165,7 @@ export function RewardsPage({ state }: RewardsPageProps) {
           <div className="text-sm font-semibold text-gray-700">{t(lang, 'rewards.recent')}</div>
           {history.slice(0, 5).map((h) => (
             <div key={h.id} className="flex items-center justify-between text-sm text-gray-500">
-              <span>{h.name}</span>
+              <span>{rewardDisplayName(lang, { id: h.rewardId, name: h.name })}</span>
               <span className="tabular-nums">
                 -{h.cost} ⭐ · {h.at.slice(5, 10)}
               </span>

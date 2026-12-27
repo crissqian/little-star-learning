@@ -122,23 +122,23 @@ export function BankPage({ state }: BankPageProps) {
           <div className="mt-3 bg-amber-100/50 rounded-lg p-2 text-xs text-amber-700 space-y-1">
             <div className="flex items-center gap-1">
               <TrendingUp size={14} />
-              每 {INTEREST_PERIOD_DAYS} 天结一次息：+{nextInterestAmount(state)} ⭐
+              {t(lang, 'bank.interestEvery', { d: INTEREST_PERIOD_DAYS, n: nextInterestAmount(state) })}
             </div>
             <div className="text-amber-600/80">
               {nextInterestInDays(state) === 0
                 ? sideQuotaLeft(state) < nextInterestAmount(state)
-                  ? '利息已经算好了，等下周额度释放就到账（一分不会丢）'
-                  : '今天就会结息，下次打开小金库就能看到'
-                : `还有 ${nextInterestInDays(state)} 天结息`}
+                  ? t(lang, 'bank.interestQuotaPending')
+                  : t(lang, 'bank.interestToday')
+                : t(lang, 'bank.interestInDays', { n: nextInterestInDays(state) })}
             </div>
             <div className="text-amber-600/60">
-              到期那天，利息会真的加到你的星星里（不是只改数字）
+              {t(lang, 'bank.interestReal')}
             </div>
             <div className="text-amber-600/50">
-              中途再存：不用重新等，从第一次存的那天算
+              {t(lang, 'bank.addMidway')}
             </div>
             <div className="text-amber-600/50">
-              全部取出再存：要重新计时（真银行也是这样）
+              {t(lang, 'bank.withdrawAll')}
             </div>
           </div>
         )}

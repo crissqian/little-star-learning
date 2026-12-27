@@ -2,8 +2,10 @@ import type { AppState } from '@/types';
 import { Card, ProgressBar } from '@/components/ui';
 import { computeBadges } from '@/lib/badges';
 import { Award, Check } from 'lucide-react';
+import { getUiLang, t, badgeText } from '@/lib/i18n';
 
 export function BadgeWall({ state }: { state: AppState }) {
+  const lang = getUiLang(state);
   const badges = computeBadges(state);
   const unlockedCount = badges.filter((b) => b.current >= b.target).length;
 
@@ -12,10 +14,10 @@ export function BadgeWall({ state }: { state: AppState }) {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Award className="text-[#FF9600]" size={20} />
-          <span className="font-extrabold text-slate-800">荣誉勋章墙</span>
+          <span className="font-extrabold text-slate-800">{t(lang, 'badge.title')}</span>
         </div>
         <span className="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#FFF5CC] text-[#B87300] border border-[#FFE066]">
-          已解锁 {unlockedCount} / {badges.length}
+          {t(lang, 'badge.unlocked', { a: unlockedCount, b: badges.length })}
         </span>
       </div>
 
@@ -35,18 +37,20 @@ export function BadgeWall({ state }: { state: AppState }) {
                 <span className={`text-2xl ${unlocked ? '' : 'grayscale opacity-50'}`}>{b.icon}</span>
                 {unlocked ? (
                   <span className="inline-flex items-center gap-0.5 text-[10px] font-black px-1.5 py-0.5 rounded-full bg-[#58CC02] text-white">
-                    <Check size={10} /> 已获得
+                    <Check size={10} /> {t(lang, 'badge.earned')}
                   </span>
                 ) : (
                   <span className="text-[10px] font-bold text-slate-400">
-                    {Math.min(b.current, b.target)}/{b.target}{b.unit}
+                    {Math.min(b.current, b.target)}/{b.target} {badgeText(lang, b.id, 'unit', b.unit)}
                   </span>
                 )}
               </div>
               <div className={`text-xs font-extrabold ${unlocked ? 'text-slate-800' : 'text-slate-600'}`}>
-                {b.name}
+                {badgeText(lang, b.id, 'name', b.name)}
               </div>
-              <div className="text-[10px] text-slate-400 mt-0.5 mb-2 leading-tight">{b.desc}</div>
+              <div className="text-[10px] text-slate-400 mt-0.5 mb-2 leading-tight">
+                {badgeText(lang, b.id, 'desc', b.desc)}
+              </div>
               <ProgressBar
                 value={Math.min(b.current, b.target)}
                 max={b.target}

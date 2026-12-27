@@ -9,7 +9,7 @@ import { updateState } from '@/lib/syncEngine';
 import { chargeStars } from '@/lib/spend';
 import { FEED_STAR_COST, WATER_STAR_COST, BATH_STAR_COST, VET_STAR_COST } from '@/lib/economy';
 import { PawPrint, Droplet, Utensils, Stethoscope, ShowerHead, Sparkles } from 'lucide-react';
-import { getUiLang, t } from '@/lib/i18n';
+import { getUiLang, t, shopItemName } from '@/lib/i18n';
 
 interface PetHospitalPageProps {
   state: AppState;
@@ -57,7 +57,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
         p.lastCheckup = new Date().toISOString();
       }
     });
-    showMessage(t(lang, 'pet.used', { name: item.name }));
+    showMessage(t(lang, 'pet.used', { name: shopItemName(lang, item) }));
   };
 
   /**
@@ -72,7 +72,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
       s.pets[selectedPet].hunger = Math.max(0, s.pets[selectedPet].hunger - 10);
       ok = true;
     });
-    showMessage(ok ? `喂了一点食物 −${FEED_STAR_COST}⭐` : `星星不够啦，还差 ${FEED_STAR_COST - state.stars} 颗`);
+    showMessage(ok ? t(lang, 'pet.fed', { n: FEED_STAR_COST }) : t(lang, 'pet.notEnoughStars', { n: FEED_STAR_COST - state.stars }));
   };
 
   const waterFree = () => {
@@ -82,7 +82,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
       s.pets[selectedPet].thirst = Math.max(0, s.pets[selectedPet].thirst - 10);
       ok = true;
     });
-    showMessage(ok ? `喝了一点水 −${WATER_STAR_COST}⭐` : `星星不够啦，还差 ${WATER_STAR_COST - state.stars} 颗`);
+    showMessage(ok ? t(lang, 'pet.watered', { n: WATER_STAR_COST }) : t(lang, 'pet.notEnoughStars', { n: WATER_STAR_COST - state.stars }));
   };
 
   const cleanPet = () => {
@@ -93,7 +93,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
       s.pets[selectedPet].happiness = Math.min(100, s.pets[selectedPet].happiness + 5);
       ok = true;
     });
-    showMessage(ok ? `洗了个澡，干净多了 −${BATH_STAR_COST}⭐` : `星星不够啦，还差 ${BATH_STAR_COST - state.stars} 颗`);
+    showMessage(ok ? t(lang, 'pet.bathed', { n: BATH_STAR_COST }) : t(lang, 'pet.notEnoughStars', { n: BATH_STAR_COST - state.stars }));
   };
 
   /** 生病了必须带去看病：15 星，健康回到 60 并立即痊愈 */
@@ -107,7 +107,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
       p.sicknessReason = undefined;
       ok = true;
     });
-    showMessage(ok ? `带去看病了，花了 ${VET_STAR_COST}⭐` : `星星不够看医生，还差 ${VET_STAR_COST - state.stars} 颗`);
+    showMessage(ok ? t(lang, 'pet.vetDone', { n: VET_STAR_COST }) : t(lang, 'pet.vetShort', { n: VET_STAR_COST - state.stars }));
   };
 
   // Inventory items by type
@@ -162,9 +162,9 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
           <div className="text-xs text-gray-400">
             {pet.breed === 'ragdoll' ? t(lang, 'pet.breedRagdoll') : t(lang, 'pet.breedBritish')}
           </div>
-          <div className="text-xs text-gray-500">{getMoodLabel(pet)}</div>
+          <div className="text-xs text-gray-500">{getMoodLabel(pet, lang)}</div>
           <div className="flex justify-center gap-1 mt-2 flex-wrap">
-            {getPetStatusTags(pet).map((tag, i) => (
+            {getPetStatusTags(pet, lang).map((tag, i) => (
               <StatusTag key={i} status={tag.status} text={tag.text} />
             ))}
           </div>
@@ -236,7 +236,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
                           return url ? (
                             <img
                               src={url}
-                              alt={def.name}
+                              alt={shopItemName(lang, def)}
                               width={20}
                               height={20}
                               loading="lazy"
@@ -253,7 +253,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
                           ) : <span className="text-xl">{def.icon}</span>;
                         })()}
                       </span>
-                      <span className="text-xs text-gray-600">{def.name} x{inv.quantity}</span>
+                      <span className="text-xs text-gray-600">{shopItemName(lang, def)} x{inv.quantity}</span>
                     </button>
                   );
                 })}
@@ -278,7 +278,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
                           return url ? (
                             <img
                               src={url}
-                              alt={def.name}
+                              alt={shopItemName(lang, def)}
                               width={20}
                               height={20}
                               loading="lazy"
@@ -295,7 +295,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
                           ) : <span className="text-xl">{def.icon}</span>;
                         })()}
                       </span>
-                      <span className="text-xs text-gray-600">{def.name} x{inv.quantity}</span>
+                      <span className="text-xs text-gray-600">{shopItemName(lang, def)} x{inv.quantity}</span>
                     </button>
                   );
                 })}
@@ -320,7 +320,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
                           return url ? (
                             <img
                               src={url}
-                              alt={def.name}
+                              alt={shopItemName(lang, def)}
                               width={20}
                               height={20}
                               loading="lazy"
@@ -337,7 +337,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
                           ) : <span className="text-xl">{def.icon}</span>;
                         })()}
                       </span>
-                      <span className="text-xs text-gray-600">{def.name} x{inv.quantity}</span>
+                      <span className="text-xs text-gray-600">{shopItemName(lang, def)} x{inv.quantity}</span>
                     </button>
                   );
                 })}

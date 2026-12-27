@@ -1,4 +1,6 @@
 import { SEED_MIN_GROW_HOURS } from './economy';
+import { t } from './i18n';
+import type { UiLang } from '@/types';
 
 const BASE = 'https://fscnzyihywubexjydxpz.supabase.co/storage/v1/object/public/stickers/pets/seeds';
 
@@ -58,12 +60,12 @@ export function seedGrowMs(seed: Seed): number {
   return Math.max(SEED_MIN_GROW_HOURS * 60, seed.growMin) * 60 * 1000;
 }
 
-/** 把生长时长写成孩子看得懂的话 */
-export function growText(seed: Seed): string {
+/** 把生长时长写成孩子看得懂的话（按界面语言显示：zh「20 小时」/ en「20 h」） */
+export function growText(seed: Seed, lang: UiLang = 'zh'): string {
   const h = Math.max(SEED_MIN_GROW_HOURS, Math.round(seed.growMin / 60));
-  if (h < 24) return `${h} 小时`;
+  if (h < 24) return t(lang, 'garden.hours', { h });
   const d = Math.round((h / 24) * 10) / 10;
-  return `${d} 天`;
+  return t(lang, 'garden.days', { d });
 }
 
 export function getSeedById(id: string): Seed | undefined {

@@ -433,6 +433,9 @@ export const shopItems: import('@/types').ShopItemDef[] = [
   { id: 'acc_item_umbrella', name: '小伞', type: 'accessory', cost: 15, icon: '☂️', description: '可爱的小伞', accessorySlot: 'item' },
 ];
 
+/** 对外统一别名：商城商品清单（英文显示映射见 i18n.ts SHOP_ITEM_EN，按 id 对应） */
+export const SHOP_ITEMS = shopItems;
+
 // Garden seeds
 export interface SeedType {
   id: string;

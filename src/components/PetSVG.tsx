@@ -1,4 +1,5 @@
-import type { Pet } from '@/types';
+import type { Pet, UiLang } from '@/types';
+import { moodLabel } from '@/lib/i18n';
 
 interface PetSVGProps {
   pet: Pet;
@@ -491,16 +492,8 @@ export function getExpression(pet: Pet): string {
   return 'idle';
 }
 
-export function getMoodLabel(pet: Pet): string {
-  const mood = getExpression(pet);
-  const labels: Record<string, string> = {
-    sick: '不太舒服',
-    hungry: '有点饿',
-    dirty: '有点脏',
-    happy: '开心',
-    idle: '呆呆的',
-  };
-  return labels[mood] || '呆呆的';
+export function getMoodLabel(pet: Pet, lang: UiLang = 'zh'): string {
+  return moodLabel(lang, getExpression(pet));
 }
 
 export function PetSVG({ pet, size = 250, showAccessories = true }: PetSVGProps) {

@@ -8,7 +8,7 @@ import { grantSideIncome, sideQuotaLeft } from '@/lib/sideIncome';
 import { SEED_MIN_GROW_HOURS, WEEKLY_SIDE_STAR_CAP } from '@/lib/economy';
 import { Flower2, Sprout, Sparkles } from 'lucide-react';
 import { weekLabel } from '@/lib/defaultState';
-import { getUiLang, t } from '@/lib/i18n';
+import { getUiLang, t, seedName } from '@/lib/i18n';
 
 interface GardenPageProps {
   state: AppState;
@@ -61,10 +61,11 @@ export function GardenPage({ state }: GardenPageProps) {
         s.garden.plots[index] = { seedId: selectedSeed, plantedAt: Date.now() };
       });
       setSelectedSeed(null);
+      const sName = seedName(lang, seed);
       if (sideQuotaLeft(state) <= 0) {
-        showToast(t(lang, 'garden.plantedQuota', { name: seed.name }));
+        showToast(t(lang, 'garden.plantedQuota', { name: sName }));
       } else {
-        showToast(t(lang, 'garden.planted', { name: seed.name }));
+        showToast(t(lang, 'garden.planted', { name: sName }));
       }
     } else {
       // Occupied plot — harvest if ready
@@ -79,10 +80,11 @@ export function GardenPage({ state }: GardenPageProps) {
           s.garden.plots[index] = { seedId: null, plantedAt: null };
           got = grantSideIncome(s, 'garden', seed.reward, `收获${seed.name}`);
         });
+        const sName = seedName(lang, seed);
         if (got > 0) {
-          showToast(t(lang, 'garden.harvested', { name: seed.name, n: got }));
+          showToast(t(lang, 'garden.harvested', { name: sName, n: got }));
         } else {
-          showToast(t(lang, 'garden.harvestedQuota', { name: seed.name }));
+          showToast(t(lang, 'garden.harvestedQuota', { name: sName }));
         }
       }
     }
@@ -140,7 +142,7 @@ export function GardenPage({ state }: GardenPageProps) {
                     <>
                       <img
                         src={seed.img}
-                        alt={seed.name}
+                        alt={seedName(lang, seed)}
                         loading="lazy"
                         className="object-contain"
                         style={{
@@ -198,7 +200,7 @@ export function GardenPage({ state }: GardenPageProps) {
                 <div className="flex items-center justify-center h-16">
                   <img
                     src={seed.img}
-                    alt={seed.name}
+                    alt={seedName(lang, seed)}
                     width={64}
                     height={64}
                     loading="lazy"
@@ -208,12 +210,12 @@ export function GardenPage({ state }: GardenPageProps) {
                     }}
                   />
                 </div>
-                <div className="text-xs font-medium text-gray-700 text-center mt-1">{seed.name}</div>
+                <div className="text-xs font-medium text-gray-700 text-center mt-1">{seedName(lang, seed)}</div>
                 <div className="flex items-center justify-center gap-0.5 mt-0.5">
                   <StarBadge amount={seed.cost} size="sm" />
                 </div>
                 <div className="text-[10px] text-center mt-0.5 text-emerald-600">
-                  +{seedProfit(seed)} · {growText(seed)}
+                  +{seedProfit(seed)} · {growText(seed, lang)}
                 </div>
               </button>
             );
@@ -222,7 +224,7 @@ export function GardenPage({ state }: GardenPageProps) {
       </div>
 
       {/* 每周小小设计师 · 审美灵感任务 */}
-      <WeeklyAestheticDesignCard state={state} showToast={showToast} />
+      <WeeklyAestheticDesignCard state={state} lang={lang} showToast={showToast} />
 
       {toast && (
         <div className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-gray-800 text-white px-4 py-2 rounded-xl text-sm z-40">
@@ -233,19 +235,59 @@ export function GardenPage({ state }: GardenPageProps) {
   );
 }
 
-const AESTHETIC_THEMES = [
-  { title: '春天野餐配色角', prompt: '在花园选 2–3 种颜色搭配的小植物，说说你为什么觉得它们放在一起好看？' },
-  { title: '对称小花坛', prompt: '试着用对称的方式摆一排花朵或果树，说说「对称」给你什么感觉？' },
-  { title: '暖色系阳光角', prompt: '挑出向日葵、番茄等暖暖的颜色种在一起，写一句你给这个角落起的名字和灵感！' },
-  { title: '留白呼吸小花园', prompt: '不用把每块地都种满，故意留出几块空地当「小草坪」，看看这样是不是更清爽？写下你的感受！' },
-  { title: '雨后清晨色系', prompt: '想象一场小雨刚停，花园里绿叶配亮黄花朵是什么样子？写一句画面感满满的描述！' },
-  { title: '给小猫选一束礼物花', prompt: '如果要从花园挑一株植物送给团团和蓝蓝，你会挑哪一种，搭配什么颜色的花盆？' },
+const AESTHETIC_THEMES: Array<{ titleZh: string; titleEn: string; promptZh: string; promptEn: string }> = [
+  {
+    titleZh: '春天野餐配色角',
+    titleEn: 'Spring Picnic Colour Corner',
+    promptZh: '在花园选 2–3 种颜色搭配的小植物，说说你为什么觉得它们放在一起好看？',
+    promptEn: 'Pick 2–3 small plants in the garden whose colours go well together, and tell us why you think they look lovely side by side.',
+  },
+  {
+    titleZh: '对称小花坛',
+    titleEn: 'Symmetrical Little Flowerbed',
+    promptZh: '试着用对称的方式摆一排花朵或果树，说说「对称」给你什么感觉？',
+    promptEn: 'Try arranging a row of flowers or fruit trees symmetrically, and describe how "symmetry" makes you feel.',
+  },
+  {
+    titleZh: '暖色系阳光角',
+    titleEn: 'Warm Sunny Corner',
+    promptZh: '挑出向日葵、番茄等暖暖的颜色种在一起，写一句你给这个角落起的名字和灵感！',
+    promptEn: 'Plant warm-coloured plants like sunflowers and tomatoes together, then write the name you would give this corner and your idea!',
+  },
+  {
+    titleZh: '留白呼吸小花园',
+    titleEn: 'A Breathing Garden with Space',
+    promptZh: '不用把每块地都种满，故意留出几块空地当「小草坪」，看看这样是不是更清爽？写下你的感受！',
+    promptEn: 'You do not have to fill every plot — leave a few empty ones as a little lawn on purpose. Does it feel fresher? Write down how you feel!',
+  },
+  {
+    titleZh: '雨后清晨色系',
+    titleEn: 'After-the-Rain Morning Colours',
+    promptZh: '想象一场小雨刚停，花园里绿叶配亮黄花朵是什么样子？写一句画面感满满的描述！',
+    promptEn: 'Imagine a light rain has just stopped: how do green leaves and bright yellow flowers look together? Write one vivid sentence!',
+  },
+  {
+    titleZh: '给小猫选一束礼物花',
+    titleEn: 'A Gift Bouquet for the Cats',
+    promptZh: '如果要从花园挑一株植物送给团团和蓝蓝，你会挑哪一种，搭配什么颜色的花盆？',
+    promptEn: 'If you were to pick one plant from the garden for Tuantuan and Lanlan, which would you choose, and what colour pot would you pair it with?',
+  },
 ];
 
-function WeeklyAestheticDesignCard({ state, showToast }: { state: AppState; showToast: (msg: string) => void }) {
+function WeeklyAestheticDesignCard({
+  state,
+  lang,
+  showToast,
+}: {
+  state: AppState;
+  lang: ReturnType<typeof getUiLang>;
+  showToast: (msg: string) => void;
+}) {
   const wk = weekLabel();
   const wkNum = Number((/W(\d+)/.exec(wk)?.[1]) ?? 0);
   const theme = AESTHETIC_THEMES[wkNum % AESTHETIC_THEMES.length];
+  const themeTitle = lang === 'en' ? theme.titleEn : theme.titleZh;
+  const themePrompt = lang === 'en' ? theme.promptEn : theme.promptZh;
   const storageKey = `star_island_garden_design_${wk}`;
   const savedIdea = state.gardenDesignLog?.[wk] || localStorage.getItem(storageKey) || '';
   const [draft, setDraft] = useState('');
@@ -253,7 +295,7 @@ function WeeklyAestheticDesignCard({ state, showToast }: { state: AppState; show
   const handleSubmit = () => {
     const clean = draft.replace(/\s/g, '');
     if (clean.length < 6) {
-      showToast('至少写 6 个字说说你的配色或设计灵感哦');
+      showToast(t(lang, 'garden.designShort'));
       return;
     }
     const text = draft.trim();
@@ -261,14 +303,14 @@ function WeeklyAestheticDesignCard({ state, showToast }: { state: AppState; show
     let got = 0;
     updateState((s) => {
       s.gardenDesignLog = { ...(s.gardenDesignLog ?? {}), [wk]: text };
-      got = grantSideIncome(s, 'garden', 6, `小小设计师：${theme.title}`);
+      got = grantSideIncome(s, 'garden', 6, `小小设计师：${theme.titleZh}`);
     });
     if (got > 0) {
-      showToast(`审美灵感已记录！+${got}⭐`);
+      showToast(t(lang, 'garden.designRecorded', { n: got }));
     } else if (sideQuotaLeft(state) <= 0) {
-      showToast('设计灵感已记录！（本周副业星已满）');
+      showToast(t(lang, 'garden.designRecordedQuota'));
     } else {
-      showToast('设计灵感已记录！');
+      showToast(t(lang, 'garden.designRecordedPlain'));
     }
   };
 
@@ -276,15 +318,15 @@ function WeeklyAestheticDesignCard({ state, showToast }: { state: AppState; show
     <Card className="p-4 bg-gradient-to-br from-rose-50 via-amber-50 to-emerald-50 border-amber-200 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
-          <Sparkles size={12} /> 本周小小设计师 · 审美灵感
+          <Sparkles size={12} /> {t(lang, 'garden.designBadge')}
         </span>
         <span className="text-[11px] font-bold text-amber-700">{wk}</span>
       </div>
-      <div className="text-sm font-black text-slate-800">主题：{theme.title}</div>
-      <div className="text-xs text-slate-600 leading-relaxed">{theme.prompt}</div>
+      <div className="text-sm font-black text-slate-800">{t(lang, 'garden.designTheme', { title: themeTitle })}</div>
+      <div className="text-xs text-slate-600 leading-relaxed">{themePrompt}</div>
       {savedIdea ? (
         <div className="rounded-xl bg-white/90 border border-amber-200 p-3 text-xs text-slate-700">
-          <div className="text-[11px] font-bold text-emerald-600 mb-1">本周审美手记：</div>
+          <div className="text-[11px] font-bold text-emerald-600 mb-1">{t(lang, 'garden.designNote')}</div>
           {savedIdea}
         </div>
       ) : (
@@ -293,7 +335,7 @@ function WeeklyAestheticDesignCard({ state, showToast }: { state: AppState; show
             type="text"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="写一句你的配色灵感或画面感受（≥6 字）…"
+            placeholder={t(lang, 'garden.designPh')}
             className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-300"
           />
           <button
@@ -301,7 +343,7 @@ function WeeklyAestheticDesignCard({ state, showToast }: { state: AppState; show
             onClick={handleSubmit}
             className="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition-colors"
           >
-            提交我的设计灵感（+6⭐）
+            {t(lang, 'garden.designSubmit')}
           </button>
         </div>
       )}

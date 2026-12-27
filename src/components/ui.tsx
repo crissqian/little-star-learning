@@ -1,4 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
+import type { UiLang } from '@/types';
+import { t } from '@/lib/i18n';
 
 export function Card({ children, className = '', onClick }: { children: ReactNode; className?: string; onClick?: () => void }) {
   return (
@@ -135,15 +137,15 @@ export function StatusTag({ status, text }: { status: 'good' | 'warning' | 'dang
   return <span className={`inline-block text-xs font-bold px-2.5 py-0.5 rounded-full border-2 ${colors[status]}`}>{text}</span>;
 }
 
-export function getPetStatusTags(pet: import('@/types').Pet) {
+export function getPetStatusTags(pet: import('@/types').Pet, lang: UiLang = 'zh') {
   const tags: { status: 'good' | 'warning' | 'danger'; text: string }[] = [];
-  if (pet.isSick) tags.push({ status: 'danger', text: '生病了' });
-  if (pet.hunger > 70) tags.push({ status: 'warning', text: '饿了' });
-  else if (pet.hunger < 30) tags.push({ status: 'good', text: '吃饱了' });
-  if (pet.thirst > 70) tags.push({ status: 'warning', text: '渴了' });
-  if (pet.happiness < 30) tags.push({ status: 'warning', text: '不开心' });
-  if (pet.cleanliness < 40) tags.push({ status: 'warning', text: '该洗澡了' });
-  if (!pet.accessories?.clothes) tags.push({ status: 'warning', text: '该添衣服了' });
-  if (pet.health > 80 && tags.length === 0) tags.push({ status: 'good', text: '健康' });
+  if (pet.isSick) tags.push({ status: 'danger', text: t(lang, 'pettag.sick') });
+  if (pet.hunger > 70) tags.push({ status: 'warning', text: t(lang, 'pettag.hungry') });
+  else if (pet.hunger < 30) tags.push({ status: 'good', text: t(lang, 'pettag.full') });
+  if (pet.thirst > 70) tags.push({ status: 'warning', text: t(lang, 'pettag.thirsty') });
+  if (pet.happiness < 30) tags.push({ status: 'warning', text: t(lang, 'pettag.unhappy') });
+  if (pet.cleanliness < 40) tags.push({ status: 'warning', text: t(lang, 'pettag.dirty') });
+  if (!pet.accessories?.clothes) tags.push({ status: 'warning', text: t(lang, 'pettag.needClothes') });
+  if (pet.health > 80 && tags.length === 0) tags.push({ status: 'good', text: t(lang, 'pettag.healthy') });
   return tags;
 }

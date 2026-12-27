@@ -262,6 +262,12 @@ export const zh = {
   'pet.barClean': '清洁',
   'pet.noItem': '背包里没有这个物品',
   'pet.used': '{name} 已使用！',
+  'pet.fed': '喂了一点食物 −{n}⭐',
+  'pet.notEnoughStars': '星星不够啦，还差 {n} 颗',
+  'pet.watered': '喝了一点水 −{n}⭐',
+  'pet.bathed': '洗了个澡，干净多了 −{n}⭐',
+  'pet.vetDone': '带去看病了，花了 {n}⭐',
+  'pet.vetShort': '星星不够看医生，还差 {n} 颗',
 
   // ── 花园 ──
   'garden.title': '星星花园',
@@ -351,6 +357,160 @@ export const zh = {
   'talent.dim.creativity': '创意',
   'talent.dim.music': '音乐',
   'talent.dim.sports': '运动',
+
+  // ── 第 2 轮补齐：勋章墙 ──
+  'badge.title': '荣誉勋章墙',
+  'badge.unlocked': '已解锁 {a} / {b}',
+  'badge.earned': '已获得',
+
+  // ── 第 2 轮补齐：小金库定期说明 ──
+  'bank.interestEvery': '每 {d} 天结一次息：+{n} ⭐',
+  'bank.interestQuotaPending': '利息已经算好了，等下周额度释放就到账（一分不会丢）',
+  'bank.interestToday': '今天就会结息，下次打开小金库就能看到',
+  'bank.interestInDays': '还有 {n} 天结息',
+  'bank.interestReal': '到期那天，利息会真的加到你的星星里（不是只改数字）',
+  'bank.addMidway': '中途再存：不用重新等，从第一次存的那天算',
+  'bank.withdrawAll': '全部取出再存：要重新计时（真银行也是这样）',
+
+  // ── 第 2 轮补齐：奖励页 ──
+  'rewards.rule1': '一周最多赚 {total} 颗',
+  'rewards.rule2': '（学习 {learn} + 副业 {side} + 家长 {parent}，平常大约能拿 400 颗）；两只猫咪一周大约要花 {pet} 颗，加上看病、买衣服、零食，一周花出去 150–200 颗才算正常。',
+  'rewards.rule3': '学习赚的是「收入」，账户里的是「存款」，',
+  'rewards.rule4': '存款够就能换',
+  'rewards.rule5': '。',
+  'rewards.source.journal': '写周记',
+  'rewards.source.garden': '花园收成',
+  'rewards.source.interest': '存款利息',
+  'rewards.source.parent': '家长奖励',
+
+  // ── 第 2 轮补齐：商城效果标签 ──
+  'shop.eff.hunger': '饥饿',
+  'shop.eff.thirst': '口渴',
+  'shop.eff.health': '健康',
+  'shop.eff.happy': '心情',
+  'shop.eff.clean': '清洁',
+
+  // ── 第 2 轮补齐：花园生长时长 / 小小设计师 ──
+  'garden.hours': '{h} 小时',
+  'garden.days': '{d} 天',
+  'garden.designBadge': '本周小小设计师 · 审美灵感',
+  'garden.designTheme': '主题：{title}',
+  'garden.designNote': '本周审美手记：',
+  'garden.designPh': '写一句你的配色灵感或画面感受（≥6 字）…',
+  'garden.designSubmit': '提交我的设计灵感（+6⭐）',
+  'garden.designShort': '至少写 6 个字说说你的配色或设计灵感哦',
+  'garden.designRecorded': '审美灵感已记录！+{n}⭐',
+  'garden.designRecordedQuota': '设计灵感已记录！（本周副业星已满）',
+  'garden.designRecordedPlain': '设计灵感已记录！',
+
+  // ── 第 2 轮补齐：首页科目名 / 宠物状态 / 周节奏提示 ──
+  'grid.chinese': '识字',
+  'grid.reading': '阅读',
+  'grid.english': '英语',
+  'grid.math': '数学',
+  'mood.happy': '开心',
+  'mood.hungry': '有点饿',
+  'mood.sick': '不太舒服',
+  'mood.dirty': '有点脏',
+  'mood.idle': '呆呆的',
+  'pettag.sick': '生病了',
+  'pettag.hungry': '饿了',
+  'pettag.full': '吃饱了',
+  'pettag.thirsty': '渴了',
+  'pettag.unhappy': '不开心',
+  'pettag.dirty': '该洗澡了',
+  'pettag.needClothes': '该添衣服了',
+  'pettag.healthy': '健康',
+  'home.parentReportTip': '查看家长学习报告与设置',
+  'home.tourTip': '查看 30 秒新手引导',
+  'home.listenTip': '语音播报今日伴学计划',
+  'home.dayTipActive': '周{l}：已打卡',
+  'home.dayTipShield': '周{l}：温和休息护盾保护',
+  'home.dayTipToday': '今天（周{l}）',
+  'home.dayTip': '周{l}',
+
+  // ── 第 2 轮补齐：演播厅外壳 + 语音转写语言 ──
+  'journal.title': '星光演播厅',
+  'journal.subtitle': '每天 3 分钟 · 像 Alpha School 一样练出自信表达力',
+  'journal.stage.news.name': '小岛新闻台',
+  'journal.stage.news.short': '小主播',
+  'journal.stage.news.tagline': '60 秒播报新鲜事 · 练观察与开场',
+  'journal.stage.pitch.name': '小老板路演',
+  'journal.stage.pitch.short': '小老板',
+  'journal.stage.pitch.tagline': '3 句话说服听众 · 练说服与财商',
+  'journal.stage.story.name': '故事大导演',
+  'journal.stage.story.short': '小导演',
+  'journal.stage.story.tagline': '抽 3 张卡编故事 · 练想象与画面感',
+  'journal.stage.debate.name': '小小辩论官',
+  'journal.stage.debate.short': '辩论官',
+  'journal.stage.debate.tagline': '亮观点摆理由 · 练逻辑与思辨',
+  'journal.voiceLangLabel': '语音转写语言',
+  'journal.voiceLangZh': '普通话',
+  'journal.voiceLangEn': 'English',
+  'journal.voiceLangNote': '说中文选普通话、说英文选 English（纯前端实时转写，不是中英翻译）',
+  'journal.changePrompt': '换个通告',
+  'journal.enterStudio': '进演播厅开播',
+  'journal.listenPrompt': '听通告',
+  'journal.stop': '停止',
+  'journal.archive': '📻 我的电台档案（{n} 期）',
+  'journal.archiveHint': '带小喇叭的都能回听原声',
+  'journal.empty': '还没有录过节目，点上方「进演播厅开播」录制你的第 1 期吧！',
+  'journal.growthTag': '成长周记',
+  'journal.edit': '编辑',
+  'journal.confirmDelete': '确定删除这期节目（{name}）吗？',
+  'journal.stopPlay': '停止播放',
+  'journal.replay': '回听原声 ({s}s)',
+  'journal.collapse': '收起',
+  'journal.published': '演播成功！{h}',
+  'journal.celQuota': ' 本次评 {n}⭐（本周副业星已赚满）',
+  'journal.celEarned': ' 到账 +{n}⭐！',
+  'journal.celUpdated': ' 节目已更新！',
+  'journal.backLobby': '← 返回演播厅大厅',
+  'journal.todayPrompt': '🎬 今日通告主题',
+  'journal.stopRead': '停止朗读',
+  'journal.hearStar': '听星宝念',
+  'journal.onAir': 'ON AIR 直播录音中 · {s}s / 60s',
+  'journal.audience': '星光演播厅 · 观众席',
+  'journal.leftSec': '还剩 {s}s',
+  'journal.director': '星宝导演',
+  'journal.audGold': '🏆 亮起金话筒啦！台下掌声雷动！',
+  'journal.audGood': '👏 讲得真顺畅！团团和蓝蓝听入迷啦～',
+  'journal.audListen': '👂 竖起小耳朵认真听你开播中…',
+  'journal.audDone': '🎉 刚才播报了 {s} 秒！点下方可以试听哦',
+  'journal.audReady': '🎙️ 观众已就座！点红色麦克风直接开口说吧',
+  'journal.cueTitle': '✨ 3 步发光提词卡（照着说，点卡片可填入开头句）',
+  'journal.unsupportedMic': '当前浏览器暂不支持麦克风，请用平板/手机主流浏览器打开，或直接点上面提词卡打字完成通告。',
+  'journal.stopBroadcast': '结束播报并生成录音（已说 {s} 秒）',
+  'journal.voiceOnly': '🎙️ 纯录音模式稳定录制中（已满 8 秒即可直接发布，爸妈能听到你的原声）',
+  'journal.startAgain': '🎙️ 重新开播（覆盖刚才的录音）',
+  'journal.startBroadcast': '🎙️ 一键开播（同步录音 + 实时字幕）',
+  'journal.clipReady': '录音已就绪（{s} 秒）',
+  'journal.clipHint': '发布后可随时回听，爸妈在家长端也能听见！',
+  'journal.clear': '清除',
+  'journal.liveCaption': '🎤 实时字幕：{text}',
+  'journal.scriptTitle': '📝 我的播报文稿（说完自动填入，也可自己改）',
+  'journal.stopDictate': '⏹ 停止补充',
+  'journal.startDictate': '🗣️ 补充语音转文字',
+  'journal.scriptPh': '点上方红色「一键开播」直接说出来，或者点提词卡拼出你的节目稿吧～',
+  'journal.charOk': '✅ 录音 {s} 秒达标 · 文稿 {c} 字',
+  'journal.charHint': '文稿 {c} / {min} 字（或录音满 8 秒）',
+  'journal.sideLeft': '本周副业星余量 {n}⭐',
+  'journal.moodLabel': '今日主播心情：',
+  'journal.estStars': '预计 +{n}⭐',
+  'journal.updateBtn': '更新本期节目',
+  'journal.publishBtn': '🎉 发布本期节目并领表达徽章',
+  'journal.footNote': '每天可发布 1 次领星（按表达表现发 1–{max}⭐，本周副业池上限 100⭐）。妈妈可以在家长端回听你的录音并给你点赞！',
+  'journal.errMic': '麦克风权限未开启，请点浏览器地址栏允许麦克风后再开播～',
+  'journal.errUnsupported': '当前浏览器不支持录音和语音识别，可以直接点下方提词卡或打字完成通告～',
+  'journal.errNoStt': '当前浏览器不支持语音转文字，可以直接录音或点提词卡输入',
+  'journal.errStopFirst': '先点「结束播报」停下麦克风，再发布节目哦～',
+  'journal.errEmpty': '点上面红色麦克风开口播报至少 8 秒，或者写满 30 字就可以发布啦！',
+  'journal.errTooShortAudio': '刚才录了 {s} 秒，再多说几句满 8 秒，或者补写到 {min} 字就能发布啦～',
+  'journal.errTooShortText': '还差 {n} 个字（或者直接开口录音满 8 秒也能发布！）',
+  'journal.errAlready': '今天已经在演播厅拿过一次星星啦，明天再来录新节目吧～',
+  'journal.errPlay': '这段录音暂时无法播放，请换个浏览器试试',
+  'journal.errAutoplay': '浏览器阻止了自动播放，请再点一次播放按钮',
+  'journal.toastDeleted': '节目已删除，同时退回了 {n}⭐',
 } as const;
 
 export type I18nKey = keyof typeof zh;
@@ -598,6 +758,12 @@ export const en: Record<I18nKey, string> = {
   'pet.barClean': 'Cleanliness',
   'pet.noItem': 'That item is not in your backpack',
   'pet.used': '{name} used!',
+  'pet.fed': 'Fed a little food −{n}⭐',
+  'pet.notEnoughStars': 'Not enough stars — {n} short',
+  'pet.watered': 'Gave some water −{n}⭐',
+  'pet.bathed': 'Bath time — much cleaner −{n}⭐',
+  'pet.vetDone': 'Visited the vet — cost {n}⭐',
+  'pet.vetShort': 'Not enough stars for the vet — {n} short',
 
   'garden.title': 'Star Garden',
   'garden.subtitle': 'Plant patiently · Harvest side-income stars',
@@ -682,6 +848,153 @@ export const en: Record<I18nKey, string> = {
   'talent.dim.creativity': 'Creativity',
   'talent.dim.music': 'Music',
   'talent.dim.sports': 'Sports',
+
+  'badge.title': 'Honor Badge Wall',
+  'badge.unlocked': 'Unlocked {a} / {b}',
+  'badge.earned': 'Earned',
+
+  'bank.interestEvery': 'Interest every {d} days: +{n} ⭐',
+  'bank.interestQuotaPending': "Interest is already calculated — it arrives when next week's allowance opens (not a single star is lost)",
+  'bank.interestToday': 'Interest settles today — open your piggy bank again to see it',
+  'bank.interestInDays': '{n} days until interest is paid',
+  'bank.interestReal': 'On payout day the interest is really added to your stars (not just a number on screen)',
+  'bank.addMidway': 'Add more midway: no need to wait again — it counts from your first deposit',
+  'bank.withdrawAll': 'Withdraw it all and deposit again: the clock restarts (real banks work the same way)',
+
+  'rewards.rule1': 'You can earn up to {total} stars a week',
+  'rewards.rule2': ' (learning {learn} + side income {side} + parent {parent}; about 400 in a normal week). Two cats cost about {pet} stars a week — with vet visits, clothes and treats, spending 150–200 stars a week is normal.',
+  'rewards.rule3': 'Stars from learning are "income"; what sits in your account is "savings" — ',
+  'rewards.rule4': 'if your savings are enough, you can redeem',
+  'rewards.rule5': '.',
+  'rewards.source.journal': 'Journal',
+  'rewards.source.garden': 'Garden harvest',
+  'rewards.source.interest': 'Savings interest',
+  'rewards.source.parent': 'Parent bonus',
+
+  'shop.eff.hunger': 'Hunger',
+  'shop.eff.thirst': 'Thirst',
+  'shop.eff.health': 'Health',
+  'shop.eff.happy': 'Mood',
+  'shop.eff.clean': 'Cleanliness',
+
+  'garden.hours': '{h} h',
+  'garden.days': '{d} days',
+  'garden.designBadge': 'Little Designer of the Week · Aesthetic Ideas',
+  'garden.designTheme': 'Theme: {title}',
+  'garden.designNote': "This week's design note:",
+  'garden.designPh': 'Write a line about your colour idea or how it feels (at least 6 characters)…',
+  'garden.designSubmit': 'Submit my design idea (+6⭐)',
+  'garden.designShort': 'Write at least 6 characters about your colour or design idea',
+  'garden.designRecorded': 'Design idea saved! +{n}⭐',
+  'garden.designRecordedQuota': "Design idea saved! (This week's side-income cap is full)",
+  'garden.designRecordedPlain': 'Design idea saved!',
+
+  'grid.chinese': 'Literacy',
+  'grid.reading': 'Reading',
+  'grid.english': 'English',
+  'grid.math': 'Math',
+  'mood.happy': 'Happy',
+  'mood.hungry': 'A little hungry',
+  'mood.sick': 'Not feeling well',
+  'mood.dirty': 'A bit dirty',
+  'mood.idle': 'Daydreaming',
+  'pettag.sick': 'Sick',
+  'pettag.hungry': 'Hungry',
+  'pettag.full': 'Well fed',
+  'pettag.thirsty': 'Thirsty',
+  'pettag.unhappy': 'Unhappy',
+  'pettag.dirty': 'Needs a bath',
+  'pettag.needClothes': 'Needs clothes',
+  'pettag.healthy': 'Healthy',
+  'home.parentReportTip': 'View parent report and settings',
+  'home.tourTip': 'Open the 30-second tour',
+  'home.listenTip': "Play today's learning plan",
+  'home.dayTipActive': '{l}: checked in',
+  'home.dayTipShield': '{l}: protected by a gentle rest shield',
+  'home.dayTipToday': 'Today ({l})',
+  'home.dayTip': '{l}',
+
+  'journal.title': 'Star Studio',
+  'journal.subtitle': '3 minutes a day · Build confident expression, Alpha School style',
+  'journal.stage.news.name': 'Island News Desk',
+  'journal.stage.news.short': 'Young Anchor',
+  'journal.stage.news.tagline': 'A 60-second news report · Practice observing and opening',
+  'journal.stage.pitch.name': 'Young Boss Pitch',
+  'journal.stage.pitch.short': 'Young Boss',
+  'journal.stage.pitch.tagline': 'Win listeners over in 3 sentences · Practice persuasion & money sense',
+  'journal.stage.story.name': 'Story Director',
+  'journal.stage.story.short': 'Little Director',
+  'journal.stage.story.tagline': 'Draw 3 cards to tell a story · Practice imagination & imagery',
+  'journal.stage.debate.name': 'Junior Debater',
+  'journal.stage.debate.short': 'Debater',
+  'journal.stage.debate.tagline': 'State your view and reasons · Practice logic & critical thinking',
+  'journal.voiceLangLabel': 'Transcription language',
+  'journal.voiceLangZh': '普通话',
+  'journal.voiceLangEn': 'English',
+  'journal.voiceLangNote': 'Speaking Chinese? Pick 普通话. Speaking English? Pick English. (Live transcription runs in your browser — it is not a translation tool.)',
+  'journal.changePrompt': 'Another prompt',
+  'journal.enterStudio': 'Enter the studio',
+  'journal.listenPrompt': 'Listen',
+  'journal.stop': 'Stop',
+  'journal.archive': '📻 My studio archive ({n} shows)',
+  'journal.archiveHint': 'Tap the speaker to replay any recording',
+  'journal.empty': 'No shows yet — tap "Enter the studio" above to record your first one!',
+  'journal.growthTag': 'Journal',
+  'journal.edit': 'Edit',
+  'journal.confirmDelete': 'Delete this episode ({name})?',
+  'journal.stopPlay': 'Stop',
+  'journal.replay': 'Replay ({s}s)',
+  'journal.collapse': 'Hide',
+  'journal.published': 'Published! {h}',
+  'journal.celQuota': " Scored {n}⭐ (this week's side-income cap is full)",
+  'journal.celEarned': ' +{n}⭐ added!',
+  'journal.celUpdated': ' Episode updated!',
+  'journal.backLobby': '← Back to the studio lobby',
+  'journal.todayPrompt': "🎬 Today's prompt",
+  'journal.stopRead': 'Stop reading',
+  'journal.hearStar': 'Hear Star read it',
+  'journal.onAir': 'ON AIR · Recording {s}s / 60s',
+  'journal.audience': 'Star Studio · Audience',
+  'journal.leftSec': '{s}s left',
+  'journal.director': 'Director Star',
+  'journal.audGold': '🏆 The golden mic lights up — thunderous applause!',
+  'journal.audGood': '👏 So smooth! Tuantuan and Lanlan are hooked~',
+  'journal.audListen': '👂 Ears up — listening to your show…',
+  'journal.audDone': '🎉 You just spoke for {s}s! Tap below to listen back',
+  'journal.audReady': '🎙️ The audience is seated! Tap the red mic and start talking',
+  'journal.cueTitle': '✨ 3 glowing cue cards (follow them; tap to add the opening line)',
+  'journal.unsupportedMic': 'This browser does not support the microphone. Open it in a mainstream tablet or phone browser, or tap the cue cards above and type your script.',
+  'journal.stopBroadcast': 'Finish and save recording ({s}s spoken)',
+  'journal.voiceOnly': '🎙️ Recording audio only (8 seconds is enough to publish — parents can hear your voice)',
+  'journal.startAgain': '🎙️ Record again (replaces the last take)',
+  'journal.startBroadcast': '🎙️ Start recording (audio + live captions)',
+  'journal.clipReady': 'Recording ready ({s}s)',
+  'journal.clipHint': 'You can replay it after publishing, and parents can hear it too!',
+  'journal.clear': 'Clear',
+  'journal.liveCaption': '🎤 Live captions: {text}',
+  'journal.scriptTitle': '📝 My script (fills in as you speak — you can edit it)',
+  'journal.stopDictate': '⏹ Stop dictating',
+  'journal.startDictate': '🗣️ Add speech-to-text',
+  'journal.scriptPh': 'Tap the red "Start recording" button above and just speak, or tap the cue cards to build your script~',
+  'journal.charOk': '✅ {s}s recording qualifies · {c} characters',
+  'journal.charHint': '{c} / {min} characters (or 8 seconds of recording)',
+  'journal.sideLeft': '{n}⭐ side-income left this week',
+  'journal.moodLabel': "Today's host mood:",
+  'journal.estStars': 'Est. +{n}⭐',
+  'journal.updateBtn': 'Update this episode',
+  'journal.publishBtn': '🎉 Publish this episode & earn expression badges',
+  'journal.footNote': 'You can publish once a day for stars (1–{max}⭐ based on your expression; weekly side-income cap 100⭐). Parents can replay your recording and give it a like!',
+  'journal.errMic': 'Microphone permission is off — allow the mic in your browser address bar, then start again~',
+  'journal.errUnsupported': 'This browser supports neither recording nor speech recognition — tap the cue cards below or type your script~',
+  'journal.errNoStt': 'This browser does not support speech-to-text — record audio or tap the cue cards instead',
+  'journal.errStopFirst': 'Tap "Finish and save recording" to stop the mic before publishing~',
+  'journal.errEmpty': 'Tap the red mic above and speak for at least 8 seconds, or write 30 characters to publish!',
+  'journal.errTooShortAudio': 'That was {s}s — keep talking to reach 8 seconds, or write up to {min} characters to publish~',
+  'journal.errTooShortText': '{n} more characters to go (or record 8 seconds and publish!)',
+  'journal.errAlready': "You've already earned stars in the studio today — come back tomorrow for a new show~",
+  'journal.errPlay': 'This recording cannot be played right now — try another browser',
+  'journal.errAutoplay': 'The browser blocked autoplay — tap the play button again',
+  'journal.toastDeleted': 'Episode deleted and {n}⭐ refunded',
 };
 
 const dictionaries: Record<UiLang, Record<I18nKey, string>> = { zh, en };
@@ -745,4 +1058,207 @@ export function trackLabel(lang: UiLang, track: LearningTrack): string {
 /** 是否为尚未接入题库的试点轨道（首页据此展示占位横幅，不编造假题库） */
 export function isPilotTrack(track?: LearningTrack): boolean {
   return track === 'overseas_zh0' || track === 'au_naplan_y3';
+}
+
+/* ==========================================================================
+ * 第 2 轮补齐：系统内置内容的「显示层英文映射」（按 id，不改存档数据）
+ * ========================================================================== */
+
+/** 首页三格 / 每日任务用的学科名（识字→Literacy、阅读→Reading、英语→English、数学→Math） */
+export const SUBJECT_LABEL_EN: Record<'chinese' | 'reading' | 'english' | 'math', string> = {
+  chinese: 'Literacy',
+  reading: 'Reading',
+  english: 'English',
+  math: 'Math',
+};
+
+const SUBJECT_LABEL_ZH: Record<'chinese' | 'reading' | 'english' | 'math', string> = {
+  chinese: '识字',
+  reading: '阅读',
+  english: '英语',
+  math: '数学',
+};
+
+export function subjectLabel(
+  lang: UiLang,
+  subject: 'chinese' | 'reading' | 'english' | 'math',
+): string {
+  return lang === 'en' ? SUBJECT_LABEL_EN[subject] : SUBJECT_LABEL_ZH[subject];
+}
+
+/** 荣誉勋章墙 8 枚徽章（按 badges.ts 的 id 映射） */
+export const BADGE_EN: Record<string, { name: string; desc: string; unit: string }> = {
+  streak_days: { name: 'Streak Keeper', desc: 'Learn and check in on 7 days', unit: 'days' },
+  total_correct: { name: '100-Question Detective', desc: 'Answer 100 questions correctly', unit: 'Qs' },
+  math_star: { name: 'Math Whiz', desc: 'Answer 30 math questions correctly', unit: 'Qs' },
+  reading_star: { name: 'Reading Professor', desc: 'Answer 20 reading & science questions correctly', unit: 'Qs' },
+  english_star: { name: 'English Star', desc: 'Answer 30 English questions correctly', unit: 'Qs' },
+  writer: { name: 'Little Author', desc: 'Write 3 weekly journal entries', unit: 'entries' },
+  banker: { name: 'Little Saver', desc: 'Save 100 stars in your piggy bank', unit: 'stars' },
+  caretaker: { name: 'Caring Pet Parent', desc: 'Keep all your cats healthy and happy', unit: 'cats' },
+};
+
+export function badgeText(
+  lang: UiLang,
+  id: string,
+  field: 'name' | 'desc' | 'unit',
+  fallback: string,
+): string {
+  if (lang !== 'en') return fallback;
+  return BADGE_EN[id]?.[field] ?? fallback;
+}
+
+/** 系统内置 6 个默认奖励（r1–r6）：仅当存档里的 reward.name 仍等于默认中文名时才映射英文 */
+export const REWARD_DEFAULT_NAMES: Record<string, { zh: string; en: string }> = {
+  r1: { zh: '看动画片20分钟', en: '20 mins Cartoon' },
+  r2: { zh: '去公园玩', en: 'Park Trip' },
+  r3: { zh: '选一个小玩具', en: 'Pick a Small Toy' },
+  r4: { zh: '吃一次冰激凌', en: 'Ice Cream Treat' },
+  r5: { zh: '去游乐场', en: 'Amusement Park' },
+  r6: { zh: '睡前多讲一个故事', en: 'Extra Bedtime Story' },
+};
+
+export function rewardDisplayName(lang: UiLang, reward: { id: string; name: string }): string {
+  if (lang !== 'en') return reward.name;
+  const def = REWARD_DEFAULT_NAMES[reward.id];
+  return def && reward.name === def.zh ? def.en : reward.name;
+}
+
+/** 商城全部商品（content.ts shopItems 的 id → 英文显示名/描述） */
+export const SHOP_ITEM_EN: Record<string, { name: string; description: string }> = {
+  food1: { name: 'Cat Food', description: 'Reduces hunger by 30' },
+  food2: { name: 'Dried Fish', description: 'Reduces hunger by 40, adds 10 happiness' },
+  drink1: { name: 'Fresh Water', description: 'Reduces thirst by 30' },
+  drink2: { name: 'Milk', description: 'Reduces thirst by 35, adds 5 health' },
+  med1: { name: 'Cold Medicine', description: 'Cures sickness' },
+  med2: { name: 'Vitamins', description: 'Adds 20 health' },
+  checkup1: { name: 'Health Checkup', description: 'Full checkup to prevent illness' },
+  toy1: { name: 'Yarn Ball', description: 'Adds 25 happiness' },
+  toy2: { name: 'Cat Teaser Wand', description: 'Adds 30 happiness' },
+  clean1: { name: 'Little Brush', description: 'Brushes the fur clean: cleanliness +25' },
+  clean2: { name: 'Bubble Bath', description: 'Bath time: cleanliness +50, happiness +5' },
+  acc_hat_crown: { name: 'Crown', description: 'A crown for your pet' },
+  acc_hat_cap: { name: 'Baseball Cap', description: 'A cap for your pet' },
+  acc_hat_bow: { name: 'Bow', description: 'A cute bow' },
+  acc_hat_santa: { name: 'Santa Hat', description: 'Holiday limited edition' },
+  acc_clo_scarf: { name: 'Scarf', description: 'A warm scarf' },
+  acc_clo_cape: { name: 'Cape', description: 'A superhero cape' },
+  acc_clo_sweater: { name: 'Sweater', description: 'A cosy sweater' },
+  acc_clo_uniform: { name: 'School Uniform', description: 'Primary school uniform' },
+  acc_item_ball: { name: 'Little Ball', description: 'A ball to play with' },
+  acc_item_fish: { name: 'Toy Fish', description: 'A little toy fish' },
+  acc_item_star: { name: 'Toy Star', description: 'A shining star' },
+  acc_item_umbrella: { name: 'Little Umbrella', description: 'A cute little umbrella' },
+};
+
+export function shopItemName(lang: UiLang, item: { id: string; name: string }): string {
+  if (lang !== 'en') return item.name;
+  return SHOP_ITEM_EN[item.id]?.name ?? item.name;
+}
+
+export function shopItemDesc(lang: UiLang, item: { id: string; description: string }): string {
+  if (lang !== 'en') return item.description;
+  return SHOP_ITEM_EN[item.id]?.description ?? item.description;
+}
+
+/** 猫咪贴纸包（stickers.ts STICKER_PACKS 的 id → 英文显示名/副标题） */
+export const STICKER_PACK_EN: Record<string, { name: string; subtitle: string }> = {
+  tuantuan: { name: 'Tuantuan Sticker Pack', subtitle: '5 mood stickers · yours forever' },
+  lanlan: { name: 'Lanlan Sticker Pack', subtitle: '5 mood stickers · yours forever' },
+};
+
+export function stickerPackName(lang: UiLang, pack: { id: string; name: string }): string {
+  if (lang !== 'en') return pack.name;
+  return STICKER_PACK_EN[pack.id]?.name ?? pack.name;
+}
+
+export function stickerPackSubtitle(lang: UiLang, pack: { id: string; subtitle: string }): string {
+  if (lang !== 'en') return pack.subtitle;
+  return STICKER_PACK_EN[pack.id]?.subtitle ?? pack.subtitle;
+}
+
+/** 花园种子（seeds.ts SEEDS 的 id → 英文显示名） */
+export const SEED_NAME_EN: Record<string, string> = {
+  carrot: 'Carrot',
+  sunflower: 'Sunflower',
+  tulip: 'Tulip',
+  strawberry: 'Strawberry',
+  blueberry: 'Blueberry',
+  tomato: 'Tomato',
+  corn: 'Corn',
+  pumpkin: 'Pumpkin',
+};
+
+export function seedName(lang: UiLang, seed: { id: string; name: string }): string {
+  if (lang !== 'en') return seed.name;
+  return SEED_NAME_EN[seed.id] ?? seed.name;
+}
+
+/** 演播厅 4 个舞台（expressionStudio.ts STUDIO_STAGES 的 id → 英文显示） */
+export const STUDIO_STAGE_EN: Record<string, { name: string; shortName: string; tagline: string }> = {
+  news: {
+    name: 'Island News Desk',
+    shortName: 'Young Anchor',
+    tagline: 'A 60-second news report · Practice observing and opening',
+  },
+  pitch: {
+    name: 'Young Boss Pitch',
+    shortName: 'Young Boss',
+    tagline: 'Win listeners over in 3 sentences · Practice persuasion & money sense',
+  },
+  story: {
+    name: 'Story Director',
+    shortName: 'Little Director',
+    tagline: 'Draw 3 cards to tell a story · Practice imagination & imagery',
+  },
+  debate: {
+    name: 'Junior Debater',
+    shortName: 'Debater',
+    tagline: 'State your view and reasons · Practice logic & critical thinking',
+  },
+};
+
+export function studioStageText(
+  lang: UiLang,
+  id: string,
+  field: 'name' | 'shortName' | 'tagline',
+  fallback: string,
+): string {
+  if (lang !== 'en') return fallback;
+  return STUDIO_STAGE_EN[id]?.[field] ?? fallback;
+}
+
+/** 演播厅语音转写语言：默认跟随 uiLang（zh → zh-CN，en → en-AU） */
+export type VoiceLang = 'zh-CN' | 'en-AU';
+
+export function defaultVoiceLang(lang: UiLang): VoiceLang {
+  return lang === 'en' ? 'en-AU' : 'zh-CN';
+}
+
+/** 星期标签：把 rhythmShield 的「一…日」映射成英文 Mon…Sun */
+const WEEKDAY_EN: Record<string, string> = {
+  一: 'Mon',
+  二: 'Tue',
+  三: 'Wed',
+  四: 'Thu',
+  五: 'Fri',
+  六: 'Sat',
+  日: 'Sun',
+};
+
+export function weekdayLabel(lang: UiLang, zhLabel: string): string {
+  if (lang !== 'en') return zhLabel;
+  return WEEKDAY_EN[zhLabel] ?? zhLabel;
+}
+
+/** 宠物心情标签（PetSVG getExpression 的 mood → 双语） */
+export function moodLabel(lang: UiLang, mood: string): string {
+  const key: Record<string, I18nKey> = {
+    happy: 'mood.happy',
+    hungry: 'mood.hungry',
+    sick: 'mood.sick',
+    dirty: 'mood.dirty',
+    idle: 'mood.idle',
+  };
+  return t(lang, key[mood] ?? 'mood.idle');
 }
