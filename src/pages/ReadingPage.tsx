@@ -11,6 +11,7 @@ import type { AppState } from '@/types';
 import { todayStr } from '@/lib/defaultState';
 import { useBank } from '@/lib/bank';
 import type { BankReading, BankBook } from '@/lib/bank';
+import { useHistoryPilot } from '@/lib/historyPilot';
 import { BookText, Check, X, ArrowLeft, Volume2 } from 'lucide-react';
 import { STAR_VALUE_MAIN } from '@/lib/economy';
 import { splitClauses, saveReadSeconds } from '@/lib/text';
@@ -21,6 +22,7 @@ export function ReadingPage({ state }: { state: AppState }) {
   const { data, loading, error } = useBank();
   const [tab, setTab] = useState<Tab>('reading');
   const [, setEarned] = useState(0);
+  const historyItems = useHistoryPilot(tab === 'extra');
 
   if (loading) {
     return (
@@ -86,11 +88,12 @@ export function ReadingPage({ state }: { state: AppState }) {
       {tab === 'reading' && <ReadingTab items={data.READING} state={state} onEarn={(n) => setEarned((e) => e + n)} />}
       {tab === 'book' && <BookTab items={data.BOOK} state={state} onEarn={(n) => setEarned((e) => e + n)} />}
       {tab === 'extra' && <ReadingTab items={[
+        ...historyItems,
         ...(data.ENCY ?? []).filter((r) => r.t !== '飞机为什么能飞').map((r, i) => ({ id: `ency-${i}`, t: r.t, lv: `科普 · ${r.cat}`, text: r.text, qs: r.qs })),
         ...(data.CLASSIC ?? []).map((r, i) => ({ id: `classic-${i}`, t: r.t, lv: `经典 · ${r.cat}`, text: r.text, qs: r.qs })),
         ...(data.WEEKLY ?? []).flatMap((group, gi) => group.a.map((r, i) => ({ id: `weekly-${gi}-${i}`, t: r.t, lv: `主题阅读 · ${group.tag}`, text: r.text, qs: r.qs }))),
       ]} state={state} onEarn={(n) => setEarned((e) => e + n)} />}
-      {tab === 'science' && <ScienceLabTab />}
+      {tab === 'science' && <ScienceLabTab state={state} />}
     </div>
   );
 }

@@ -29,6 +29,7 @@ import {
   WEEKLY_REST_SHIELDS,
   WEEKLY_ACTIVE_GOAL,
 } from '@/lib/rhythmShield';
+import { SCIENCE_LABS } from '@/components/ScienceLabTab';
 import type { AppState } from '@/types';
 
 const ROOT = resolve(__dirname, '../..');
@@ -302,5 +303,41 @@ describe('L2 硅谷雷达第 01 期：原生触感层与温和休息护盾护栏
     expect(res.shieldsUsed).toBe(0);
     expect(res.shieldsRemaining).toBe(WEEKLY_REST_SHIELDS);
     expect(res.days[4].status).toBe('today');
+  });
+});
+
+describe('L2 方案 A：科学实验台与中西历史试点分片护栏', () => {
+  it('科学实验台至少包含 6 个去重实验，且每项实验小考验答案合法', () => {
+    expect(SCIENCE_LABS.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(SCIENCE_LABS.map((l) => l.id)).size).toBe(SCIENCE_LABS.length);
+    for (const lab of SCIENCE_LABS) {
+      expect(lab.quiz.options.length).toBeGreaterThanOrEqual(3);
+      expect(lab.quiz.options).toContain(lab.quiz.answer);
+      expect(lab.quiz.why.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it('public/history_pilot.json 静态分片结构合法、含 7 篇精校中西历史且无重复 ID', () => {
+    const raw = readRepoFile('public/history_pilot.json');
+    const items = JSON.parse(raw) as {
+      id: string;
+      t: string;
+      lv: string;
+      text: string;
+      qs: { q: string; o: string[]; a: string; why: string }[];
+    }[];
+    expect(Array.isArray(items)).toBe(true);
+    expect(items.length).toBeGreaterThanOrEqual(7);
+    expect(new Set(items.map((x) => x.id)).size).toBe(items.length);
+    for (const item of items) {
+      expect(item.lv).toContain('中西历史');
+      expect(item.text.length).toBeGreaterThanOrEqual(150);
+      expect(item.text.length).toBeLessThanOrEqual(450);
+      expect(item.qs.length).toBeGreaterThanOrEqual(2);
+      for (const q of item.qs) {
+        expect(q.o).toContain(q.a);
+        expect(q.why.trim().length).toBeGreaterThan(0);
+      }
+    }
   });
 });
