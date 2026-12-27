@@ -49,6 +49,14 @@ const navItems: { id: Page; label: string; icon: typeof Home }[] = [
   { id: 'profile', label: '我的', icon: User },
 ];
 
+const mobileNavItems: { id: Page; label: string; icon: typeof Home; match: Page[] }[] = [
+  { id: 'home', label: '首页', icon: Home, match: ['home'] },
+  { id: 'literacy', label: '闯关', icon: BookOpen, match: ['literacy', 'reading', 'english', 'math', 'think'] },
+  { id: 'pethospital', label: '岛屿', icon: PawPrint, match: ['garden', 'pethospital', 'shop', 'rewards', 'bank', 'talent'] },
+  { id: 'journal', label: '演播厅', icon: BookText, match: ['journal'] },
+  { id: 'profile', label: '我的', icon: User, match: ['profile'] },
+];
+
 export default function App() {
   const [state, , loading, reinit] = useAppState();
   const [page, setPage] = useState<Page>('home');
@@ -166,7 +174,7 @@ export default function App() {
 
   const renderPage = () => {
     switch (page) {
-      case 'home': return <HomePage state={state} navigate={(p) => setPage(p as Page)} />;
+      case 'home': return <HomePage state={state} navigate={(p) => setPage(p as Page)} onOpenParent={() => setParentMode(true)} />;
       case 'literacy': return <LiteracyPage state={state} />;
       case 'reading': return <ReadingPage state={state} />;
       case 'english': return <EnglishPage state={state} familyCode={getStoredFamilyCode()} />;
@@ -191,7 +199,7 @@ export default function App() {
             }}
           />
         );
-      default: return <HomePage state={state} navigate={(p) => setPage(p as Page)} />;
+      default: return <HomePage state={state} navigate={(p) => setPage(p as Page)} onOpenParent={() => setParentMode(true)} />;
     }
   };
 
@@ -295,38 +303,22 @@ export default function App() {
         </div>
       )}
 
-      {/* Bottom nav (mobile) */}
+      {/* Bottom nav (mobile): 5-tab single row */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur border-t-2 border-slate-100 z-40 pb-safe">
-        <div className="grid grid-cols-6 gap-0.5 px-1 py-1 max-w-2xl mx-auto">
-          {navItems.slice(0, 6).map((item) => {
+        <div className="grid grid-cols-5 gap-1 px-2 py-1.5 max-w-2xl mx-auto">
+          {mobileNavItems.map((item) => {
             const Icon = item.icon;
+            const active = item.match.includes(page);
             return (
               <button
                 key={item.id}
                 onClick={() => setPage(item.id)}
                 className={`flex flex-col items-center gap-0.5 py-1.5 rounded-xl tactile-press ${
-                  page === item.id ? 'text-[#1CB0F6] bg-[#EFF9FF]' : 'text-slate-400'
+                  active ? 'text-[#1CB0F6] bg-[#EFF9FF]' : 'text-slate-400'
                 }`}
               >
                 <Icon size={20} />
-                <span className="text-[10px] font-bold">{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-        <div className="grid grid-cols-6 gap-0.5 px-1 pb-1 max-w-2xl mx-auto">
-          {navItems.slice(6).map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setPage(item.id)}
-                className={`flex flex-col items-center gap-0.5 py-1.5 rounded-xl tactile-press ${
-                  page === item.id ? 'text-[#1CB0F6] bg-[#EFF9FF]' : 'text-slate-400'
-                }`}
-              >
-                <Icon size={20} />
-                <span className="text-[10px] font-bold">{item.label}</span>
+                <span className="text-[11px] font-bold">{item.label}</span>
               </button>
             );
           })}

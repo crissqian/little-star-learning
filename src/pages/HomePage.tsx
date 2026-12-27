@@ -14,14 +14,15 @@ import { weeklyThinkingQuestions, thinkingSubmitted, weekThinkingStars } from '@
 import { THINKING_STAR_REWARD, WEEKLY_THINKING_STAR_CAP } from '@/lib/economy';
 import { OnboardingTour } from '@/components/OnboardingTour';
 import { CelebrationOverlay } from '@/components/CelebrationOverlay';
-import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, Check, Sparkles, Flame, Award, Lightbulb, Volume2, Brain, Eye, ArrowRight, HelpCircle, ShieldCheck } from 'lucide-react';
+import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, Check, Sparkles, Flame, Award, Lightbulb, Volume2, Brain, Eye, HelpCircle, ShieldCheck, BarChart3 } from 'lucide-react';
 
 interface HomePageProps {
   state: AppState;
   navigate: (page: string) => void;
+  onOpenParent?: () => void;
 }
 
-export function HomePage({ state, navigate }: HomePageProps) {
+export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
   const [selectedPet, setSelectedPet] = useState(0);
   const [freeOpen, setFreeOpen] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
@@ -125,6 +126,15 @@ export function HomePage({ state, navigate }: HomePageProps) {
               >
                 <Award size={11} /> {unlockedBadges}/{badges.length}
               </button>
+              {onOpenParent && (
+                <button
+                  onClick={onOpenParent}
+                  className="inline-flex items-center gap-0.5 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 active:scale-95 transition-transform"
+                  title="查看家长学习报告与设置"
+                >
+                  <BarChart3 size={11} /> 家长报告
+                </button>
+              )}
             </div>
             <div className="text-xs text-slate-400">
               {guestMode ? '游客试玩模式 · 仅存本机' : `家庭码: ${state.familyCode}`}
@@ -253,38 +263,6 @@ export function HomePage({ state, navigate }: HomePageProps) {
               {rhythm.weeklyGoalReached ? '已达标' : ''} · 休息护盾余 {rhythm.shieldsRemaining} 枚
             </span>
           </div>
-        </div>
-
-        {/* Agent 今日动态 3 步任务流 */}
-        <div className="mt-3 pt-2.5 border-t border-emerald-200/70 grid grid-cols-1 sm:grid-cols-3 gap-2">
-          {agentPlan.missions.map((m) => (
-            <button
-              key={m.step}
-              onClick={() => navigate(m.targetPage)}
-              className={`text-left rounded-xl px-2.5 py-2 border transition-all active:scale-[0.99] ${
-                m.done
-                  ? 'bg-white/60 border-slate-200 text-slate-400'
-                  : 'bg-white border-emerald-200 hover:border-sky-300 shadow-[0_2px_0_0_rgba(203,213,225,0.45)]'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-1 mb-0.5">
-                <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${
-                  m.done ? 'bg-slate-100 text-slate-400' : 'bg-[#E9F9DB] text-[#3B8C00]'
-                }`}>
-                  第{m.step}步 · {m.tag}
-                </span>
-                {m.done ? (
-                  <Check size={13} className="text-emerald-500" />
-                ) : (
-                  <ArrowRight size={13} className="text-sky-500" />
-                )}
-              </div>
-              <div className={`text-xs font-extrabold truncate ${m.done ? 'line-through text-slate-400' : 'text-slate-800'}`}>
-                {m.title}
-              </div>
-              <div className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">{m.reason}</div>
-            </button>
-          ))}
         </div>
       </Card>
 

@@ -341,3 +341,32 @@ describe('L2 方案 A：科学实验台与中西历史试点分片护栏', () =>
     }
   });
 });
+
+describe('L2 P0 体验与儿童内容安全护栏（2026-12-27 Review 固化）', () => {
+  it('public/bank_g2.json 的 CHARS 组词不含儿童不适或成人污染词', () => {
+    const raw = readRepoFile('public/bank_g2.json');
+    const data = JSON.parse(raw) as { CHARS: { z: string; p: string; w: string }[] };
+    const forbidden = [
+      '他妈的', '杀掉', '打死', '卖国贼', '走狗', '阴谋', '贪污',
+      '姨太太', '太监', '皇太极', '卵巢', '网吧', '酒吧', '淋巴',
+      '尿道', '糖尿病', '剥削', '吸烟', '酒杯', '甜酒', '草泥马', '滚蛋',
+    ];
+    for (const item of data.CHARS) {
+      for (const word of forbidden) {
+        expect(item.w, `生字「${item.z}」组词包含违禁词：${word}`).not.toContain(word);
+      }
+    }
+  });
+
+  it('移动端底栏收敛为 5 格单行，避免挤出第三行遮挡页面', () => {
+    const app = readRepoFile('src/App.tsx');
+    expect(app).toContain('mobileNavItems');
+    expect(app).toContain('grid-cols-5');
+    expect(app).not.toContain('navItems.slice(6)');
+  });
+
+  it('todayStr 与 weekLabel 使用设备本地时区，不再硬编码 Asia/Shanghai', () => {
+    const src = readRepoFile('src/lib/defaultState.ts');
+    expect(src).not.toContain('Asia/Shanghai');
+  });
+});
