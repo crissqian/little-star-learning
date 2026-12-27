@@ -107,6 +107,15 @@ export function migrateRewardCatalog(state: AppState): boolean {
 export function migrateAppState(state: AppState): boolean {
   let changed = false;
 
+  // 双语外壳 / 学习轨道：老存档缺字段时只补默认值，不覆盖用户已选设置，也不碰余额
+  if (!state.uiLang) {
+    state.uiLang = 'zh';
+    changed = true;
+  }
+  if (!state.learningTrack) {
+    state.learningTrack = 'cn_g2';
+    changed = true;
+  }
   if (!Array.isArray(state.sideIncomeLog)) {
     state.sideIncomeLog = [];
     changed = true;
@@ -170,6 +179,15 @@ export function migrateAppState(state: AppState): boolean {
 }
 
 export function createDefaultState(familyCode: string): AppState {
+  let initialLang: 'zh' | 'en' = 'zh';
+  try {
+    if (typeof window !== 'undefined' && window.localStorage?.getItem('lsl_ui_lang') === 'en') {
+      initialLang = 'en';
+    }
+  } catch {
+    // ignore storage errors
+  }
+
   return {
     familyCode,
     childName: '小朋友',
@@ -203,6 +221,8 @@ export function createDefaultState(familyCode: string): AppState {
     stickers: [],
     lastBackupDate: '',
     lastVetCheckDate: '',
+    uiLang: initialLang,
+    learningTrack: 'cn_g2',
     createdAt: new Date().toISOString(),
     rev: 0,
   };

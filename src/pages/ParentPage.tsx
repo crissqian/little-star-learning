@@ -15,6 +15,8 @@ import { grantSideIncome, sideQuotaLeft, setJournalStars, weekSideIncomeBySource
 import { weekLabel } from '@/lib/defaultState';
 import { weeklyThinkingQuestions, thinkingSubmitted, grantThinkingBonus } from '@/lib/thinking';
 import { THINKING_PARENT_BONUS } from '@/lib/economy';
+import { LocaleTrackSettings } from '@/components/LocaleTrackSettings';
+import { getUiLang, t } from '@/lib/i18n';
 
 interface ParentPageProps {
   state: AppState;
@@ -22,6 +24,7 @@ interface ParentPageProps {
 }
 
 export function ParentPage({ state, onExit }: ParentPageProps) {
+  const lang = getUiLang(state);
   const [tab, setTab] = useState<'overview' | 'report' | 'voice' | 'backups' | 'settings'>('report');
   const [parentEmail, setParentEmail] = useState<string>('');
   const [children, setChildren] = useState<ChildProfile[]>([]);
@@ -121,7 +124,7 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
                 : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
             }`}
           >
-            <ThumbsUp size={16} /> 好 (+{PARENT_PRAISE_STAR_REWARD}⭐)
+            <ThumbsUp size={16} /> {t(lang, 'parent.voiceGood', { n: PARENT_PRAISE_STAR_REWARD })}
           </button>
           <button
             onClick={() => {
@@ -135,7 +138,7 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
                 : 'bg-amber-50 text-amber-600 hover:bg-amber-100'
             }`}
           >
-            <ThumbsDown size={16} /> 需再练
+            <ThumbsDown size={16} /> {t(lang, 'parent.voiceNeedsWork')}
           </button>
         </div>
       </Card>
@@ -158,36 +161,36 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
   return (
     <div className="space-y-4">
       <PageBanner
-        title="家长中心"
-        subtitle="学习概况 · 语音批改 · 备份管理"
+        title={t(lang, 'parent.title')}
+        subtitle={t(lang, 'parent.subtitle')}
         theme="sky"
         mood="welcome"
         icon={<Shield size={15} />}
-        right={<Button variant="secondary" size="sm" onClick={onExit}>退出</Button>}
+        right={<Button variant="secondary" size="sm" onClick={onExit}>{t(lang, 'parent.exit')}</Button>}
       />
 
       {/* Tab bar */}
       <div className="flex gap-1.5">
         {[
-          { id: 'report', label: '周报', icon: FileBarChart2 },
-          { id: 'overview', label: '概览', icon: Shield },
-          { id: 'voice', label: '语音', icon: Volume2 },
-          { id: 'backups', label: '备份', icon: History },
-          { id: 'settings', label: '账号', icon: UserCog },
-        ].map((t) => {
-          const Icon = t.icon;
+          { id: 'report', label: t(lang, 'parent.tabReport'), icon: FileBarChart2 },
+          { id: 'overview', label: t(lang, 'parent.tabOverview'), icon: Shield },
+          { id: 'voice', label: t(lang, 'parent.tabVoice'), icon: Volume2 },
+          { id: 'backups', label: t(lang, 'parent.tabBackups'), icon: History },
+          { id: 'settings', label: t(lang, 'parent.tabSettings'), icon: UserCog },
+        ].map((tItem) => {
+          const Icon = tItem.icon;
           return (
             <button
-              key={t.id}
-              onClick={() => setTab(t.id as typeof tab)}
+              key={tItem.id}
+              onClick={() => setTab(tItem.id as typeof tab)}
               className={`flex-1 flex flex-col items-center gap-1 py-2 rounded-2xl text-xs font-extrabold transition-all ${
-                tab === t.id
+                tab === tItem.id
                   ? 'bg-[#1CB0F6] text-white border-b-4 border-[#118BC6]'
                   : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#84D8FF]'
               }`}
             >
               <Icon size={17} />
-              {t.label}
+              {tItem.label}
             </button>
           );
         })}
@@ -199,7 +202,7 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
             <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
               <div className="font-bold text-slate-800 flex items-center gap-1.5">
                 <Sparkles size={16} className="text-sky-500" />
-                星宝家长 AI 副驾驶诊断
+                {t(lang, 'parent.reportTitle')}
               </div>
               <button
                 onClick={() => {
@@ -211,7 +214,7 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
                 className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg bg-white border border-sky-200 text-sky-700 hover:bg-sky-50"
               >
                 {copiedShare ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
-                {copiedShare ? '已复制成长战报' : '复制本周战报分享'}
+                {copiedShare ? t(lang, 'parent.copiedShare') : t(lang, 'parent.copyShare')}
               </button>
             </div>
             <div className="text-sm font-semibold text-slate-700 mb-2">{copilot.headline}</div>
@@ -254,29 +257,29 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
       {tab === 'overview' && (
         <>
           <Card className="p-4">
-            <div className="font-bold text-gray-800 mb-3">孩子学习概况</div>
+            <div className="font-bold text-gray-800 mb-3">{t(lang, 'parent.overviewTitle')}</div>
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-sky-50 rounded-xl p-3">
                 <div className="text-2xl font-bold text-sky-600">
                   {state.answerRecords.reduce((a, b) => a + b.correct, 0)}
                 </div>
-                <div className="text-xs text-gray-400">累计答对</div>
+                <div className="text-xs text-gray-400">{t(lang, 'parent.totalCorrect')}</div>
               </div>
               <div className="bg-rose-50 rounded-xl p-3">
                 <div className="text-2xl font-bold text-rose-600">
                   {state.answerRecords.reduce((a, b) => a + b.wrong, 0)}
                 </div>
-                <div className="text-xs text-gray-400">累计答错</div>
+                <div className="text-xs text-gray-400">{t(lang, 'parent.totalWrong')}</div>
               </div>
               <div className="bg-amber-50 rounded-xl p-3">
                 <div className="text-2xl font-bold text-amber-600">{state.stars}</div>
-                <div className="text-xs text-gray-400">当前星星</div>
+                <div className="text-xs text-gray-400">{t(lang, 'parent.currentStars')}</div>
               </div>
               <div className="bg-emerald-50 rounded-xl p-3">
                 <div className="text-2xl font-bold text-emerald-600">
                   {state.bank.checking + state.bank.fixed}
                 </div>
-                <div className="text-xs text-gray-400">储蓄星星</div>
+                <div className="text-xs text-gray-400">{t(lang, 'parent.savedStars')}</div>
               </div>
             </div>
           </Card>
@@ -392,7 +395,7 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
       {tab === 'voice' && (
         <>
           <Card className="p-4">
-            <div className="font-bold text-gray-800 mb-2">录音批改</div>
+            <div className="font-bold text-gray-800 mb-2">{t(lang, 'parent.voiceTitle')}</div>
             <div className="text-sm text-gray-400 leading-relaxed">
               听一遍，点「好」给 {PARENT_PRAISE_STAR_REWARD} 颗星，点「需再练」不发星。同一条录音只发一次。
             </div>
@@ -431,7 +434,7 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
       {tab === 'backups' && (
         <>
           <Card className="p-4">
-            <div className="font-bold text-gray-800 mb-2">每日自动快照</div>
+            <div className="font-bold text-gray-800 mb-2">{t(lang, 'parent.backupsTitle')}</div>
             <div className="text-sm text-gray-400">
               系统每天首次打开时自动创建一条备份快照，保留 30 天。点击下方任意备份可回滚到该版本。
             </div>
@@ -442,7 +445,7 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
 
           <div className="space-y-2">
             {backups.length === 0 && (
-              <Card className="p-6 text-center text-gray-400 text-sm">还没有备份记录</Card>
+              <Card className="p-6 text-center text-gray-400 text-sm">{t(lang, 'parent.backupsEmpty')}</Card>
             )}
             {backups.map((b) => (
               <Card key={b.id} className="p-3">
@@ -458,20 +461,20 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
                     variant="secondary"
                     onClick={() => setRestoreConfirm(b)}
                   >
-                    <RotateCcw size={14} className="mr-1" /> 回滚
+                    <RotateCcw size={14} className="mr-1" /> {t(lang, 'parent.rollback')}
                   </Button>
                 </div>
               </Card>
             ))}
           </div>
 
-          <Modal open={!!restoreConfirm} onClose={() => setRestoreConfirm(null)} title="确认回滚">
+          <Modal open={!!restoreConfirm} onClose={() => setRestoreConfirm(null)} title={t(lang, 'parent.rollbackConfirmTitle')}>
             {restoreConfirm && (
               <div className="text-center space-y-3">
                 <div className="flex justify-center">
                   <AlertTriangle className="text-amber-500" size={48} />
                 </div>
-                <div className="font-bold text-gray-800">确定要回滚吗？</div>
+                <div className="font-bold text-gray-800">{t(lang, 'parent.rollbackConfirmBody')}</div>
                 <div className="text-sm text-gray-400">
                   将恢复到 {new Date(restoreConfirm.created_at).toLocaleString('zh-CN')} 的版本。
                   当前状态会被覆盖（但会先创建一条新备份）。
@@ -481,10 +484,10 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
                 )}
                 <div className="flex gap-2">
                   <Button variant="secondary" className="flex-1" onClick={() => setRestoreConfirm(null)}>
-                    取消
+                    {t(lang, 'parent.cancel')}
                   </Button>
                   <Button variant="danger" className="flex-1" onClick={() => handleRestore(restoreConfirm)}>
-                    确认回滚
+                    {t(lang, 'parent.confirmRollback')}
                   </Button>
                 </div>
               </div>
@@ -495,13 +498,16 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
 
       {tab === 'settings' && (
         <>
+          {/* 界面语言 + 学习轨道 */}
+          <LocaleTrackSettings state={state} />
+
           <Card className="p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div className="font-bold text-gray-800 flex items-center gap-1.5">
                 <Users size={16} className="text-sky-500" />
-                家长账号与多孩档案隔离
+                {t(lang, 'parent.settingsAccount')}
               </div>
-              <span className="text-xs font-mono text-gray-400">当前码：{state.familyCode}</span>
+              <span className="text-xs font-mono text-gray-400">{t(lang, 'parent.currentCode', { code: state.familyCode })}</span>
             </div>
             {parentEmail ? (
               <div className="space-y-2.5">
@@ -556,7 +562,7 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
                         }
                       }}
                     >
-                      <Plus size={14} className="inline mr-0.5" /> 添加
+                      <Plus size={14} className="inline mr-0.5" /> {t(lang, 'parent.addChild')}
                     </Button>
                   </div>
                 )}
@@ -570,19 +576,19 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
                     window.location.reload();
                   }}
                 >
-                  <LogOut size={14} className="inline mr-1" /> 退出当前家长账号
+                  <LogOut size={14} className="inline mr-1" /> {t(lang, 'parent.signOut')}
                 </Button>
               </div>
             ) : (
               <div className="text-xs text-amber-700 bg-amber-50 rounded-xl p-3 space-y-2">
-                <div>当前以家庭码模式运行（{state.familyCode}）。如需跨设备隔离同步与多孩管理，可退出后使用「家长邮箱」注册登录并认领此家庭码。</div>
+                <div>{t(lang, 'parent.familyModeTip', { code: state.familyCode })}</div>
               </div>
             )}
           </Card>
 
           <Card className="p-4 space-y-4">
             <div>
-              <div className="font-bold text-gray-800 mb-1">孩子姓名</div>
+              <div className="font-bold text-gray-800 mb-1">{t(lang, 'parent.childName')}</div>
               <input
                 type="text"
                 value={state.childName}
@@ -593,7 +599,7 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
               />
             </div>
             <div>
-              <div className="font-bold text-gray-800 mb-1">头像</div>
+              <div className="font-bold text-gray-800 mb-1">{t(lang, 'parent.avatar')}</div>
               <div className="flex gap-2 flex-wrap">
                 {['🌟', '👦', '👧', '🐱', '🐰', '🦊', '🐼', '🦁'].map((a) => (
                   <button
@@ -612,7 +618,7 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
 
           <Card className="p-4 space-y-3">
             <div>
-              <div className="font-bold text-gray-800 mb-1">星星余额修正</div>
+              <div className="font-bold text-gray-800 mb-1">{t(lang, 'parent.starFix')}</div>
               <div className="text-xs text-gray-500 mb-2 leading-relaxed">
                 当前 {state.stars} 颗。用于换设备、误扣或补发时手工校正，改完立即生效并同步到云端。
               </div>
@@ -639,25 +645,24 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
                     setStarSaved(true);
                   }}
                 >
-                  保存
+                  {t(lang, 'parent.save')}
                 </Button>
               </div>
-              {starSaved && <div className="text-xs text-emerald-600 mt-1">已保存</div>}
+              {starSaved && <div className="text-xs text-emerald-600 mt-1">{t(lang, 'parent.saved')}</div>}
             </div>
           </Card>
 
           <Card className="p-4">
-            <div className="font-bold text-gray-800 mb-2">隐私与数据安全</div>
+            <div className="font-bold text-gray-800 mb-2">{t(lang, 'parent.privacyTitle')}</div>
             <ul className="space-y-1 text-sm text-gray-500">
-              <li>• 零广告、零第三方行为追踪，不向第三方出售数据</li>
-              <li>• 家长后台采用口算家长门保护，防止低龄儿童误改设置</li>
-              <li>• 家庭数据独立隔离，支持每日备份与手动 JSON 导出</li>
+              <li>{t(lang, 'parent.privacy1')}</li>
+              <li>{t(lang, 'parent.privacy2')}</li>
+              <li>{t(lang, 'parent.privacy3')}</li>
               <li>
-                • 如需彻底删除账号与儿童学习记录，请查阅{' '}
+                {t(lang, 'parent.privacy4')}{' '}
                 <a href="/privacy.html" target="_blank" rel="noopener noreferrer" className="text-sky-600 underline font-semibold">
-                  隐私政策 / Privacy Policy
-                </a>{' '}
-                或联系 crissqian@icloud.com
+                  {t(lang, 'profile.privacy')}
+                </a>
               </li>
             </ul>
           </Card>

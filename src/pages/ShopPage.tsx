@@ -8,25 +8,27 @@ import { chargeStars } from '@/lib/spend';
 import { STICKER_PACKS } from '@/lib/stickers';
 import { SHOP_ICONS } from '@/lib/shopIcons';
 import { ShoppingBag, Check } from 'lucide-react';
+import { getUiLang, t } from '@/lib/i18n';
 
 interface ShopPageProps {
   state: AppState;
 }
 
 export function ShopPage({ state }: ShopPageProps) {
+  const lang = getUiLang(state);
   const [filter, setFilter] = useState<string>('all');
   const [selected, setSelected] = useState<ShopItemDef | null>(null);
   const [bought, setBought] = useState(false);
   const [stickerMsg, setStickerMsg] = useState('');
 
   const categories = [
-    { id: 'all', label: '全部' },
-    { id: 'food', label: '食物' },
-    { id: 'drink', label: '饮水' },
-    { id: 'medicine', label: '药品' },
-    { id: 'checkup', label: '体检' },
-    { id: 'toy', label: '玩具' },
-    { id: 'accessory', label: '配饰' },
+    { id: 'all', label: t(lang, 'shop.catAll') },
+    { id: 'food', label: t(lang, 'shop.catFood') },
+    { id: 'drink', label: t(lang, 'shop.catDrink') },
+    { id: 'medicine', label: t(lang, 'shop.catMedicine') },
+    { id: 'checkup', label: t(lang, 'shop.catCheckup') },
+    { id: 'toy', label: t(lang, 'shop.catToy') },
+    { id: 'accessory', label: t(lang, 'shop.catAccessory') },
   ];
 
   const filtered = filter === 'all' ? shopItems : shopItems.filter((i) => i.type === filter);
@@ -51,7 +53,7 @@ export function ShopPage({ state }: ShopPageProps) {
   const handleBuyStickerPack = (packId: string, price: number) => {
     if (state.stickers.includes(packId)) return;
     if (state.stars < price) {
-      setStickerMsg('星星余额不足');
+      setStickerMsg(t(lang, 'shop.stickerNoStars'));
       setTimeout(() => setStickerMsg(''), 2000);
       return;
     }
@@ -59,15 +61,15 @@ export function ShopPage({ state }: ShopPageProps) {
       if (!chargeStars(s, price)) return;
       if (!s.stickers.includes(packId)) s.stickers.push(packId);
     });
-    setStickerMsg('解锁成功！贴纸已加入收藏');
+    setStickerMsg(t(lang, 'shop.stickerOk'));
     setTimeout(() => setStickerMsg(''), 2000);
   };
 
   return (
     <div className="space-y-4">
       <PageBanner
-        title="星星商城"
-        subtitle="给猫咪挑粮食、玩具与可爱贴纸"
+        title={t(lang, 'shop.title')}
+        subtitle={t(lang, 'shop.subtitle')}
         theme="indigo"
         mood="cheer"
         icon={<ShoppingBag size={15} />}
@@ -130,7 +132,7 @@ export function ShopPage({ state }: ShopPageProps) {
                   className="w-full mt-2"
                   onClick={() => handleBuy(item)}
                 >
-                  {canAfford ? '购买' : '星星不够'}
+                  {canAfford ? t(lang, 'shop.buy') : t(lang, 'shop.notEnough')}
                 </Button>
               </div>
             </Card>
@@ -142,7 +144,7 @@ export function ShopPage({ state }: ShopPageProps) {
       <div className="pt-2">
         <div className="flex items-center gap-2 mb-3">
           <span className="text-lg">🎨</span>
-          <h3 className="font-bold text-gray-800">猫咪贴纸包</h3>
+          <h3 className="font-bold text-gray-800">{t(lang, 'shop.stickerPacks')}</h3>
         </div>
         <div className="grid grid-cols-2 gap-3">
           {STICKER_PACKS.map((pack) => {
@@ -170,7 +172,7 @@ export function ShopPage({ state }: ShopPageProps) {
                   </div>
                   {owned ? (
                     <div className="w-full mt-2 py-2 rounded-xl bg-emerald-50 text-emerald-600 text-sm font-medium flex items-center justify-center gap-1">
-                      <Check size={14} /> 已获得
+                      <Check size={14} /> {t(lang, 'shop.owned')}
                     </div>
                   ) : (
                     <Button
@@ -180,7 +182,7 @@ export function ShopPage({ state }: ShopPageProps) {
                       className="w-full mt-2"
                       onClick={() => handleBuyStickerPack(pack.id, pack.price)}
                     >
-                      {canAfford ? '解锁' : '星星不够'}
+                      {canAfford ? t(lang, 'shop.unlock') : t(lang, 'shop.notEnough')}
                     </Button>
                   )}
                 </div>
@@ -194,7 +196,7 @@ export function ShopPage({ state }: ShopPageProps) {
       </div>
 
       {/* Buy confirmation modal */}
-      <Modal open={!!selected} onClose={() => setSelected(null)} title="确认购买">
+      <Modal open={!!selected} onClose={() => setSelected(null)} title={t(lang, 'shop.confirmBuy')}>
         {selected && !bought && (
           <div className="text-center">
             <div className="flex items-center justify-center h-20 mb-3">
@@ -226,17 +228,17 @@ export function ShopPage({ state }: ShopPageProps) {
               className="w-full"
               onClick={confirmBuy}
             >
-              确认购买 ({state.stars >= selected.cost ? '够了' : '星星不够'})
+              {t(lang, 'shop.confirmBuyBtn', { s: state.stars >= selected.cost ? t(lang, 'shop.enough') : t(lang, 'shop.notEnough') })}
             </Button>
           </div>
         )}
         {selected && bought && (
           <div className="text-center">
             <div className="text-5xl mb-3">🎉</div>
-            <div className="font-bold text-lg text-gray-800">购买成功！</div>
-            <div className="text-sm text-gray-400 mt-1">已放入背包</div>
+            <div className="font-bold text-lg text-gray-800">{t(lang, 'shop.bought')}</div>
+            <div className="text-sm text-gray-400 mt-1">{t(lang, 'shop.inBag')}</div>
             <Button className="w-full mt-4" onClick={() => setSelected(null)}>
-              <Check size={16} className="mr-1" /> 好的
+              <Check size={16} className="mr-1" /> {t(lang, 'shop.ok')}
             </Button>
           </div>
         )}

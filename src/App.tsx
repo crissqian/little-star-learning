@@ -5,6 +5,8 @@ import { captureRefParam } from '@/lib/analytics';
 import { isValidFamilyCode } from '@/lib/supabaseClient';
 import { AuthEntry } from '@/components/AuthEntry';
 import { HomePage } from '@/pages/HomePage';
+import { getUiLang, t, trackSubtitle, type I18nKey } from '@/lib/i18n';
+import type { UiLang } from '@/types';
 
 const LiteracyPage = lazy(() => import('@/pages/LiteracyPage').then((m) => ({ default: m.LiteracyPage })));
 const ReadingPage = lazy(() => import('@/pages/ReadingPage').then((m) => ({ default: m.ReadingPage })));
@@ -21,8 +23,8 @@ const MathPage = lazy(() => import('@/pages/MathPage').then((m) => ({ default: m
 const ParentPage = lazy(() => import('@/pages/ParentPage').then((m) => ({ default: m.ParentPage })));
 const ThinkingPage = lazy(() => import('@/pages/ThinkingPage').then((m) => ({ default: m.ThinkingPage })));
 
-const PageFallback = () => (
-  <div className="py-16 text-center text-sm font-bold text-slate-400">正在打开模块…</div>
+const PageFallback = ({ lang }: { lang: UiLang }) => (
+  <div className="py-16 text-center text-sm font-bold text-slate-400">{t(lang, 'fallback.loading')}</div>
 );
 import { Button } from '@/components/ui';
 import { MascotSVG } from '@/components/MascotSVG';
@@ -33,28 +35,28 @@ type Page =
   | 'garden' | 'pethospital' | 'rewards' | 'bank' | 'talent' | 'journal'
   | 'parent' | 'think';
 
-const navItems: { id: Page; label: string; icon: typeof Home }[] = [
-  { id: 'home', label: '首页', icon: Home },
-  { id: 'literacy', label: '识字', icon: BookOpen },
-  { id: 'reading', label: '阅读', icon: BookText },
-  { id: 'english', label: '英语', icon: Languages },
-  { id: 'math', label: '数学', icon: Calculator },
-  { id: 'garden', label: '花园', icon: Flower2 },
-  { id: 'pethospital', label: '宠物', icon: PawPrint },
-  { id: 'shop', label: '商城', icon: ShoppingBag },
-  { id: 'rewards', label: '奖励', icon: Gift },
-  { id: 'bank', label: '金库', icon: PiggyBank },
-  { id: 'talent', label: '天赋', icon: Radar },
-  { id: 'journal', label: '演播厅', icon: BookText },
-  { id: 'profile', label: '我的', icon: User },
+const navItems: { id: Page; labelKey: I18nKey; icon: typeof Home }[] = [
+  { id: 'home', labelKey: 'nav.home', icon: Home },
+  { id: 'literacy', labelKey: 'nav.literacy', icon: BookOpen },
+  { id: 'reading', labelKey: 'nav.reading', icon: BookText },
+  { id: 'english', labelKey: 'nav.english', icon: Languages },
+  { id: 'math', labelKey: 'nav.math', icon: Calculator },
+  { id: 'garden', labelKey: 'nav.garden', icon: Flower2 },
+  { id: 'pethospital', labelKey: 'nav.pethospital', icon: PawPrint },
+  { id: 'shop', labelKey: 'nav.shop', icon: ShoppingBag },
+  { id: 'rewards', labelKey: 'nav.rewards', icon: Gift },
+  { id: 'bank', labelKey: 'nav.bank', icon: PiggyBank },
+  { id: 'talent', labelKey: 'nav.talent', icon: Radar },
+  { id: 'journal', labelKey: 'nav.journal', icon: BookText },
+  { id: 'profile', labelKey: 'nav.profile', icon: User },
 ];
 
-const mobileNavItems: { id: Page; label: string; icon: typeof Home; match: Page[] }[] = [
-  { id: 'home', label: '首页', icon: Home, match: ['home'] },
-  { id: 'literacy', label: '闯关', icon: BookOpen, match: ['literacy', 'reading', 'english', 'math', 'think'] },
-  { id: 'pethospital', label: '岛屿', icon: PawPrint, match: ['garden', 'pethospital', 'shop', 'rewards', 'bank', 'talent'] },
-  { id: 'journal', label: '演播厅', icon: BookText, match: ['journal'] },
-  { id: 'profile', label: '我的', icon: User, match: ['profile'] },
+const mobileNavItems: { id: Page; labelKey: I18nKey; icon: typeof Home; match: Page[] }[] = [
+  { id: 'home', labelKey: 'mnav.home', icon: Home, match: ['home'] },
+  { id: 'literacy', labelKey: 'mnav.literacy', icon: BookOpen, match: ['literacy', 'reading', 'english', 'math', 'think'] },
+  { id: 'pethospital', labelKey: 'mnav.island', icon: PawPrint, match: ['garden', 'pethospital', 'shop', 'rewards', 'bank', 'talent'] },
+  { id: 'journal', labelKey: 'mnav.journal', icon: BookText, match: ['journal'] },
+  { id: 'profile', labelKey: 'mnav.profile', icon: User, match: ['profile'] },
 ];
 
 export default function App() {
@@ -114,6 +116,7 @@ export default function App() {
 
   const storedCode = getStoredFamilyCode();
   const hasValidStoredCode = isValidFamilyCode(storedCode);
+  const lang = getUiLang(state);
 
   if (needFamilyCode || (!hasValidStoredCode && !loading)) {
     return (
@@ -133,7 +136,7 @@ export default function App() {
           {err ? (
             <>
               <div className="text-5xl mb-3">⚠️</div>
-              <div className="text-slate-700 font-extrabold mb-2">加载出错</div>
+              <div className="text-slate-700 font-extrabold mb-2">{t(lang, 'loading.error')}</div>
               <div className="text-sm text-rose-500 bg-rose-50 border-2 border-rose-200 rounded-2xl px-4 py-2 max-w-xs">{err}</div>
               <Button
                 className="mt-4"
@@ -144,14 +147,14 @@ export default function App() {
                   window.location.reload();
                 }}
               >
-                重新输入家庭码
+                {t(lang, 'loading.retry')}
               </Button>
             </>
           ) : (
             <>
               <MascotSVG mood="think" size={124} className="animate-mascot-float mx-auto mb-2" />
-              <div className="text-slate-600 font-extrabold text-base">星宝正在准备今天的题目...</div>
-              <div className="text-xs text-slate-400 mt-1">小星星学习岛加载中</div>
+              <div className="text-slate-600 font-extrabold text-base">{t(lang, 'loading.title')}</div>
+              <div className="text-xs text-slate-400 mt-1">{t(lang, 'loading.sub')}</div>
             </>
           )}
         </div>
@@ -164,7 +167,7 @@ export default function App() {
     return (
       <div className="min-h-screen bg-gray-50">
         <div className="max-w-2xl mx-auto p-4 pb-8">
-          <Suspense fallback={<PageFallback />}>
+          <Suspense fallback={<PageFallback lang={lang} />}>
             <ParentPage state={state} onExit={() => { setParentMode(false); setPage('home'); }} />
           </Suspense>
         </div>
@@ -210,7 +213,7 @@ export default function App() {
         <div className="bg-amber-50 border-b-2 border-amber-200 px-4 py-2 flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm font-medium text-amber-700">
             <AlertCircle size={16} />
-            云端有更新的数据，已自动同步为最新版本
+            {t(lang, 'conflict.banner')}
           </div>
           <button
             onClick={() => { clearConflict(); setConflictVisible(false); }}
@@ -228,8 +231,8 @@ export default function App() {
           <div className="flex items-center gap-2.5 mb-5 px-2 py-1">
             <MascotSVG mood="happy" size={40} />
             <div>
-              <div className="font-extrabold text-slate-800 leading-tight">小星星学习岛</div>
-              <div className="text-[11px] font-bold text-[#58CC02]">二年级探险营</div>
+              <div className="font-extrabold text-slate-800 leading-tight">{t(lang, 'brand.name')}</div>
+              <div className="text-[11px] font-bold text-[#58CC02]">{trackSubtitle(lang, state.learningTrack)}</div>
             </div>
           </div>
           <nav className="space-y-1">
@@ -247,7 +250,7 @@ export default function App() {
                   }`}
                 >
                   <Icon size={18} />
-                  {item.label}
+                  {t(lang, item.labelKey)}
                 </button>
               );
             })}
@@ -257,7 +260,7 @@ export default function App() {
         {/* Main content */}
         <div className="flex-1 lg:p-6 pb-24 lg:pb-6">
           <div className="max-w-2xl mx-auto p-4 lg:p-0 space-y-4">
-            <Suspense fallback={<PageFallback />}>
+            <Suspense fallback={<PageFallback lang={lang} />}>
               {renderPage()}
             </Suspense>
           </div>
@@ -272,9 +275,9 @@ export default function App() {
               <Eye size={28} />
             </div>
             <div className="space-y-1.5">
-              <h3 className="text-lg font-black text-slate-800">护眼休息时间到啦</h3>
+              <h3 className="text-lg font-black text-slate-800">{t(lang, 'eye.title')}</h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                已经连续学习 20 分钟了，先看看远处绿色植物 20 秒、眨眨眼睛喝口水，休息一下再回来吧！
+                {t(lang, 'eye.desc')}
               </p>
             </div>
             <div className="flex gap-2.5 pt-1">
@@ -286,7 +289,7 @@ export default function App() {
                   setEyeCareModal(false);
                 }}
               >
-                再学 5 分钟
+                {t(lang, 'eye.more')}
               </Button>
               <Button
                 className="flex-1"
@@ -296,7 +299,7 @@ export default function App() {
                   setPage('home');
                 }}
               >
-                去休息一下
+                {t(lang, 'eye.rest')}
               </Button>
             </div>
           </div>
@@ -318,7 +321,7 @@ export default function App() {
                 }`}
               >
                 <Icon size={20} />
-                <span className="text-[11px] font-bold">{item.label}</span>
+                <span className="text-[11px] font-bold">{t(lang, item.labelKey)}</span>
               </button>
             );
           })}

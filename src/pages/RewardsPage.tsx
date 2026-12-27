@@ -7,12 +7,14 @@ import { WEEKLY_LEARNING_STAR_CAP, WEEKLY_SIDE_STAR_CAP, WEEKLY_PARENT_STAR_CAP,
 import { weekSideIncome, sideIncomeBreakdown } from '@/lib/sideIncome';
 import { weekLabel, genId } from '@/lib/defaultState';
 import { Gift } from 'lucide-react';
+import { getUiLang, t } from '@/lib/i18n';
 
 interface RewardsPageProps {
   state: AppState;
 }
 
 export function RewardsPage({ state }: RewardsPageProps) {
+  const lang = getUiLang(state);
   const thisWeek = weekLabel();
   const weekStars = getWeekLearningStars(state, thisWeek);
   const weekLearningLeft = Math.max(0, WEEKLY_LEARNING_STAR_CAP - weekStars);
@@ -47,8 +49,8 @@ export function RewardsPage({ state }: RewardsPageProps) {
   return (
     <div className="space-y-4">
       <PageBanner
-        title="奖励兑换"
-        subtitle="攒够星星，兑换你的心愿清单"
+        title={t(lang, 'rewards.title')}
+        subtitle={t(lang, 'rewards.subtitle')}
         theme="rose"
         mood="celebrate"
         icon={<Gift size={15} />}
@@ -59,11 +61,11 @@ export function RewardsPage({ state }: RewardsPageProps) {
         <div>
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-sm text-gray-500">学习星星（本周收入）</div>
+              <div className="text-sm text-gray-500">{t(lang, 'rewards.learnLabel')}</div>
               <div className="text-2xl font-bold text-rose-600">{weekStars} / {WEEKLY_LEARNING_STAR_CAP}</div>
             </div>
             <div className="text-right text-sm text-gray-500">
-              {weekLearningLeft > 0 ? `还可赚 ${weekLearningLeft} 颗` : '本周已赚满'}
+              {weekLearningLeft > 0 ? t(lang, 'rewards.canEarn', { n: weekLearningLeft }) : t(lang, 'rewards.maxed')}
             </div>
           </div>
           <div className="h-2 rounded-full bg-white/80 overflow-hidden mt-2">
@@ -77,11 +79,11 @@ export function RewardsPage({ state }: RewardsPageProps) {
         <div>
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-sm text-gray-500">副业星星（周记 / 花园 / 利息）</div>
+              <div className="text-sm text-gray-500">{t(lang, 'rewards.sideLabel')}</div>
               <div className="text-2xl font-bold text-amber-600">{sideEarned} / {WEEKLY_SIDE_STAR_CAP}</div>
             </div>
             <div className="text-right text-sm text-gray-500">
-              {sideLeft > 0 ? `还可赚 ${sideLeft} 颗` : '本周已赚满'}
+              {sideLeft > 0 ? t(lang, 'rewards.canEarn', { n: sideLeft }) : t(lang, 'rewards.maxed')}
             </div>
           </div>
           <div className="h-2 rounded-full bg-white/80 overflow-hidden mt-2">
@@ -92,7 +94,7 @@ export function RewardsPage({ state }: RewardsPageProps) {
           </div>
           <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-500">
             {breakdown.filter((b) => b.earned > 0).length === 0 ? (
-              <span>本周还没有副业收入</span>
+              <span>{t(lang, 'rewards.noSide')}</span>
             ) : (
               breakdown
                 .filter((b) => b.earned > 0)
@@ -134,11 +136,11 @@ export function RewardsPage({ state }: RewardsPageProps) {
                 </div>
                 {canAfford ? (
                   <Button variant="danger" size="sm" onClick={() => redeem(reward.id)}>
-                    兑换
+                    {t(lang, 'rewards.redeem')}
                   </Button>
                 ) : (
                   <Button variant="secondary" size="sm" disabled>
-                    还差 {gap} ⭐
+                    {t(lang, 'rewards.gap', { n: gap })}
                   </Button>
                 )}
               </div>
@@ -149,7 +151,7 @@ export function RewardsPage({ state }: RewardsPageProps) {
 
       {history.length > 0 && (
         <Card className="p-4 space-y-2">
-          <div className="text-sm font-semibold text-gray-700">最近兑换</div>
+          <div className="text-sm font-semibold text-gray-700">{t(lang, 'rewards.recent')}</div>
           {history.slice(0, 5).map((h) => (
             <div key={h.id} className="flex items-center justify-between text-sm text-gray-500">
               <span>{h.name}</span>

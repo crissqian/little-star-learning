@@ -1,5 +1,11 @@
 export type PetBreed = 'ragdoll' | 'british';
 
+/** 界面外壳语言：中文 / English */
+export type UiLang = 'zh' | 'en';
+
+/** 学习轨道：国内二年级 / 海外零基础中文 / 澳洲 NAPLAN Year 3 */
+export type LearningTrack = 'cn_g2' | 'overseas_zh0' | 'au_naplan_y3';
+
 export type PetMood = 'happy' | 'normal' | 'sad' | 'sick' | 'hungry' | 'thirsty';
 
 export interface Pet {
@@ -247,6 +253,10 @@ export interface AppState {
   openEnglishLog?: Record<string, string>;
   /** 花园每周小小设计师审美灵感记录（weekLabel -> text） */
   gardenDesignLog?: Record<string, string>;
+  /** 界面外壳语言（默认 'zh'） */
+  uiLang?: UiLang;
+  /** 学习轨道：国内二年级 / 海外零基础中文 / 澳洲 NAPLAN Y3（默认 'cn_g2'） */
+  learningTrack?: LearningTrack;
   createdAt: string;
   rev: number;
 }

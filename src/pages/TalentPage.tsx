@@ -7,23 +7,26 @@ import { talentQuestions } from '@/lib/content';
 import type { TalentQuestion } from '@/lib/content';
 import { updateState } from '@/lib/syncEngine';
 import { Radar, RotateCcw } from 'lucide-react';
+import type { UiLang } from '@/types';
+import { getUiLang, t, type I18nKey } from '@/lib/i18n';
 
 interface TalentPageProps {
   state: AppState;
 }
 
-const dimensionLabels: Record<keyof TalentScore, string> = {
-  language: '语文',
-  math: '数学',
-  english: '英语',
-  memory: '记忆',
-  logic: '逻辑',
-  creativity: '创意',
-  music: '音乐',
-  sports: '运动',
+const dimensionLabels: Record<keyof TalentScore, I18nKey> = {
+  language: 'talent.dim.language',
+  math: 'talent.dim.math',
+  english: 'talent.dim.english',
+  memory: 'talent.dim.memory',
+  logic: 'talent.dim.logic',
+  creativity: 'talent.dim.creativity',
+  music: 'talent.dim.music',
+  sports: 'talent.dim.sports',
 };
 
 export function TalentPage({ state }: TalentPageProps) {
+  const lang = getUiLang(state);
   const [phase, setPhase] = useState<'menu' | 'quiz' | 'result'>('menu');
   const [qIdx, setQIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -32,23 +35,23 @@ export function TalentPage({ state }: TalentPageProps) {
     return (
       <div className="space-y-4">
         <PageBanner
-          title="天赋雷达"
-          subtitle="发现你的闪光优势与成长方向"
+          title={t(lang, 'talent.title')}
+          subtitle={t(lang, 'talent.subtitle')}
           theme="violet"
           mood="welcome"
           icon={<Radar size={15} />}
         />
 
         {state.talentAssessmentDone ? (
-          <TalentRadarChart scores={state.talent} onRedo={() => { setPhase('quiz'); setQIdx(0); setAnswers({}); }} />
+          <TalentRadarChart lang={lang} scores={state.talent} onRedo={() => { setPhase('quiz'); setQIdx(0); setAnswers({}); }} />
         ) : (
           <Card className="p-6 text-center">
             <MascotSVG mood="welcome" size={112} className="animate-mascot-float mx-auto mb-2" />
-            <div className="font-black text-xl text-slate-800">天赋测评</div>
+            <div className="font-black text-xl text-slate-800">{t(lang, 'talent.assessment')}</div>
             <div className="text-sm text-slate-400 mt-2 mb-4">
-              回答 8 个小问题，发现自己的天赋所在！
+              {t(lang, 'talent.assessmentDesc')}
             </div>
-            <Button variant="success" onClick={() => setPhase('quiz')}>开始测评</Button>
+            <Button variant="success" onClick={() => setPhase('quiz')}>{t(lang, 'talent.start')}</Button>
           </Card>
         )}
       </div>
@@ -60,6 +63,7 @@ export function TalentPage({ state }: TalentPageProps) {
     return (
       <div className="space-y-4">
         <TalentRadarChart
+          lang={lang}
           scores={scores}
           onRedo={() => { setPhase('menu'); }}
           onSave={() => {
@@ -129,11 +133,13 @@ function computeScores(answers: Record<string, number>): TalentScore {
 }
 
 function TalentRadarChart({
+  lang,
   scores,
   onRedo,
   onSave,
   isNew,
 }: {
+  lang: UiLang;
   scores: TalentScore;
   onRedo: () => void;
   onSave?: () => void;
@@ -163,7 +169,7 @@ function TalentRadarChart({
     <>
       <Card className="p-4">
         <div className="text-center mb-3">
-          <div className="font-bold text-gray-800">你的天赋画像</div>
+          <div className="font-bold text-gray-800">{t(lang, 'talent.profile')}</div>
         </div>
         <div className="flex justify-center">
           <svg viewBox="0 0 300 300" width="280" height="280">
@@ -210,7 +216,7 @@ function TalentRadarChart({
                   fill="#6B7280"
                   fontWeight="500"
                 >
-                  {dimensionLabels[d]}
+                  {t(lang, dimensionLabels[d])}
                 </text>
               );
             })}
@@ -218,7 +224,7 @@ function TalentRadarChart({
         </div>
         <div className="mt-3 bg-violet-50 rounded-xl p-3 text-center">
           <div className="text-sm text-violet-700">
-            最强天赋：<span className="font-bold">{dimensionLabels[topTalent]}</span> ({scores[topTalent]}分)
+            {t(lang, 'talent.top', { name: t(lang, dimensionLabels[topTalent]), score: scores[topTalent] })}
           </div>
         </div>
       </Card>
@@ -228,7 +234,7 @@ function TalentRadarChart({
         <div className="grid grid-cols-2 gap-2">
           {dimensions.map((d) => (
             <div key={d} className="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2">
-              <span className="text-sm text-gray-600">{dimensionLabels[d]}</span>
+              <span className="text-sm text-gray-600">{t(lang, dimensionLabels[d])}</span>
               <span className="font-bold text-violet-600">{scores[d]}</span>
             </div>
           ))}
@@ -237,10 +243,10 @@ function TalentRadarChart({
 
       <div className="flex gap-2">
         {isNew && onSave && (
-          <Button className="flex-1" onClick={onSave}>保存结果</Button>
+          <Button className="flex-1" onClick={onSave}>{t(lang, 'talent.save')}</Button>
         )}
         <Button variant="secondary" onClick={onRedo} className={isNew ? '' : 'w-full'}>
-          <RotateCcw size={16} className="mr-1" /> 重新测评
+          <RotateCcw size={16} className="mr-1" /> {t(lang, 'talent.redo')}
         </Button>
       </div>
     </>

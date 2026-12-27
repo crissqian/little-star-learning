@@ -7,6 +7,8 @@ import { isSoundMuted, setSoundMuted } from '@/lib/soundFx';
 import { importOldArchive, checkParent, getStoredFamilyCode, forceSyncNow } from '@/lib/syncEngine';
 import { STICKER_PACKS, type StickerDef } from '@/lib/stickers';
 import { PetSVG } from '@/components/PetSVG';
+import { LocaleTrackSettings } from '@/components/LocaleTrackSettings';
+import { getUiLang, t } from '@/lib/i18n';
 import { User, Upload, LogOut, Shield, ChevronRight, ChevronDown, ChevronUp, Download, Check, Smartphone, Lock, Volume2, VolumeX, RefreshCw } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -21,6 +23,7 @@ interface ProfilePageProps {
 }
 
 export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePageProps) {
+  const lang = getUiLang(state);
   const [showPin, setShowPin] = useState(false);
   const [pinError, setPinError] = useState('');
   const [showImport, setShowImport] = useState(false);
@@ -67,7 +70,7 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
       setPinError('');
       onParentMode();
     } else {
-      setPinError('验证失败，请重试');
+      setPinError(t(lang, 'profile.pinFail'));
     }
   };
 
@@ -76,13 +79,13 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
       const data = JSON.parse(importText);
       const res = await importOldArchive(getStoredFamilyCode(), data);
       if (res.ok) {
-        setImportMsg('导入成功！旧数据已写入云端');
+        setImportMsg(t(lang, 'profile.importOk'));
         setTimeout(() => { setShowImport(false); setImportMsg(''); setImportText(''); }, 2000);
       } else {
-        setImportMsg(res.error || '导入失败，请刷新后重试');
+        setImportMsg(res.error || t(lang, 'profile.importFail'));
       }
     } catch {
-      setImportMsg('JSON 格式错误，请检查');
+      setImportMsg(t(lang, 'profile.importJsonErr'));
     }
   };
 
@@ -100,9 +103,9 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setImportMsg('已导出，请妥善保存该文件');
+      setImportMsg(t(lang, 'profile.exportOk'));
     } catch {
-      setImportMsg('导出失败');
+      setImportMsg(t(lang, 'profile.exportFail'));
     }
   };
 
@@ -119,13 +122,16 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
   return (
     <div className="space-y-4">
       <PageBanner
-        title="我的档案"
-        subtitle="成长勋章 · 贴纸收藏 · 家长入口"
+        title={t(lang, 'profile.title')}
+        subtitle={t(lang, 'profile.subtitle')}
         theme="sky"
         mood="happy"
         icon={<User size={15} />}
         right={<StarBadge amount={state.stars + state.bank.checking + state.bank.fixed} size="md" />}
       />
+
+      {/* 界面语言 + 学习轨道切换 */}
+      <LocaleTrackSettings state={state} />
 
       {/* Profile card */}
       <Card className="p-5 bg-gradient-to-br from-sky-50 to-indigo-50">
@@ -135,9 +141,9 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
           </div>
           <div>
             <div className="font-bold text-lg text-gray-800">{state.childName}</div>
-            <div className="text-sm text-gray-400">家庭码: {state.familyCode}</div>
+            <div className="text-sm text-gray-400">{t(lang, 'profile.familyCode', { code: state.familyCode })}</div>
             <div className="text-xs text-amber-600 mt-1">
-              手上 ⭐{state.stars} · 存钱罐 ⭐{state.bank.checking + state.bank.fixed}
+              {t(lang, 'profile.wallet', { a: state.stars, b: state.bank.checking + state.bank.fixed })}
             </div>
           </div>
           <div className="ml-auto">
@@ -151,19 +157,19 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
         <div className="grid grid-cols-4 gap-2 text-center">
           <div className="bg-sky-50 rounded-xl py-3">
             <div className="text-xl font-bold text-sky-600">{state.answerRecords.reduce((a, b) => a + b.correct, 0)}</div>
-            <div className="text-xs text-gray-400">累计答对</div>
+            <div className="text-xs text-gray-400">{t(lang, 'profile.statCorrect')}</div>
           </div>
           <div className="bg-amber-50 rounded-xl py-3">
             <div className="text-xl font-bold text-amber-600">{state.stars}</div>
-            <div className="text-xs text-gray-400">手上星星</div>
+            <div className="text-xs text-gray-400">{t(lang, 'profile.statStars')}</div>
           </div>
           <div className="bg-indigo-50 rounded-xl py-3">
             <div className="text-xl font-bold text-indigo-600">{state.bank.checking + state.bank.fixed}</div>
-            <div className="text-xs text-gray-400">存钱罐</div>
+            <div className="text-xs text-gray-400">{t(lang, 'profile.statBank')}</div>
           </div>
           <div className="bg-emerald-50 rounded-xl py-3">
             <div className="text-xl font-bold text-emerald-600">{state.journals.length}</div>
-            <div className="text-xs text-gray-400">周记篇数</div>
+            <div className="text-xs text-gray-400">{t(lang, 'profile.statJournals')}</div>
           </div>
         </div>
       </Card>
@@ -175,23 +181,22 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
       <Card className="p-4">
         <div className="flex items-center gap-2 mb-3">
           <Smartphone className="text-sky-500" size={20} />
-          <div className="font-bold text-gray-800">安装到平板桌面</div>
+          <div className="font-bold text-gray-800">{t(lang, 'profile.installTitle')}</div>
         </div>
         {isStandalone ? (
           <div className="flex items-center gap-2 text-sm text-emerald-600 bg-emerald-50 rounded-xl p-3">
             <Check size={18} />
-            已安装 ✓
+            {t(lang, 'profile.installed')}
           </div>
         ) : (
           <div className="space-y-2">
             {installPrompt && (
               <Button className="w-full" onClick={handleInstall}>
-                <Download size={16} className="mr-1.5" /> 安装到桌面
+                <Download size={16} className="mr-1.5" /> {t(lang, 'profile.installBtn')}
               </Button>
             )}
             <div className="text-xs text-gray-500 bg-gray-50 rounded-lg p-2.5 leading-relaxed">
-              iPhone / iPad Safari：点底部「分享」→「添加到主屏幕」<br />
-              Android / 电脑浏览器：点右上角菜单 →「添加到桌面 / 安装应用」
+              {t(lang, 'profile.installTip')}
             </div>
           </div>
         )}
@@ -205,7 +210,7 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
         >
           <div className="flex items-center gap-2">
             <span className="text-lg">🎨</span>
-            <span className="font-bold text-gray-800">我的贴纸册</span>
+            <span className="font-bold text-gray-800">{t(lang, 'profile.stickers')}</span>
           </div>
           {stickerAlbumOpen ? <ChevronUp className="text-gray-400" size={18} /> : <ChevronDown className="text-gray-400" size={18} />}
         </button>
@@ -248,7 +253,7 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
                   ) : (
                     <div className="flex items-center gap-2 bg-gray-50 rounded-xl p-3">
                       <Lock className="text-gray-400" size={20} />
-                      <span className="text-sm text-gray-400">去商城解锁</span>
+                      <span className="text-sm text-gray-400">{t(lang, 'profile.unlockInShop')}</span>
                     </div>
                   )}
                 </div>
@@ -270,10 +275,10 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
         >
           <div className="flex items-center gap-3">
             {muted ? <VolumeX className="text-slate-400" size={20} /> : <Volume2 className="text-[#58CC02]" size={20} />}
-            <span className="font-medium text-gray-700">答题音效</span>
+            <span className="font-medium text-gray-700">{t(lang, 'profile.sound')}</span>
           </div>
           <span className={`text-xs font-extrabold px-2.5 py-1 rounded-full ${muted ? 'bg-slate-100 text-slate-500' : 'bg-[#E9F9DB] text-[#3B8C00]'}`}>
-            {muted ? '已静音' : '已开启'}
+            {muted ? t(lang, 'profile.muted') : t(lang, 'profile.soundOn')}
           </span>
         </button>
 
@@ -283,7 +288,7 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
         >
           <div className="flex items-center gap-3">
             <Shield className="text-sky-500" size={20} />
-            <span className="font-medium text-gray-700">家长模式</span>
+            <span className="font-medium text-gray-700">{t(lang, 'profile.parentMode')}</span>
           </div>
           <ChevronRight className="text-gray-300" size={18} />
         </button>
@@ -301,9 +306,9 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
           <div className="flex items-center gap-3">
             <RefreshCw className={`text-emerald-500 ${syncingNow ? 'animate-spin' : ''}`} size={20} />
             <div className="text-left">
-              <div className="font-medium text-gray-700">立即同步云端</div>
+              <div className="font-medium text-gray-700">{t(lang, 'profile.syncNow')}</div>
               <div className="text-[11px] text-gray-400">
-                {syncMsg || `家庭码 ${state.familyCode} · 云端版本 rev ${state.rev || 0}`}
+                {syncMsg || t(lang, 'profile.syncMeta', { code: state.familyCode, rev: state.rev || 0 })}
               </div>
             </div>
           </div>
@@ -316,7 +321,7 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
         >
           <div className="flex items-center gap-3">
             <Upload className="text-emerald-500" size={20} />
-            <span className="font-medium text-gray-700">数据备份 / 恢复</span>
+            <span className="font-medium text-gray-700">{t(lang, 'profile.backup')}</span>
           </div>
           <ChevronRight className="text-gray-300" size={18} />
         </button>
@@ -327,7 +332,7 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
         >
           <div className="flex items-center gap-3">
             <LogOut className="text-gray-400" size={20} />
-            <span className="font-medium text-gray-700">切换家庭账号</span>
+            <span className="font-medium text-gray-700">{t(lang, 'profile.switchFamily')}</span>
           </div>
           <ChevronRight className="text-gray-300" size={18} />
         </button>
@@ -340,27 +345,27 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
         >
           <div className="flex items-center gap-3">
             <Shield className="text-emerald-500" size={20} />
-            <span className="font-medium text-gray-700">隐私政策 / Privacy Policy</span>
+            <span className="font-medium text-gray-700">{t(lang, 'profile.privacy')}</span>
           </div>
           <ChevronRight className="text-gray-300" size={18} />
         </a>
       </Card>
 
       {/* Pin pad modal */}
-      <Modal open={showPin} onClose={() => setShowPin(false)} title="家长验证">
-        <PinPad onSubmit={handlePinSubmit} error={pinError} />
+      <Modal open={showPin} onClose={() => setShowPin(false)} title={t(lang, 'profile.parentVerify')}>
+        <PinPad onSubmit={handlePinSubmit} error={pinError} lang={lang} />
       </Modal>
 
       {/* Import modal */}
-      <Modal open={showImport} onClose={() => setShowImport(false)} title="数据备份">
+      <Modal open={showImport} onClose={() => setShowImport(false)} title={t(lang, 'profile.backupTitle')}>
         <div className="space-y-3">
           <div className="text-sm text-gray-500">
-            换设备、换网址或重装前，先导出一份 JSON 存好；换好之后再导入回来。导入会自动补齐品种和 ID 字段，并写入云端。
+            {t(lang, 'profile.backupDesc')}
           </div>
           <Button variant="secondary" className="w-full" onClick={handleExport}>
-            <span className="inline-flex items-center gap-2"><Download size={16} /> 导出当前数据</span>
+            <span className="inline-flex items-center gap-2"><Download size={16} /> {t(lang, 'profile.export')}</span>
           </Button>
-          <div className="text-xs text-center text-gray-400">—— 以下为导入 ——</div>
+          <div className="text-xs text-center text-gray-400">{t(lang, 'profile.importDivider')}</div>
           <input
             ref={fileRef}
             type="file"
@@ -369,12 +374,12 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
             className="hidden"
           />
           <Button variant="secondary" className="w-full" onClick={() => fileRef.current?.click()}>
-            选择 JSON 文件
+            {t(lang, 'profile.chooseFile')}
           </Button>
           <textarea
             value={importText}
             onChange={(e) => setImportText(e.target.value)}
-            placeholder="或粘贴 JSON 内容..."
+            placeholder={t(lang, 'profile.pastePh')}
             className="w-full p-3 rounded-xl border border-gray-200 text-sm focus:border-emerald-400 focus:outline-none"
             rows={4}
           />
@@ -382,13 +387,13 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
             <div className="text-sm text-center text-emerald-600 bg-emerald-50 rounded-lg p-2">{importMsg}</div>
           )}
           <Button className="w-full" onClick={handleImport} disabled={!importText.trim()}>
-            确认导入
+            {t(lang, 'profile.confirmImport')}
           </Button>
         </div>
       </Modal>
 
       {/* Sticker zoom modal */}
-      <Modal open={!!stickerZoom} onClose={() => setStickerZoom(null)} title="贴纸预览">
+      <Modal open={!!stickerZoom} onClose={() => setStickerZoom(null)} title={t(lang, 'profile.stickerPreview')}>
         {stickerZoom && (
           <div className="text-center">
             <div className="relative bg-white rounded-2xl p-4 inline-block">
@@ -404,7 +409,7 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
               />
             </div>
             <div className="font-bold text-gray-800 mt-3">{stickerZoom.label}</div>
-            <div className="text-xs text-gray-400 mt-1">长按图片可保存</div>
+            <div className="text-xs text-gray-400 mt-1">{t(lang, 'profile.longPress')}</div>
           </div>
         )}
       </Modal>
@@ -415,9 +420,11 @@ export function ProfilePage({ state, onParentMode, onSwitchFamily }: ProfilePage
 function PinPad({
   onSubmit,
   error,
+  lang,
 }: {
   onSubmit: (pin: string) => void;
   error: string;
+  lang: 'zh' | 'en';
 }) {
   const [pin, setPin] = useState('');
   const [mathMode, setMathMode] = useState(true);
@@ -430,13 +437,13 @@ function PinPad({
     return (
       <div className="space-y-3">
         <div className="text-center text-sm text-gray-600 font-bold">
-          家长口算验证：<span className="text-sky-600 text-lg">{mathA} × {mathB} = ?</span>
+          {t(lang, 'profile.pinMath')} <span className="text-sky-600 text-lg">{mathA} × {mathB} = ?</span>
         </div>
         <input
           type="number"
           value={mathAns}
           onChange={(e) => setMathAns(e.target.value)}
-          placeholder="请输入答案"
+          placeholder={t(lang, 'profile.pinAnswerPh')}
           className="w-full text-center text-xl font-bold rounded-xl border-2 border-gray-200 py-2.5 focus:border-sky-400 focus:outline-none"
         />
         {mathErr && <div className="text-center text-xs text-rose-600 bg-rose-50 rounded-lg p-1.5">{mathErr}</div>}
@@ -446,17 +453,17 @@ function PinPad({
             if (Number(mathAns) === mathA * mathB) {
               onSubmit('1234');
             } else {
-              setMathErr('计算不对哦，请再试一次');
+              setMathErr(t(lang, 'profile.pinWrong'));
             }
           }}
         >
-          确认进入家长中心
+          {t(lang, 'profile.pinEnter')}
         </Button>
         <button
           onClick={() => setMathMode(false)}
           className="w-full text-xs text-gray-400 hover:text-gray-600 py-1"
         >
-          返回 4 位密码键盘
+          {t(lang, 'profile.pinBack')}
         </button>
       </div>
     );
@@ -520,7 +527,7 @@ function PinPad({
         onClick={() => setMathMode(true)}
         className="w-full text-xs text-sky-500 hover:text-sky-600 font-semibold py-1"
       >
-        忘记 4 位密码？改用家长口算验证 →
+        {t(lang, 'profile.pinForgot')}
       </button>
     </div>
   );

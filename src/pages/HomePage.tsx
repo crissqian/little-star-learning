@@ -14,6 +14,7 @@ import { weeklyThinkingQuestions, thinkingSubmitted, weekThinkingStars } from '@
 import { THINKING_STAR_REWARD, WEEKLY_THINKING_STAR_CAP } from '@/lib/economy';
 import { OnboardingTour } from '@/components/OnboardingTour';
 import { CelebrationOverlay } from '@/components/CelebrationOverlay';
+import { getUiLang, t, isPilotTrack, TRACK_META } from '@/lib/i18n';
 import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, Check, Sparkles, Flame, Award, Lightbulb, Volume2, Brain, Eye, HelpCircle, ShieldCheck, BarChart3 } from 'lucide-react';
 
 interface HomePageProps {
@@ -23,6 +24,9 @@ interface HomePageProps {
 }
 
 export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
+  const lang = getUiLang(state);
+  const track = state.learningTrack ?? 'cn_g2';
+  const pilotTrack = isPilotTrack(track);
   const [selectedPet, setSelectedPet] = useState(0);
   const [freeOpen, setFreeOpen] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
@@ -79,34 +83,66 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
   };
 
   const mascotTip = grid.allDone
-    ? '太棒啦！今天的三格任务全通关，去照顾猫咪或逛商城领奖励吧！'
+    ? lang === 'en'
+      ? 'Great job! All three missions are done — go take care of your cats or visit the shop for rewards!'
+      : '太棒啦！今天的三格任务全通关，去照顾猫咪或逛商城领奖励吧！'
     : !grid.strong.finished
-      ? `先从最拿手的「${SUBJECT_LABEL[grid.strong.subject]}」开局，轻松热身拿星星！`
+      ? lang === 'en'
+        ? `Start with your strongest subject「${SUBJECT_LABEL[grid.strong.subject]}」for an easy warm-up and stars!`
+        : `先从最拿手的「${SUBJECT_LABEL[grid.strong.subject]}」开局，轻松热身拿星星！`
       : !grid.weak.finished
-        ? `热身成功！再来挑战「${SUBJECT_LABEL[grid.weak.subject]}」，把小漏洞补牢！`
+        ? lang === 'en'
+          ? `Warm-up done! Now take on「${SUBJECT_LABEL[grid.weak.subject]}」and patch that gap!`
+          : `热身成功！再来挑战「${SUBJECT_LABEL[grid.weak.subject]}」，把小漏洞补牢！`
         : grid.freeChosen
-          ? `最后一格「${SUBJECT_LABEL[grid.freeChosen]}」，冲刺今天通关！`
-          : '前两格都完成啦！最后一格由你自己挑想玩的科目！';
+          ? lang === 'en'
+            ? `Last one:「${SUBJECT_LABEL[grid.freeChosen]}」— finish today's missions!`
+            : `最后一格「${SUBJECT_LABEL[grid.freeChosen]}」，冲刺今天通关！`
+          : lang === 'en'
+            ? 'Two done! For the last one, pick whichever subject you feel like!'
+            : '前两格都完成啦！最后一格由你自己挑想玩的科目！';
 
   const coreSubjects = [
-    { icon: BookOpen, label: '识字逻辑', page: 'literacy', bg: 'bg-[#1CB0F6]', border: 'border-[#118BC6]' },
-    { icon: BookText, label: '阅读科学', page: 'reading', bg: 'bg-[#58CC02]', border: 'border-[#46A302]' },
-    { icon: Languages, label: '英语跟读', page: 'english', bg: 'bg-[#FF9600]', border: 'border-[#D97E00]' },
-    { icon: Calculator, label: '数学闯关', page: 'math', bg: 'bg-[#CE82FF]', border: 'border-[#A855F7]' },
+    { icon: BookOpen, label: t(lang, 'subj.literacy'), page: 'literacy', bg: 'bg-[#1CB0F6]', border: 'border-[#118BC6]' },
+    { icon: BookText, label: t(lang, 'subj.reading'), page: 'reading', bg: 'bg-[#58CC02]', border: 'border-[#46A302]' },
+    { icon: Languages, label: t(lang, 'subj.english'), page: 'english', bg: 'bg-[#FF9600]', border: 'border-[#D97E00]' },
+    { icon: Calculator, label: t(lang, 'subj.math'), page: 'math', bg: 'bg-[#CE82FF]', border: 'border-[#A855F7]' },
   ];
 
   const islandActions = [
-    { icon: Flower2, label: '花园', page: 'garden', color: 'bg-[#E9F9DB] text-[#3B8C00]' },
-    { icon: PawPrint, label: '宠物', page: 'pethospital', color: 'bg-[#FFE4EE] text-[#DB2777]' },
-    { icon: ShoppingBag, label: '商城', page: 'shop', color: 'bg-[#E0E7FF] text-[#4338CA]' },
-    { icon: Gift, label: '奖励', page: 'rewards', color: 'bg-[#FFE5E5] text-[#DC2626]' },
-    { icon: PiggyBank, label: '小金库', page: 'bank', color: 'bg-[#FFF5CC] text-[#B87300]' },
-    { icon: Radar, label: '天赋', page: 'talent', color: 'bg-[#F3E8FF] text-[#7E22CE]' },
-    { icon: BookText, label: '周记', page: 'journal', color: 'bg-[#CCFBF1] text-[#0F766E]' },
+    { icon: Flower2, label: t(lang, 'quick.garden'), page: 'garden', color: 'bg-[#E9F9DB] text-[#3B8C00]' },
+    { icon: PawPrint, label: t(lang, 'quick.pet'), page: 'pethospital', color: 'bg-[#FFE4EE] text-[#DB2777]' },
+    { icon: ShoppingBag, label: t(lang, 'quick.shop'), page: 'shop', color: 'bg-[#E0E7FF] text-[#4338CA]' },
+    { icon: Gift, label: t(lang, 'quick.rewards'), page: 'rewards', color: 'bg-[#FFE5E5] text-[#DC2626]' },
+    { icon: PiggyBank, label: t(lang, 'quick.bank'), page: 'bank', color: 'bg-[#FFF5CC] text-[#B87300]' },
+    { icon: Radar, label: t(lang, 'quick.talent'), page: 'talent', color: 'bg-[#F3E8FF] text-[#7E22CE]' },
+    { icon: BookText, label: t(lang, 'quick.journal'), page: 'journal', color: 'bg-[#CCFBF1] text-[#0F766E]' },
   ];
 
   return (
     <div className="space-y-4">
+      {/* 试点轨道占位横幅：不编造假题库，只说明现状并给出切换入口 */}
+      {pilotTrack && (
+        <Card className="p-4 bg-gradient-to-r from-[#FFF8E6] to-[#F3FCE8] border-2 border-[#FFD98A] space-y-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-[#FFC800]/25 text-[#9A5B00] border border-[#FFD98A]">
+              <Sparkles size={11} /> {t(lang, 'home.trialBadge')}
+            </span>
+            <span className="text-xs font-extrabold text-slate-600">
+              {lang === 'en' ? TRACK_META[track].labelEn : TRACK_META[track].labelZh}
+            </span>
+          </div>
+          <div className="font-black text-slate-800 text-sm">{t(lang, 'home.trialTitle')}</div>
+          <div className="text-xs font-medium text-slate-600 leading-relaxed">{t(lang, 'home.trialDesc')}</div>
+          <button
+            type="button"
+            onClick={() => navigate('profile')}
+            className="w-full py-2 rounded-2xl bg-white border-2 border-[#FFD98A] text-[#9A5B00] text-xs font-extrabold active:translate-y-[1px]"
+          >
+            {t(lang, 'home.trialBtn')}
+          </button>
+        </Card>
+      )}
       {/* Top bar: child info + grandTotal (手头 + 银行) */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2.5">
@@ -118,7 +154,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
               <span>{state.childName}</span>
               <span className="inline-flex items-center gap-0.5 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-[#FFF3D6] text-[#D97706] border border-[#FDE68A]">
                 <Flame size={12} className="fill-[#FF9600] text-[#FF9600]" />
-                第 {dayNumber(state, today)} 天
+                {t(lang, 'home.day', { n: dayNumber(state, today) })}
               </span>
               <button
                 onClick={() => navigate('profile')}
@@ -132,22 +168,22 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
                   className="inline-flex items-center gap-0.5 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 active:scale-95 transition-transform"
                   title="查看家长学习报告与设置"
                 >
-                  <BarChart3 size={11} /> 家长报告
+                  <BarChart3 size={11} /> {t(lang, 'home.parentReport')}
                 </button>
               )}
             </div>
             <div className="text-xs text-slate-400">
-              {guestMode ? '游客试玩模式 · 仅存本机' : `家庭码: ${state.familyCode}`}
+              {guestMode ? t(lang, 'home.guestMode') : t(lang, 'home.familyCode', { code: state.familyCode })}
             </div>
             {!cloud.ok && !guestMode && (
-              <div className="text-[11px] text-amber-600 mt-0.5 font-medium">云端未同步 · 数据只存本机</div>
+              <div className="text-[11px] text-amber-600 mt-0.5 font-medium">{t(lang, 'home.cloudOff')}</div>
             )}
           </div>
         </div>
         <div className="text-right">
           <StarBadge amount={grandTotal} size="lg" />
           <div className="text-[11px] font-bold text-slate-400 mt-1">
-            手头 {state.stars} · 银行 {bankTotal}
+            {t(lang, 'home.walletBank', { a: state.stars, b: bankTotal })}
           </div>
         </div>
       </div>
@@ -156,14 +192,14 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
         <Card className="p-3 bg-gradient-to-r from-[#FFF8DB] to-[#FFFDF5] border-[#FDE68A] flex items-center justify-between gap-3">
           <div className="text-xs font-bold text-amber-900 leading-snug">
             {agentPlan.memory.todayTotal >= 3
-              ? `🎉 星宝已经记住你的 ${state.stars} 颗星星啦！绑定家长邮箱，换手机/iPad 也不会丢`
-              : '🌱 正在免注册体验（仅存本机）· 随时绑定家长邮箱保存进度'}
+              ? t(lang, 'home.guestTip1', { n: state.stars })
+              : t(lang, 'home.guestTip2')}
           </div>
           <button
             onClick={() => window.dispatchEvent(new CustomEvent('lsl:open-auth'))}
             className="shrink-0 px-3 py-1.5 rounded-xl bg-[#58CC02] border-b-2 border-[#46A302] text-white text-xs font-extrabold active:translate-y-[1px]"
           >
-            绑定邮箱保存
+            {t(lang, 'home.bindEmail')}
           </button>
         </Card>
       )}
@@ -179,7 +215,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-2 mb-1 flex-wrap">
               <span className="text-xs font-extrabold text-[#3B8C00] inline-flex items-center gap-1">
-                <Sparkles size={13} /> 星宝个人伴学 Agent
+                <Sparkles size={13} /> {t(lang, 'home.agentName')}
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -187,17 +223,17 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
                   className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200 active:scale-95 transition-transform"
                   title="查看 30 秒新手引导"
                 >
-                  <HelpCircle size={12} /> 新手引导
+                  <HelpCircle size={12} /> {t(lang, 'home.tour')}
                 </button>
                 <button
                   onClick={() => void speakText(agentPlan.voiceBriefing, { lang: 'zh' })}
                   className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-white text-[#118BC6] border border-[#9ADCFB] active:scale-95 transition-transform"
                   title="语音播报今日伴学计划"
                 >
-                  <Volume2 size={12} /> 听星宝安排
+                  <Volume2 size={12} /> {t(lang, 'home.listen')}
                 </button>
                 <span className="text-[11px] font-extrabold text-[#118BC6] bg-[#DDF4FF] px-2 py-0.5 rounded-full">
-                  今日通关 {doneGridCount}/3
+                  {t(lang, 'home.todayDone', { n: doneGridCount })}
                 </span>
               </div>
             </div>
@@ -205,17 +241,17 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
             {/* Agent 长期记忆状态胶囊 */}
             <div className="flex flex-wrap items-center gap-1.5 mt-2">
               <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-emerald-700 border border-emerald-200">
-                <Brain size={11} /> 已掌握 {agentPlan.memory.masteredCount} 题
+                <Brain size={11} /> {t(lang, 'home.mastered', { n: agentPlan.memory.masteredCount })}
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-amber-700 border border-amber-200">
-                待巩固 {agentPlan.memory.wrongCount} 题
+                {t(lang, 'home.toReview', { n: agentPlan.memory.wrongCount })}
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-sky-700 border border-sky-200">
-                今日已学 {agentPlan.memory.todayTotal} 题
+                {t(lang, 'home.learnedToday', { n: agentPlan.memory.todayTotal })}
               </span>
               {agentPlan.memory.eyeCareAlert && (
                 <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200">
-                  <Eye size={11} /> 护眼提醒：达标即可休息
+                  <Eye size={11} /> {t(lang, 'home.eyeAlert')}
                 </span>
               )}
             </div>
@@ -259,8 +295,12 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
           <div className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600">
             <ShieldCheck size={13} className="text-[#1CB0F6] shrink-0" />
             <span>
-              本周 {rhythm.activeDaysThisWeek}/{WEEKLY_ACTIVE_GOAL} 天
-              {rhythm.weeklyGoalReached ? '已达标' : ''} · 休息护盾余 {rhythm.shieldsRemaining} 枚
+              {t(lang, 'home.weekDays', {
+                a: rhythm.activeDaysThisWeek,
+                b: WEEKLY_ACTIVE_GOAL,
+                done: rhythm.weeklyGoalReached ? t(lang, 'home.weekGoalMet') : '',
+                r: rhythm.shieldsRemaining,
+              })}
             </span>
           </div>
         </div>
@@ -269,8 +309,8 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
       {/* 今天的三格：强项打头（决定她今天来不来），弱项写清理由，自由格留出口 */}
       <Card className="p-4">
         <div className="flex items-center justify-between mb-3">
-          <span className="font-extrabold text-slate-800">今天的三格闯关</span>
-          <span className="text-xs font-bold text-slate-400">做完三格拿满每日奖励</span>
+          <span className="font-extrabold text-slate-800">{t(lang, 'home.threeTitle')}</span>
+          <span className="text-xs font-bold text-slate-400">{t(lang, 'home.threeSub')}</span>
         </div>
 
         <div className="grid grid-cols-3 gap-2.5">
@@ -283,18 +323,18 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
                 : 'bg-[#FF8FB1] text-white border-2 border-[#F06C95] border-b-4 border-b-[#DB527D] active:border-b-2'
             }`}
           >
-            <div className="text-[10px] font-extrabold opacity-90 mb-0.5">① 拿手开局</div>
+            <div className="text-[10px] font-extrabold opacity-90 mb-0.5">{t(lang, 'home.slot1')}</div>
             <div className="text-sm font-black truncate">
               {grid.strong.finished && <Check size={13} className="inline mr-0.5" />}
               {SUBJECT_LABEL[grid.strong.subject]}
             </div>
             <div className="text-[11px] font-bold mt-1 opacity-95">
-              {grid.strong.finished ? '完成' : `${grid.strong.count} 题`}
+              {grid.strong.finished ? t(lang, 'home.done') : t(lang, 'home.qCount', { n: grid.strong.count })}
             </div>
             <div className="text-[11px] opacity-85">
               {grid.strong.finished
-                ? `做了 ${grid.strong.done} 题`
-                : `还差 ${Math.max(1, grid.strong.count - grid.strong.done)} 题`}
+                ? t(lang, 'home.didCount', { n: grid.strong.done })
+                : t(lang, 'home.leftCount', { n: Math.max(1, grid.strong.count - grid.strong.done) })}
             </div>
           </button>
 
@@ -307,22 +347,22 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
                 : 'bg-[#FFF8DB] border-2 border-[#FFD43B] border-b-4 border-b-[#F0B400] text-[#9A5B00] active:border-b-2'
             }`}
           >
-            <div className="text-[10px] font-extrabold opacity-80 mb-0.5">② 精准巩固</div>
+            <div className="text-[10px] font-extrabold opacity-80 mb-0.5">{t(lang, 'home.slot2')}</div>
             <div className="text-sm font-black truncate">
               {grid.weak.finished && <Check size={13} className="inline mr-0.5" />}
               {SUBJECT_LABEL[grid.weak.subject]}
             </div>
             <div className="text-[11px] font-bold mt-1">
-              {grid.weak.finished ? '完成' : `${grid.weak.count} 题`}
+              {grid.weak.finished ? t(lang, 'home.done') : t(lang, 'home.qCount', { n: grid.weak.count })}
             </div>
             <div className="text-[11px] opacity-80">
               {grid.weak.finished
-                ? `做了 ${grid.weak.done} 题`
+                ? t(lang, 'home.didCount', { n: grid.weak.done })
                 : grid.weak.accPct !== null
                   ? grid.weak.reason === 'low-acc'
-                    ? `上次 ${grid.weak.accPct}%`
-                    : `巩固 ${grid.weak.accPct}%`
-                  : '先复习一遍'}
+                    ? lang === 'en' ? `Last ${grid.weak.accPct}%` : `上次 ${grid.weak.accPct}%`
+                    : lang === 'en' ? `Review ${grid.weak.accPct}%` : `巩固 ${grid.weak.accPct}%`
+                  : lang === 'en' ? 'Review once first' : '先复习一遍'}
             </div>
           </button>
 
@@ -340,20 +380,24 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
                   : 'bg-white border-2 border-slate-200 border-b-4 border-b-slate-300 text-slate-700 active:border-b-2'
             }`}
           >
-            <div className="text-[10px] font-extrabold opacity-75 mb-0.5">③ 自由自选</div>
+            <div className="text-[10px] font-extrabold opacity-75 mb-0.5">{t(lang, 'home.slot3')}</div>
             <div className="text-sm font-black truncate">
               {grid.free?.finished && <Check size={13} className="inline mr-0.5" />}
-              {grid.freeChosen ? SUBJECT_LABEL[grid.freeChosen] : '你挑'}
+              {grid.freeChosen ? SUBJECT_LABEL[grid.freeChosen] : t(lang, 'home.pick')}
             </div>
             <div className="text-[11px] font-bold mt-1">
               {grid.free?.finished
-                ? '完成'
+                ? t(lang, 'home.done')
                 : grid.free
-                  ? `${grid.free.count} 题`
-                  : `${grid.freeCandidates.length} 选 1`}
+                  ? t(lang, 'home.qCount', { n: grid.free.count })
+                  : t(lang, 'home.pickOne', { n: grid.freeCandidates.length })}
             </div>
             <div className="text-[11px] opacity-80">
-              {grid.free?.finished ? `做了 ${grid.free.done} 题` : grid.freeChosen ? '点进去' : '自己决定'}
+              {grid.free?.finished
+                ? t(lang, 'home.didCount', { n: grid.free.done })
+                : grid.freeChosen
+                  ? t(lang, 'home.tapIn')
+                  : t(lang, 'home.selfDecide')}
             </div>
           </button>
         </div>
@@ -367,7 +411,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
                 onClick={() => chooseFree(s)}
                 className="flex-1 py-2.5 rounded-2xl bg-[#E5F7FF] text-[#118BC6] text-sm font-extrabold border-2 border-[#84D8FF] border-b-4 border-b-[#1CB0F6] active:translate-y-[1px]"
               >
-                做 {SUBJECT_LABEL[s]}
+                {t(lang, 'home.doSubject', { s: SUBJECT_LABEL[s] })}
               </button>
             ))}
           </div>
@@ -378,7 +422,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
             onClick={() => setShowCelebration(true)}
             className="mt-3 w-full text-center text-sm font-extrabold text-[#3B8C00] bg-[#E9F9DB] hover:bg-[#DCF5C6] border border-[#B6EC8B] rounded-2xl py-2 tactile-press"
           >
-            今天通关了 🎉 点这里再放一次礼花
+            {t(lang, 'home.allDoneBtn')}
           </button>
         )}
       </Card>
@@ -393,14 +437,16 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
             <Lightbulb size={22} />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="font-black text-slate-800 text-sm">想一想 · 没有标准答案</div>
+            <div className="font-black text-slate-800 text-sm">{t(lang, 'home.thinkTitle')}</div>
             <div className="text-[11px] font-bold text-[#B87300]">
               {thinkLeft > 0
-                ? `本周还有 ${thinkLeft} 道，一道 ${THINKING_STAR_REWARD}⭐`
-                : `本周两道都交了（已赚 ${thinkStars} / ${WEEKLY_THINKING_STAR_CAP}⭐），下周再来`}
+                ? t(lang, 'home.thinkLeft', { n: thinkLeft, s: THINKING_STAR_REWARD })
+                : t(lang, 'home.thinkDone', { a: thinkStars, b: WEEKLY_THINKING_STAR_CAP })}
             </div>
           </div>
-          <div className="text-xs font-extrabold text-[#B87300] shrink-0">{thinkLeft > 0 ? '去想想 →' : '看看 →'}</div>
+          <div className="text-xs font-extrabold text-[#B87300] shrink-0">
+            {thinkLeft > 0 ? t(lang, 'home.goThink') : t(lang, 'home.lookThink')}
+          </div>
         </div>
       </Card>
 
@@ -432,7 +478,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
           <div className="text-center">
             <div className="font-extrabold text-lg text-slate-800">{pet.name}</div>
             <div className="text-xs font-medium text-slate-400 mb-1">
-              {pet.breed === 'ragdoll' ? '布偶猫' : '英国短毛蓝猫'}
+              {pet.breed === 'ragdoll' ? t(lang, 'pet.breedRagdoll') : t(lang, 'pet.breedBritish')}
             </div>
             <div className="text-xs font-bold text-slate-500 mb-2">{getMoodLabel(pet)}</div>
             <div className="flex justify-center gap-1.5 flex-wrap">
@@ -487,28 +533,28 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
       <Card className="p-4">
         <div className="flex items-center gap-2 mb-3">
           <Sparkles size={18} className="text-[#58CC02]" />
-          <span className="font-extrabold text-slate-800">今日学习战绩</span>
+          <span className="font-extrabold text-slate-800">{t(lang, 'home.todayStats')}</span>
         </div>
         {(() => {
           const rec = state.answerRecords.find((r) => r.date === today);
-          if (!rec) return <div className="text-sm font-medium text-slate-400">今天还没有答题哦，点上面三格开始热身吧！</div>;
+          if (!rec) return <div className="text-sm font-medium text-slate-400">{t(lang, 'home.noStats')}</div>;
           return (
             <div className="grid grid-cols-4 gap-2 text-center">
               <div className="bg-[#E9F9DB] border border-[#B6EC8B] rounded-2xl py-2.5">
                 <div className="text-lg font-black text-[#3B8C00]">{rec.correct}</div>
-                <div className="text-xs font-bold text-slate-500">答对</div>
+                <div className="text-xs font-bold text-slate-500">{t(lang, 'home.statRight')}</div>
               </div>
               <div className="bg-[#FFE5E5] border border-[#FFB3B3] rounded-2xl py-2.5">
                 <div className="text-lg font-black text-[#D63636]">{rec.wrong}</div>
-                <div className="text-xs font-bold text-slate-500">答错</div>
+                <div className="text-xs font-bold text-slate-500">{t(lang, 'home.statWrong')}</div>
               </div>
               <div className="bg-[#FFF5CC] border border-[#FFE066] rounded-2xl py-2.5">
                 <div className="text-lg font-black text-[#B87300]">+{rec.starsEarned}</div>
-                <div className="text-xs font-bold text-slate-500">得星</div>
+                <div className="text-xs font-bold text-slate-500">{t(lang, 'home.statEarn')}</div>
               </div>
               <div className="bg-slate-50 border border-slate-200 rounded-2xl py-2.5">
                 <div className="text-lg font-black text-slate-600">-{rec.starsLost}</div>
-                <div className="text-xs font-bold text-slate-500">扣星</div>
+                <div className="text-xs font-bold text-slate-500">{t(lang, 'home.statLose')}</div>
               </div>
             </div>
           );

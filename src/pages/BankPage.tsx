@@ -6,12 +6,14 @@ import { updateState } from '@/lib/syncEngine';
 import { nextInterestInDays, nextInterestAmount, INTEREST_PERIOD_DAYS } from '@/lib/dailySettle';
 import { sideQuotaLeft } from '@/lib/sideIncome';
 import { PiggyBank, TrendingUp, Lock, Unlock } from 'lucide-react';
+import { getUiLang, t } from '@/lib/i18n';
 
 interface BankPageProps {
   state: AppState;
 }
 
 export function BankPage({ state }: BankPageProps) {
+  const lang = getUiLang(state);
   const [showDeposit, setShowDeposit] = useState<'checking' | 'fixed' | null>(null);
   const [amount, setAmount] = useState('');
   const [showWithdraw, setShowWithdraw] = useState<'checking' | 'fixed' | null>(null);
@@ -62,8 +64,8 @@ export function BankPage({ state }: BankPageProps) {
   return (
     <div className="space-y-4">
       <PageBanner
-        title="星星小金库"
-        subtitle="活期随存随取 · 定期攒出小利息"
+        title={t(lang, 'bank.title')}
+        subtitle={t(lang, 'bank.subtitle')}
         theme="amber"
         mood="happy"
         icon={<PiggyBank size={15} />}
@@ -78,18 +80,18 @@ export function BankPage({ state }: BankPageProps) {
               <Unlock size={20} className="text-sky-700" />
             </div>
             <div>
-              <div className="font-bold text-gray-800">活期储蓄</div>
-              <div className="text-xs text-gray-400">随存随取</div>
+              <div className="font-bold text-gray-800">{t(lang, 'bank.checking')}</div>
+              <div className="text-xs text-gray-400">{t(lang, 'bank.checkingSub')}</div>
             </div>
           </div>
           <div className="text-right">
             <div className="text-2xl font-bold text-sky-700">{state.bank.checking}</div>
-            <div className="text-xs text-gray-400">⭐ 星星</div>
+            <div className="text-xs text-gray-400">{t(lang, 'bank.starUnit')}</div>
           </div>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" className="flex-1" onClick={() => setShowDeposit('checking')}>存入</Button>
-          <Button size="sm" variant="secondary" className="flex-1" onClick={() => setShowWithdraw('checking')}>取出</Button>
+          <Button size="sm" className="flex-1" onClick={() => setShowDeposit('checking')}>{t(lang, 'bank.deposit')}</Button>
+          <Button size="sm" variant="secondary" className="flex-1" onClick={() => setShowWithdraw('checking')}>{t(lang, 'bank.withdraw')}</Button>
         </div>
       </Card>
 
@@ -101,20 +103,20 @@ export function BankPage({ state }: BankPageProps) {
               <Lock size={20} className="text-amber-700" />
             </div>
             <div>
-              <div className="font-bold text-gray-800">定期储蓄</div>
+              <div className="font-bold text-gray-800">{t(lang, 'bank.fixed')}</div>
               <div className="text-xs text-gray-400">
-                利率 {Math.round(state.bank.fixedInterestRate * 100)}% · 已存 {fixedDays} 天
+                {t(lang, 'bank.fixedSub', { r: Math.round(state.bank.fixedInterestRate * 100), d: fixedDays })}
               </div>
             </div>
           </div>
           <div className="text-right">
             <div className="text-2xl font-bold text-amber-700">{state.bank.fixed}</div>
-            <div className="text-xs text-gray-400">⭐ 星星</div>
+            <div className="text-xs text-gray-400">{t(lang, 'bank.starUnit')}</div>
           </div>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" className="flex-1" onClick={() => setShowDeposit('fixed')}>存入</Button>
-          <Button size="sm" variant="secondary" className="flex-1" onClick={() => setShowWithdraw('fixed')}>取出</Button>
+          <Button size="sm" className="flex-1" onClick={() => setShowDeposit('fixed')}>{t(lang, 'bank.deposit')}</Button>
+          <Button size="sm" variant="secondary" className="flex-1" onClick={() => setShowWithdraw('fixed')}>{t(lang, 'bank.withdraw')}</Button>
         </div>
         {state.bank.fixed > 0 && (
           <div className="mt-3 bg-amber-100/50 rounded-lg p-2 text-xs text-amber-700 space-y-1">
@@ -145,11 +147,11 @@ export function BankPage({ state }: BankPageProps) {
       {/* Tip */}
       <Card className="p-4">
         <div className="text-sm text-gray-500">
-          <div className="font-bold text-gray-700 mb-2">学习理财小知识</div>
+          <div className="font-bold text-gray-700 mb-2">{t(lang, 'bank.tipsTitle')}</div>
           <ul className="space-y-1 text-xs">
-            <li>• 活期储蓄：随时可以存取，方便灵活</li>
-            <li>• 定期储蓄：存得越久，利息越多</li>
-            <li>• 把暂时不用的星星存起来，越攒越多！</li>
+            <li>{t(lang, 'bank.tip1')}</li>
+            <li>{t(lang, 'bank.tip2')}</li>
+            <li>{t(lang, 'bank.tip3')}</li>
           </ul>
         </div>
       </Card>
@@ -158,17 +160,17 @@ export function BankPage({ state }: BankPageProps) {
       <Modal
         open={!!showDeposit || !!showWithdraw}
         onClose={() => { setShowDeposit(null); setShowWithdraw(null); setAmount(''); }}
-        title={showDeposit ? '存入星星' : '取出星星'}
+        title={showDeposit ? t(lang, 'bank.depositTitle') : t(lang, 'bank.withdrawTitle')}
       >
         <div className="space-y-3">
           <div className="text-sm text-gray-400">
-            可用：{showDeposit ? state.stars : showWithdraw === 'checking' ? state.bank.checking : state.bank.fixed} ⭐
+            {t(lang, 'bank.available', { n: showDeposit ? state.stars : showWithdraw === 'checking' ? state.bank.checking : state.bank.fixed })}
           </div>
           <input
             type="number"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            placeholder="输入星星数量"
+            placeholder={t(lang, 'bank.amountPh')}
             className="w-full p-3 rounded-xl border border-gray-200 text-lg focus:border-amber-400 focus:outline-none"
           />
           <Button
@@ -176,7 +178,7 @@ export function BankPage({ state }: BankPageProps) {
             variant={showDeposit ? 'primary' : 'secondary'}
             onClick={showDeposit ? deposit : withdraw}
           >
-            确认{showDeposit ? '存入' : '取出'}
+            {showDeposit ? t(lang, 'bank.confirmDeposit') : t(lang, 'bank.confirmWithdraw')}
           </Button>
         </div>
       </Modal>

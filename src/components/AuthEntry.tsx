@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { UiLang } from '@/types';
 import { Card, Button } from '@/components/ui';
 import { MascotSVG } from '@/components/MascotSVG';
 import {
@@ -9,6 +10,7 @@ import {
   type ChildProfile,
 } from '@/lib/syncEngine';
 import { getRefParam, trackEvent } from '@/lib/analytics';
+import { t } from '@/lib/i18n';
 import { Mail, Lock, Sparkles, UserPlus, Play } from 'lucide-react';
 
 interface AuthEntryProps {
@@ -26,6 +28,13 @@ const HOW_FOUND_OPTIONS = [
 ];
 
 export function AuthEntry({ defaultMode = 'login', onEnterFamilyCode }: AuthEntryProps) {
+  const [lang, setLang] = useState<UiLang>(() => {
+    try {
+      return localStorage.getItem('lsl_ui_lang') === 'en' ? 'en' : 'zh';
+    } catch {
+      return 'zh';
+    }
+  });
   const [mode, setMode] = useState<'login' | 'signup'>(defaultMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -36,9 +45,21 @@ export function AuthEntry({ defaultMode = 'login', onEnterFamilyCode }: AuthEntr
   const [info, setInfo] = useState('');
   const [childrenToPick, setChildrenToPick] = useState<ChildProfile[] | null>(null);
 
+  const toggleLang = () => {
+    setLang((prev) => {
+      const next: UiLang = prev === 'zh' ? 'en' : 'zh';
+      try {
+        localStorage.setItem('lsl_ui_lang', next);
+      } catch {
+        // ignore storage error
+      }
+      return next;
+    });
+  };
+
   const handleLogin = async () => {
     if (!email.trim() || password.length < 6) {
-      setError('请输入有效邮箱和至少 6 位密码');
+      setError(t(lang, 'auth.errEmail'));
       return;
     }
     setLoading(true);
@@ -47,7 +68,7 @@ export function AuthEntry({ defaultMode = 'login', onEnterFamilyCode }: AuthEntr
     const res = await signInParent(email, password);
     setLoading(false);
     if (!res.ok) {
-      setError(res.error || '登录失败，请检查邮箱或密码');
+      setError(res.error || t(lang, 'auth.errLogin'));
       return;
     }
     const list = res.children || [];
@@ -64,13 +85,13 @@ export function AuthEntry({ defaultMode = 'login', onEnterFamilyCode }: AuthEntr
     if (created.ok && created.familyCode) {
       onEnterFamilyCode(created.familyCode);
     } else {
-      setError(created.error || '初始化孩子档案失败');
+      setError(created.error || t(lang, 'auth.errInit'));
     }
   };
 
   const handleSignup = async () => {
     if (!email.trim() || password.length < 6) {
-      setError('请输入有效邮箱和至少 6 位密码');
+      setError(t(lang, 'auth.errEmail'));
       return;
     }
     setLoading(true);
@@ -79,11 +100,11 @@ export function AuthEntry({ defaultMode = 'login', onEnterFamilyCode }: AuthEntr
     const res = await signUpParent(email, password, childName);
     setLoading(false);
     if (!res.ok) {
-      setError(res.error || '注册失败');
+      setError(res.error || t(lang, 'auth.errSignup'));
       return;
     }
     if (res.needEmailConfirm) {
-      setInfo(res.error || '请前往邮箱确认后登录');
+      setInfo(res.error || t(lang, 'auth.confirmEmail'));
       setMode('login');
       return;
     }
@@ -101,33 +122,45 @@ export function AuthEntry({ defaultMode = 'login', onEnterFamilyCode }: AuthEntr
       <div className="pointer-events-none absolute -top-12 -left-12 w-48 h-48 rounded-full bg-[#FFC800]/15 blur-2xl" />
       <div className="pointer-events-none absolute -bottom-16 -right-12 w-56 h-56 rounded-full bg-[#58CC02]/15 blur-2xl" />
 
+      {/* 右上角轻量 中 / EN 快捷切换 */}
+      <button
+        type="button"
+        onClick={toggleLang}
+        aria-label="Switch language"
+        className="absolute top-4 right-4 z-20 px-3 py-1.5 rounded-full bg-white/90 border-2 border-slate-200 text-xs font-extrabold text-slate-600 shadow-sm active:scale-95 transition-transform"
+      >
+        <span className={lang === 'zh' ? 'text-[#1CB0F6]' : 'text-slate-400'}>中</span>
+        <span className="mx-1 text-slate-300">/</span>
+        <span className={lang === 'en' ? 'text-[#1CB0F6]' : 'text-slate-400'}>EN</span>
+      </button>
+
       <div className="max-w-md w-full space-y-4 relative z-10">
         <div className="flex flex-col items-center text-center">
           <div className="relative bg-white border-2 border-slate-200 rounded-2xl px-4 py-2.5 shadow-[0_3px_0_0_rgba(226,232,240,0.95)] mb-2">
             <span className="text-sm font-extrabold text-slate-700">
-              嗨！我是星宝，登录家长账号开启专属学习岛吧！
+              {t(lang, 'auth.bubble')}
             </span>
             <span className="absolute left-1/2 -bottom-2 -translate-x-1/2 w-3.5 h-3.5 bg-white border-r-2 border-b-2 border-slate-200 rotate-45" />
           </div>
 
           <MascotSVG mood="welcome" size={140} className="animate-mascot-float my-1" />
-          <h1 className="text-3xl font-black text-slate-800 tracking-tight">小星星学习岛</h1>
+          <h1 className="text-3xl font-black text-slate-800 tracking-tight">{t(lang, 'auth.title')}</h1>
           <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2">
             <span className="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-white/90 text-slate-700 border border-slate-200">
-              小学低年级适用
+              {t(lang, 'auth.tag1')}
             </span>
             <span className="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-[#E9F9DB] text-[#3B8C00] border border-[#C5EFA0]">
-              每天 20 分钟护眼
+              {t(lang, 'auth.tag2')}
             </span>
             <span className="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-[#DFF5FF] text-[#0B6FA4] border border-[#9ADCFB]">
-              记错题 · 不刷题海
+              {t(lang, 'auth.tag3')}
             </span>
           </div>
         </div>
 
         {childrenToPick ? (
           <Card className="p-6 space-y-3">
-            <div className="text-center font-extrabold text-slate-700">选择要进入的孩子档案</div>
+            <div className="text-center font-extrabold text-slate-700">{t(lang, 'auth.pickChild')}</div>
             {childrenToPick.map((c) => (
               <button
                 key={c.id}
@@ -138,7 +171,7 @@ export function AuthEntry({ defaultMode = 'login', onEnterFamilyCode }: AuthEntr
                   <div className="font-extrabold text-slate-800">{c.child_name}</div>
                   <div className="text-xs text-slate-400">{c.grade} · 专属码 {c.family_code}</div>
                 </div>
-                <span className="text-sm font-bold text-[#1CB0F6]">进入 →</span>
+                <span className="text-sm font-bold text-[#1CB0F6]">{t(lang, 'auth.enter')}</span>
               </button>
             ))}
           </Card>
@@ -149,7 +182,7 @@ export function AuthEntry({ defaultMode = 'login', onEnterFamilyCode }: AuthEntr
               className="w-full py-3.5 px-4 rounded-2xl bg-[#58CC02] hover:bg-[#4EB802] border-b-4 border-[#46A302] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm active:translate-y-[1px] transition-all"
             >
               <Play size={16} className="fill-white" />
-              免注册直接免费试玩
+              {t(lang, 'auth.guest')}
             </button>
 
             <Card className="p-5 space-y-4">
@@ -158,13 +191,13 @@ export function AuthEntry({ defaultMode = 'login', onEnterFamilyCode }: AuthEntr
                 onClick={() => { setMode('login'); setError(''); }}
                 className={`py-2 rounded-xl transition-all ${mode === 'login' ? 'bg-white text-[#1CB0F6] shadow-sm' : 'text-slate-500'}`}
               >
-                家长登录
+                {t(lang, 'auth.loginTab')}
               </button>
               <button
                 onClick={() => { setMode('signup'); setError(''); }}
                 className={`py-2 rounded-xl transition-all ${mode === 'signup' ? 'bg-white text-[#58CC02] shadow-sm' : 'text-slate-500'}`}
               >
-                新家庭注册
+                {t(lang, 'auth.signupTab')}
               </button>
             </div>
 
@@ -181,7 +214,7 @@ export function AuthEntry({ defaultMode = 'login', onEnterFamilyCode }: AuthEntr
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="家长邮箱（用于跨设备同步与数据隔离）"
+                    placeholder={t(lang, 'auth.emailPh')}
                     className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-[#1CB0F6] focus:outline-none pl-10 pr-3 py-2.5 text-sm font-semibold"
                   />
                 </div>
@@ -191,7 +224,7 @@ export function AuthEntry({ defaultMode = 'login', onEnterFamilyCode }: AuthEntr
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="密码（至少 6 位）"
+                    placeholder={t(lang, 'auth.pwPh')}
                     onKeyDown={(e) => { if (e.key === 'Enter') void (mode === 'login' ? handleLogin() : handleSignup()); }}
                     className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-[#1CB0F6] focus:outline-none pl-10 pr-3 py-2.5 text-sm font-semibold"
                   />
@@ -205,12 +238,12 @@ export function AuthEntry({ defaultMode = 'login', onEnterFamilyCode }: AuthEntr
                         type="text"
                         value={childName}
                         onChange={(e) => setChildName(e.target.value)}
-                        placeholder="孩子昵称（如：小星星）"
+                        placeholder={t(lang, 'auth.childPh')}
                         className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 focus:bg-white focus:border-[#58CC02] focus:outline-none pl-10 pr-3 py-2.5 text-sm font-semibold"
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <div className="text-[11px] font-bold text-slate-500 px-1">从哪知道小星星？（选填）</div>
+                      <div className="text-[11px] font-bold text-slate-500 px-1">{t(lang, 'auth.howFound')}</div>
                       <div className="flex flex-wrap gap-1.5">
                         {HOW_FOUND_OPTIONS.map((opt) => (
                           <button
@@ -241,17 +274,17 @@ export function AuthEntry({ defaultMode = 'login', onEnterFamilyCode }: AuthEntr
                   onClick={() => void (mode === 'login' ? handleLogin() : handleSignup())}
                 >
                   <Sparkles size={16} className="mr-1.5 inline" />
-                  {loading ? '处理中...' : mode === 'login' ? '登录并同步孩子进度' : '注册并创建专属学习岛'}
+                  {loading ? t(lang, 'auth.processing') : mode === 'login' ? t(lang, 'auth.loginBtn') : t(lang, 'auth.signupBtn')}
                 </Button>
                 <p className="text-[11px] text-slate-400 text-center leading-relaxed">
-                  每个家长账号数据完全隔离，最多支持 3 个孩子档案 · 零广告无第三方追踪 ·{' '}
+                  {t(lang, 'auth.legal')}{' '}
                   <a
                     href="/privacy.html"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[#0B6FA4] underline font-bold"
                   >
-                    隐私政策 / Privacy Policy
+                    {t(lang, 'auth.privacy')}
                   </a>
                 </p>
               </div>

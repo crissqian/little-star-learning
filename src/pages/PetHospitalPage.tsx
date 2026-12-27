@@ -9,12 +9,14 @@ import { updateState } from '@/lib/syncEngine';
 import { chargeStars } from '@/lib/spend';
 import { FEED_STAR_COST, WATER_STAR_COST, BATH_STAR_COST, VET_STAR_COST } from '@/lib/economy';
 import { PawPrint, Droplet, Utensils, Stethoscope, ShowerHead, Sparkles } from 'lucide-react';
+import { getUiLang, t } from '@/lib/i18n';
 
 interface PetHospitalPageProps {
   state: AppState;
 }
 
 export function PetHospitalPage({ state }: PetHospitalPageProps) {
+  const lang = getUiLang(state);
   const [selectedPet, setSelectedPet] = useState(0);
   const pet = state.pets[selectedPet];
   const [message, setMessage] = useState('');
@@ -29,7 +31,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
     if (!item) return;
     const inInv = state.inventory.find((i) => i.itemId === itemId);
     if (!inInv || inInv.quantity <= 0) {
-      showMessage('背包里没有这个物品');
+      showMessage(t(lang, 'pet.noItem'));
       return;
     }
     updateState((s) => {
@@ -55,7 +57,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
         p.lastCheckup = new Date().toISOString();
       }
     });
-    showMessage(`${item.name} 已使用！`);
+    showMessage(t(lang, 'pet.used', { name: item.name }));
   };
 
   /**
@@ -125,8 +127,8 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
   return (
     <div className="space-y-4">
       <PageBanner
-        title="宠物小屋"
-        subtitle="喂食洗澡 · 换装打扮 · 细心照料"
+        title={t(lang, 'pet.title')}
+        subtitle={t(lang, 'pet.subtitle')}
         theme="pink"
         mood="happy"
         icon={<PawPrint size={15} />}
@@ -158,7 +160,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
         <div className="text-center mt-2">
           <div className="font-bold text-gray-800">{pet.name}</div>
           <div className="text-xs text-gray-400">
-            {pet.breed === 'ragdoll' ? '布偶猫' : '英国短毛蓝猫'}
+            {pet.breed === 'ragdoll' ? t(lang, 'pet.breedRagdoll') : t(lang, 'pet.breedBritish')}
           </div>
           <div className="text-xs text-gray-500">{getMoodLabel(pet)}</div>
           <div className="flex justify-center gap-1 mt-2 flex-wrap">
@@ -168,7 +170,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
           </div>
           {pet.isSick && (
             <div className="mt-2 bg-rose-50 border border-rose-200 rounded-lg p-2 text-sm text-rose-600">
-              {pet.name}生病了！原因：{pet.sicknessReason || '需要治疗'}
+              {t(lang, 'pet.sick', { name: pet.name, reason: pet.sicknessReason || t(lang, 'pet.needTreat') })}
             </div>
           )}
         </div>
@@ -176,11 +178,11 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
 
       {/* Status bars */}
       <Card className="p-4 space-y-3">
-        <ProgressBar value={100 - pet.hunger} label="饱足度" color="yellow" />
-        <ProgressBar value={100 - pet.thirst} label="水分" color="sky" />
-        <ProgressBar value={pet.health} label="健康" color="green" />
-        <ProgressBar value={pet.happiness} label="快乐" color="yellow" />
-        <ProgressBar value={pet.cleanliness} label="清洁" color="sky" />
+        <ProgressBar value={100 - pet.hunger} label={t(lang, 'pet.barFull')} color="yellow" />
+        <ProgressBar value={100 - pet.thirst} label={t(lang, 'pet.barWater')} color="sky" />
+        <ProgressBar value={pet.health} label={t(lang, 'pet.barHealth')} color="green" />
+        <ProgressBar value={pet.happiness} label={t(lang, 'pet.barHappy')} color="yellow" />
+        <ProgressBar value={pet.cleanliness} label={t(lang, 'pet.barClean')} color="sky" />
       </Card>
 
       {message && (
@@ -190,15 +192,15 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
       {/* Quick actions */}
       <div className="grid grid-cols-3 gap-2">
         <Button variant="secondary" size="sm" onClick={feedFree} className="flex flex-col items-center gap-1">
-          <Utensils size={20} /> 喂食
+          <Utensils size={20} /> {t(lang, 'pet.feed')}
           <span className="text-[10px] text-amber-600 font-normal">−{FEED_STAR_COST}⭐</span>
         </Button>
         <Button variant="secondary" size="sm" onClick={waterFree} className="flex flex-col items-center gap-1">
-          <Droplet size={20} /> 喂水
+          <Droplet size={20} /> {t(lang, 'pet.water')}
           <span className="text-[10px] text-amber-600 font-normal">−{WATER_STAR_COST}⭐</span>
         </Button>
         <Button variant="secondary" size="sm" onClick={cleanPet} className="flex flex-col items-center gap-1">
-          <ShowerHead size={20} /> 洗澡
+          <ShowerHead size={20} /> {t(lang, 'pet.bath')}
           <span className="text-[10px] text-amber-600 font-normal">−{BATH_STAR_COST}⭐</span>
         </Button>
       </div>
@@ -208,17 +210,17 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
         className={`w-full flex items-center justify-center gap-2 ${pet.isSick ? 'ring-2 ring-rose-300' : ''}`}
         onClick={visitVet}
       >
-        <Stethoscope size={20} /> 带它去看病
+        <Stethoscope size={20} /> {t(lang, 'pet.vet')}
         <span className="text-xs text-amber-600 font-normal">−{VET_STAR_COST}⭐</span>
       </Button>
 
       {/* Inventory items */}
       {(foodItems.length > 0 || medItems.length > 0 || toyItems.length > 0) && (
         <Card className="p-4">
-          <div className="font-bold text-gray-800 mb-3">背包物品</div>
+          <div className="font-bold text-gray-800 mb-3">{t(lang, 'pet.bag')}</div>
           {foodItems.length > 0 && (
             <div className="mb-3">
-              <div className="text-xs text-gray-400 mb-2">食物/饮水</div>
+              <div className="text-xs text-gray-400 mb-2">{t(lang, 'pet.bagFood')}</div>
               <div className="flex gap-2 flex-wrap">
                 {foodItems.map((inv) => {
                   const def = shopItems.find((s) => s.id === inv.itemId)!;
@@ -260,7 +262,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
           )}
           {medItems.length > 0 && (
             <div className="mb-3">
-              <div className="text-xs text-gray-400 mb-2 flex items-center gap-1"><Stethoscope size={14} /> 药品/体检</div>
+              <div className="text-xs text-gray-400 mb-2 flex items-center gap-1"><Stethoscope size={14} /> {t(lang, 'pet.bagMed')}</div>
               <div className="flex gap-2 flex-wrap">
                 {medItems.map((inv) => {
                   const def = shopItems.find((s) => s.id === inv.itemId)!;
@@ -302,7 +304,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
           )}
           {toyItems.length > 0 && (
             <div>
-              <div className="text-xs text-gray-400 mb-2 flex items-center gap-1"><Sparkles size={14} /> 玩具</div>
+              <div className="text-xs text-gray-400 mb-2 flex items-center gap-1"><Sparkles size={14} /> {t(lang, 'pet.bagToy')}</div>
               <div className="flex gap-2 flex-wrap">
                 {toyItems.map((inv) => {
                   const def = shopItems.find((s) => s.id === inv.itemId)!;
@@ -347,7 +349,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
 
       {/* Accessory management */}
       <Card className="p-4">
-        <div className="font-bold text-gray-800 mb-3">配饰打扮</div>
+        <div className="font-bold text-gray-800 mb-3">{t(lang, 'pet.dressUp')}</div>
         {(['hat', 'clothes', 'item'] as const).map((slot) => {
           const equipped = pet.accessories[slot];
           const owned = state.inventory.filter((i) => {
@@ -357,7 +359,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
           return (
             <div key={slot} className="mb-3">
               <div className="text-xs text-gray-400 mb-1">
-                {slot === 'hat' ? '帽子' : slot === 'clothes' ? '衣服' : '配饰'}
+                {slot === 'hat' ? t(lang, 'pet.slotHat') : slot === 'clothes' ? t(lang, 'pet.slotClothes') : t(lang, 'pet.slotItem')}
               </div>
               <div className="flex gap-2 flex-wrap">
                 <button
@@ -366,7 +368,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
                   }}
                   className={`px-3 py-2 rounded-lg text-xs border ${!equipped ? 'bg-gray-200 border-gray-300' : 'bg-white border-gray-200'}`}
                 >
-                  不戴
+                  {t(lang, 'pet.none')}
                 </button>
                 {owned.map((inv) => {
                   const def = shopItems.find((s) => s.id === inv.itemId)!;
@@ -383,7 +385,7 @@ export function PetHospitalPage({ state }: PetHospitalPageProps) {
                     </button>
                   );
                 })}
-                {owned.length === 0 && <span className="text-xs text-gray-300">去商城购买配饰</span>}
+                {owned.length === 0 && <span className="text-xs text-gray-300">{t(lang, 'pet.buyAcc')}</span>}
               </div>
             </div>
           );

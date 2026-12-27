@@ -8,12 +8,14 @@ import { grantSideIncome, sideQuotaLeft } from '@/lib/sideIncome';
 import { SEED_MIN_GROW_HOURS, WEEKLY_SIDE_STAR_CAP } from '@/lib/economy';
 import { Flower2, Sprout, Sparkles } from 'lucide-react';
 import { weekLabel } from '@/lib/defaultState';
+import { getUiLang, t } from '@/lib/i18n';
 
 interface GardenPageProps {
   state: AppState;
 }
 
 export function GardenPage({ state }: GardenPageProps) {
+  const lang = getUiLang(state);
   const [selectedSeed, setSelectedSeed] = useState<string | null>(null);
   const [toast, setToast] = useState('');
   const [, setTick] = useState(0);
@@ -45,13 +47,13 @@ export function GardenPage({ state }: GardenPageProps) {
     if (!plot.seedId) {
       // Empty plot — plant selected seed
       if (!selectedSeed) {
-        showToast('先选一个种子吧');
+        showToast(t(lang, 'garden.pickSeedFirst'));
         return;
       }
       const seed = getSeedById(selectedSeed);
       if (!seed) return;
       if (state.stars < seed.cost) {
-        showToast('星星不够啦');
+        showToast(t(lang, 'garden.noStars'));
         return;
       }
       updateState((s) => {
@@ -60,9 +62,9 @@ export function GardenPage({ state }: GardenPageProps) {
       });
       setSelectedSeed(null);
       if (sideQuotaLeft(state) <= 0) {
-        showToast(`种下了${seed.name}！不过这周副业星赚满了，收成会等到下周`);
+        showToast(t(lang, 'garden.plantedQuota', { name: seed.name }));
       } else {
-        showToast(`种下了${seed.name}！`);
+        showToast(t(lang, 'garden.planted', { name: seed.name }));
       }
     } else {
       // Occupied plot — harvest if ready
@@ -78,9 +80,9 @@ export function GardenPage({ state }: GardenPageProps) {
           got = grantSideIncome(s, 'garden', seed.reward, `收获${seed.name}`);
         });
         if (got > 0) {
-          showToast(`收获${seed.name}！+${got}⭐`);
+          showToast(t(lang, 'garden.harvested', { name: seed.name, n: got }));
         } else {
-          showToast(`收获${seed.name}！这周的副业星星已经赚满，下周再来`);
+          showToast(t(lang, 'garden.harvestedQuota', { name: seed.name }));
         }
       }
     }
@@ -91,8 +93,8 @@ export function GardenPage({ state }: GardenPageProps) {
   return (
     <div className="space-y-4">
       <PageBanner
-        title="星星花园"
-        subtitle="播种耐心 · 定时收获副业星星"
+        title={t(lang, 'garden.title')}
+        subtitle={t(lang, 'garden.subtitle')}
         theme="emerald"
         mood="happy"
         icon={<Flower2 size={15} />}
@@ -153,7 +155,7 @@ export function GardenPage({ state }: GardenPageProps) {
                         }}
                       />
                       <div className="text-[10px] text-gray-400 mt-0.5">
-                        {isReady ? '成熟' : `${Math.round(progress * 100)}%`}
+                        {isReady ? t(lang, 'garden.ready') : `${Math.round(progress * 100)}%`}
                       </div>
                       {isReady && (
                         <div className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-amber-400 text-white text-[10px] font-bold flex items-center justify-center shadow">
@@ -168,16 +170,14 @@ export function GardenPage({ state }: GardenPageProps) {
           </div>
         </div>
         <div className="mt-3 text-xs text-gray-400 text-center leading-relaxed">
-          选种子，点空格种下；成熟后点击收获星星！<br />
-          最短要 {SEED_MIN_GROW_HOURS} 小时才成熟，一天只能收一茬。<br />
-          花园、周记、利息加起来，一周最多 {WEEKLY_SIDE_STAR_CAP} 颗。
+          {t(lang, 'garden.tip', { h: SEED_MIN_GROW_HOURS, cap: WEEKLY_SIDE_STAR_CAP })}
         </div>
       </Card>
 
       {/* Seed bags — horizontal scroll */}
       <div>
         <div className="flex items-center gap-2 mb-2">
-          <span className="text-sm font-bold text-gray-700">种子袋</span>
+          <span className="text-sm font-bold text-gray-700">{t(lang, 'garden.seedBag')}</span>
         </div>
         <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
           {SEEDS.map((seed) => {
