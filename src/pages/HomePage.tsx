@@ -15,7 +15,7 @@ import { THINKING_STAR_REWARD, WEEKLY_THINKING_STAR_CAP } from '@/lib/economy';
 import { OnboardingTour } from '@/components/OnboardingTour';
 import { CelebrationOverlay } from '@/components/CelebrationOverlay';
 import { getUiLang, t, isPilotTrack, TRACK_META, trackSubjectLabel, weekdayLabel } from '@/lib/i18n';
-import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, Check, Sparkles, Flame, Award, Lightbulb, Volume2, Brain, Eye, HelpCircle, ShieldCheck, BarChart3, Monitor } from 'lucide-react';
+import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, Check, Sparkles, Flame, Award, Lightbulb, Volume2, Eye, HelpCircle, ShieldCheck, BarChart3, Monitor, Play, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface HomePageProps {
   state: AppState;
@@ -29,6 +29,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
   const pilotTrack = isPilotTrack(track);
   const [selectedPet, setSelectedPet] = useState(0);
   const [freeOpen, setFreeOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
   const [showTour, setShowTour] = useState(() => {
     try {
@@ -101,6 +102,38 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
           : lang === 'en'
             ? 'Two done! For the last one, pick whichever subject you feel like!'
             : '前两格都完成啦！最后一格由你自己挑想玩的科目！';
+
+  const chosenFreeSubject = grid.freeChosen;
+  const nextStepCta = grid.allDone
+    ? {
+        label: lang === 'en' ? 'All done! Visit your cats' : '今日全通关！去照顾猫咪',
+        onClick: () => navigate('pethospital'),
+      }
+    : !grid.strong.finished
+      ? {
+          label: lang === 'en'
+            ? `Start Step 1: ${trackSubjectLabel(lang, track, grid.strong.subject)}`
+            : `开始第 1 步：${trackSubjectLabel(lang, track, grid.strong.subject)}`,
+          onClick: () => navigate(SUBJECT_PAGE[grid.strong.subject]),
+        }
+      : !grid.weak.finished
+        ? {
+            label: lang === 'en'
+              ? `Continue Step 2: ${trackSubjectLabel(lang, track, grid.weak.subject)}`
+              : `继续第 2 步：${trackSubjectLabel(lang, track, grid.weak.subject)}`,
+            onClick: () => navigate(SUBJECT_PAGE[grid.weak.subject]),
+          }
+        : chosenFreeSubject
+          ? {
+              label: lang === 'en'
+                ? `Finish Step 3: ${trackSubjectLabel(lang, track, chosenFreeSubject)}`
+                : `冲刺第 3 步：${trackSubjectLabel(lang, track, chosenFreeSubject)}`,
+              onClick: () => navigate(SUBJECT_PAGE[chosenFreeSubject]),
+            }
+          : {
+              label: lang === 'en' ? 'Pick Step 3 subject' : '自选第 3 步科目',
+              onClick: () => setFreeOpen(true),
+            };
 
   const coreSubjects = [
     { icon: BookOpen, label: track === 'au_naplan_y3' ? trackSubjectLabel(lang, track, 'chinese') : t(lang, 'subj.literacy'), page: 'literacy', bg: 'bg-[#1CB0F6]', border: 'border-[#118BC6]' },
@@ -242,28 +275,28 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
               </div>
             </div>
             <div className="text-sm font-bold text-slate-700 leading-snug">{mascotTip}</div>
-            {/* Agent 长期记忆状态胶囊 */}
-            <div className="flex flex-wrap items-center gap-1.5 mt-2">
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-emerald-700 border border-emerald-200">
-                <Brain size={11} /> {t(lang, 'home.mastered', { n: agentPlan.memory.masteredCount })}
-              </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-amber-700 border border-amber-200">
-                {t(lang, 'home.toReview', { n: agentPlan.memory.wrongCount })}
-              </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-sky-700 border border-sky-200">
-                {t(lang, 'home.learnedToday', { n: agentPlan.memory.todayTotal })}
-              </span>
-              {agentPlan.memory.eyeCareAlert && (
+            {agentPlan.memory.eyeCareAlert && (
+              <div className="mt-1.5">
                 <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200">
                   <Eye size={11} /> {t(lang, 'home.eyeAlert')}
                 </span>
-              )}
-            </div>
+              </div>
+            )}
             <div className="mt-2">
               <ProgressBar value={doneGridCount} max={3} color="green" />
             </div>
           </div>
         </div>
+
+        {/* 首页唯一主行动按钮：新家长和孩子打开只需点这里 */}
+        <button
+          type="button"
+          onClick={nextStepCta.onClick}
+          className="mt-3 w-full py-3 px-4 rounded-2xl bg-[#58CC02] hover:bg-[#4EB802] border-b-4 border-[#46A302] active:border-b-2 active:translate-y-[1px] text-white font-black text-sm flex items-center justify-center gap-2 shadow-sm transition-all"
+        >
+          <Play size={16} className="fill-white" />
+          {nextStepCta.label}
+        </button>
 
         {/* 本周温和学习节奏 & 休息护盾（每周目标 ≥3 天，自动允许 2 天休息不断档） */}
         <div className="mt-3 pt-2.5 border-t border-emerald-200/70 flex items-center justify-between gap-2 flex-wrap">
@@ -432,47 +465,28 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
         )}
       </Card>
 
-      {/* 想一想：每周 2 道开放题，没有标准答案，单价最高 */}
-      <Card
-        onClick={() => navigate('think')}
-        className="p-3.5 bg-gradient-to-r from-[#FFF8E6] to-[#FFF1D6] border-2 border-[#FFD98A] border-b-4 border-b-[#FFC800] active:border-b-2 active:translate-y-[2px]"
-      >
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#FFC800] text-[#7A4400] flex items-center justify-center shrink-0">
-            <Lightbulb size={22} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="font-black text-slate-800 text-sm">{t(lang, 'home.thinkTitle')}</div>
-            <div className="text-[11px] font-bold text-[#B87300]">
-              {thinkLeft > 0
-                ? t(lang, 'home.thinkLeft', { n: thinkLeft, s: THINKING_STAR_REWARD })
-                : t(lang, 'home.thinkDone', { a: thinkStars, b: WEEKLY_THINKING_STAR_CAP })}
+      {/* 想一想：每周还有未做题时才在首页露出，减少视觉干扰 */}
+      {thinkLeft > 0 && (
+        <Card
+          onClick={() => navigate('think')}
+          className="p-3.5 bg-gradient-to-r from-[#FFF8E6] to-[#FFF1D6] border-2 border-[#FFD98A] border-b-4 border-b-[#FFC800] active:border-b-2 active:translate-y-[2px]"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#FFC800] text-[#7A4400] flex items-center justify-center shrink-0">
+              <Lightbulb size={22} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="font-black text-slate-800 text-sm">{t(lang, 'home.thinkTitle')}</div>
+              <div className="text-[11px] font-bold text-[#B87300]">
+                {t(lang, 'home.thinkLeft', { n: thinkLeft, s: THINKING_STAR_REWARD })}
+              </div>
+            </div>
+            <div className="text-xs font-extrabold text-[#B87300] shrink-0">
+              {t(lang, 'home.goThink')}
             </div>
           </div>
-          <div className="text-xs font-extrabold text-[#B87300] shrink-0">
-            {thinkLeft > 0 ? t(lang, 'home.goThink') : t(lang, 'home.lookThink')}
-          </div>
-        </div>
-      </Card>
-
-      {/* Core 4 subjects: Duolingo chunky subject tiles */}
-      <div className="grid grid-cols-4 gap-2.5">
-        {coreSubjects.map((sub) => {
-          const Icon = sub.icon;
-          return (
-            <button
-              key={sub.page}
-              onClick={() => navigate(sub.page)}
-              className={`${sub.bg} ${sub.border} text-white rounded-2xl p-3 border-b-4 active:border-b-2 active:translate-y-[2px] flex flex-col items-center gap-1.5 transition-all shadow-sm`}
-            >
-              <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
-                <Icon size={22} />
-              </div>
-              <span className="text-xs font-extrabold whitespace-nowrap">{sub.label}</span>
-            </button>
-          );
-        })}
-      </div>
+        </Card>
+      )}
 
       {/* Australia NAPLAN Online iPad Mock Test Entry */}
       {track === 'au_naplan_y3' && (
@@ -511,13 +525,10 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
       <Card className="overflow-hidden">
         <div className="bg-gradient-to-b from-[#E8F8FF] via-[#F7FCFF] to-white p-4">
           <div className="flex items-center justify-center mb-2">
-            <PetSVG pet={pet} size={200} />
+            <PetSVG pet={pet} size={172} />
           </div>
           <div className="text-center">
             <div className="font-extrabold text-lg text-slate-800">{pet.name}</div>
-            <div className="text-xs font-medium text-slate-400 mb-1">
-              {pet.breed === 'ragdoll' ? t(lang, 'pet.breedRagdoll') : t(lang, 'pet.breedBritish')}
-            </div>
             <div className="text-xs font-bold text-slate-500 mb-2">{getMoodLabel(pet, lang)}</div>
             <div className="flex justify-center gap-1.5 flex-wrap">
               {getPetStatusTags(pet, lang).map((tag, i) => (
@@ -552,51 +563,134 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
         )}
       </Card>
 
-      {/* Island life quick actions */}
-      <div className="grid grid-cols-4 sm:grid-cols-7 gap-2.5">
-        {islandActions.map((action) => {
-          const Icon = action.icon;
-          return (
-            <Card key={action.page} onClick={() => navigate(action.page)} className="p-2.5 flex flex-col items-center gap-1.5">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${action.color}`}>
-                <Icon size={20} />
-              </div>
-              <span className="text-xs font-bold text-slate-700">{action.label}</span>
-            </Card>
-          );
-        })}
-      </div>
+      {/* 折叠抽屉：自由选科、小岛生活与今日明细（默认收起，避免首页入口重复） */}
+      <Card className="p-3.5">
+        <button
+          type="button"
+          onClick={() => setMoreOpen((v) => !v)}
+          className="w-full flex items-center justify-between text-left"
+        >
+          <div>
+            <div className="font-extrabold text-sm text-slate-700">
+              {lang === 'en' ? 'More subjects & island life' : '更多科目与小岛玩法'}
+            </div>
+            <div className="text-[11px] font-medium text-slate-400">
+              {lang === 'en'
+                ? 'Free subject pick · Garden · Shop · Bank · Journal · Stats'
+                : '自由选科 · 花园 · 商城 · 小金库 · 奖励 · 周记 · 今日明细'}
+            </div>
+          </div>
+          <span className="p-1.5 rounded-xl bg-slate-100 text-slate-500 shrink-0">
+            {moreOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          </span>
+        </button>
 
-      {/* Today's stats */}
-      <Card className="p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <Sparkles size={18} className="text-[#58CC02]" />
-          <span className="font-extrabold text-slate-800">{t(lang, 'home.todayStats')}</span>
-        </div>
-        {(() => {
-          const rec = state.answerRecords.find((r) => r.date === today);
-          if (!rec) return <div className="text-sm font-medium text-slate-400">{t(lang, 'home.noStats')}</div>;
-          return (
-            <div className="grid grid-cols-4 gap-2 text-center">
-              <div className="bg-[#E9F9DB] border border-[#B6EC8B] rounded-2xl py-2.5">
-                <div className="text-lg font-black text-[#3B8C00]">{rec.correct}</div>
-                <div className="text-xs font-bold text-slate-500">{t(lang, 'home.statRight')}</div>
+        {moreOpen && (
+          <div className="mt-3 pt-3 border-t border-slate-100 space-y-4">
+            {/* 自由选科 */}
+            <div className="space-y-2">
+              <div className="text-xs font-extrabold text-slate-500">
+                {lang === 'en' ? 'Subjects' : '自由选科'}
               </div>
-              <div className="bg-[#FFE5E5] border border-[#FFB3B3] rounded-2xl py-2.5">
-                <div className="text-lg font-black text-[#D63636]">{rec.wrong}</div>
-                <div className="text-xs font-bold text-slate-500">{t(lang, 'home.statWrong')}</div>
-              </div>
-              <div className="bg-[#FFF5CC] border border-[#FFE066] rounded-2xl py-2.5">
-                <div className="text-lg font-black text-[#B87300]">+{rec.starsEarned}</div>
-                <div className="text-xs font-bold text-slate-500">{t(lang, 'home.statEarn')}</div>
-              </div>
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl py-2.5">
-                <div className="text-lg font-black text-slate-600">-{rec.starsLost}</div>
-                <div className="text-xs font-bold text-slate-500">{t(lang, 'home.statLose')}</div>
+              <div className="grid grid-cols-4 gap-2">
+                {coreSubjects.map((sub) => {
+                  const Icon = sub.icon;
+                  return (
+                    <button
+                      key={sub.page}
+                      onClick={() => navigate(sub.page)}
+                      className={`${sub.bg} ${sub.border} text-white rounded-2xl p-2.5 border-b-4 active:border-b-2 active:translate-y-[2px] flex flex-col items-center gap-1 transition-all shadow-sm`}
+                    >
+                      <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+                        <Icon size={20} />
+                      </div>
+                      <span className="text-xs font-extrabold whitespace-nowrap">{sub.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
-          );
-        })()}
+
+            {/* 小岛生活 */}
+            <div className="space-y-2">
+              <div className="text-xs font-extrabold text-slate-500">
+                {lang === 'en' ? 'Island Life' : '小岛乐园'}
+              </div>
+              <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                {islandActions.map((action) => {
+                  const Icon = action.icon;
+                  return (
+                    <button
+                      key={action.page}
+                      type="button"
+                      onClick={() => navigate(action.page)}
+                      className="p-2 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white flex flex-col items-center gap-1 transition-colors"
+                    >
+                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${action.color}`}>
+                        <Icon size={18} />
+                      </div>
+                      <span className="text-[11px] font-bold text-slate-700">{action.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 想一想（若本周已完成，放这里查看） */}
+            {thinkLeft === 0 && (
+              <button
+                type="button"
+                onClick={() => navigate('think')}
+                className="w-full p-3 rounded-2xl bg-[#FFF8E6] border border-[#FFD98A] flex items-center justify-between text-left"
+              >
+                <div className="flex items-center gap-2">
+                  <Lightbulb size={18} className="text-[#B87300]" />
+                  <div>
+                    <div className="text-xs font-black text-slate-800">{t(lang, 'home.thinkTitle')}</div>
+                    <div className="text-[11px] font-bold text-[#B87300]">
+                      {t(lang, 'home.thinkDone', { a: thinkStars, b: WEEKLY_THINKING_STAR_CAP })}
+                    </div>
+                  </div>
+                </div>
+                <span className="text-xs font-extrabold text-[#B87300]">{t(lang, 'home.lookThink')}</span>
+              </button>
+            )}
+
+            {/* 今日明细 + 记忆统计 */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs font-extrabold text-slate-500">
+                <span>{t(lang, 'home.todayStats')}</span>
+                <span className="text-emerald-700">
+                  {t(lang, 'home.mastered', { n: agentPlan.memory.masteredCount })} · {t(lang, 'home.toReview', { n: agentPlan.memory.wrongCount })}
+                </span>
+              </div>
+              {(() => {
+                const rec = state.answerRecords.find((r) => r.date === today);
+                if (!rec) return <div className="text-xs font-medium text-slate-400">{t(lang, 'home.noStats')}</div>;
+                return (
+                  <div className="grid grid-cols-4 gap-2 text-center">
+                    <div className="bg-[#E9F9DB] border border-[#B6EC8B] rounded-2xl py-2">
+                      <div className="text-base font-black text-[#3B8C00]">{rec.correct}</div>
+                      <div className="text-[11px] font-bold text-slate-500">{t(lang, 'home.statRight')}</div>
+                    </div>
+                    <div className="bg-[#FFE5E5] border border-[#FFB3B3] rounded-2xl py-2">
+                      <div className="text-base font-black text-[#D63636]">{rec.wrong}</div>
+                      <div className="text-[11px] font-bold text-slate-500">{t(lang, 'home.statWrong')}</div>
+                    </div>
+                    <div className="bg-[#FFF5CC] border border-[#FFE066] rounded-2xl py-2">
+                      <div className="text-base font-black text-[#B87300]">+{rec.starsEarned}</div>
+                      <div className="text-[11px] font-bold text-slate-500">{t(lang, 'home.statEarn')}</div>
+                    </div>
+                    <div className="bg-slate-50 border border-slate-200 rounded-2xl py-2">
+                      <div className="text-base font-black text-slate-600">-{rec.starsLost}</div>
+                      <div className="text-[11px] font-bold text-slate-500">{t(lang, 'home.statLose')}</div>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        )}
       </Card>
 
       <CelebrationOverlay

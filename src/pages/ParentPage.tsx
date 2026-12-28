@@ -10,14 +10,15 @@ import { trackEvent } from '@/lib/analytics';
 import { Shield, RotateCcw, History, UserCog, AlertTriangle, Play, ThumbsUp, ThumbsDown, Volume2, FileBarChart2, Users, Plus, LogOut, Sparkles, Copy, Check } from 'lucide-react';
 import { buildParentCopilotInsights } from '@/lib/learningAgent';
 import { SUBJECT_LABEL, type GridSubject } from '@/lib/threeGrid';
-import { PARENT_PRAISE_STAR_REWARD } from '@/lib/economy';
-import { grantSideIncome, sideQuotaLeft, setJournalStars, weekSideIncomeBySource } from '@/lib/sideIncome';
+import { PARENT_PRAISE_STAR_REWARD, WEEKLY_PARENT_STAR_CAP } from '@/lib/economy';
+import { grantSideIncome, sideQuotaLeft, setJournalStars, weekSideIncomeBySource, weekParentIncome } from '@/lib/sideIncome';
 import { weekLabel } from '@/lib/defaultState';
 import { weeklyThinkingQuestions, thinkingSubmitted, grantThinkingBonus } from '@/lib/thinking';
 import { THINKING_PARENT_BONUS } from '@/lib/economy';
 import { LocaleTrackSettings } from '@/components/LocaleTrackSettings';
 import { ParentRewardEditor } from '@/components/ParentRewardEditor';
 import { ParentCustomBank } from '@/components/ParentCustomBank';
+import { ParentRulesGuideCard, ParentBonusPoolCard } from '@/components/ParentRulesAndBonus';
 import { getUiLang, t } from '@/lib/i18n';
 
 interface ParentPageProps {
@@ -200,6 +201,8 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
 
       {tab === 'report' && (
         <div className="space-y-4">
+          <ParentRulesGuideCard />
+          <ParentBonusPoolCard state={state} />
           <Card className="p-4 bg-gradient-to-br from-sky-50 via-white to-emerald-50 border-sky-200">
             <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
               <div className="font-bold text-slate-800 flex items-center gap-1.5">
@@ -631,7 +634,7 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
                 当前 {state.stars} 颗。用于换设备、误扣或补发时手工校正，改完立即生效并同步到云端。
               </div>
               <div className="text-xs text-sky-600 bg-sky-50 rounded-lg p-2 mb-2 leading-relaxed">
-                本周副业星还剩 {sideQuotaLeft(state)} 颗（副业上限 100 颗/周，含周记、花园、利息、家长点赞）。
+                本周副业星还剩 {sideQuotaLeft(state)} 颗（上限 100 颗/周，含周记、花园、利息）；家长自由奖励池还剩 {Math.max(0, WEEKLY_PARENT_STAR_CAP - weekParentIncome(state))} 颗（上限 {WEEKLY_PARENT_STAR_CAP} 颗/周）。
               </div>
               <div className="flex gap-2">
                 <input

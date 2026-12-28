@@ -35,27 +35,29 @@ const PageFallback = ({ lang }: { lang: UiLang }) => (
 );
 import { Button } from '@/components/ui';
 import { MascotSVG } from '@/components/MascotSVG';
-import { Home, BookOpen, BookText, Languages, ShoppingBag, User, Flower2, PawPrint, Gift, PiggyBank, Radar, Calculator, AlertCircle, X, Eye, Monitor } from 'lucide-react';
+import { Home, BookOpen, BookText, Languages, ShoppingBag, User, Flower2, PawPrint, Gift, PiggyBank, Radar, Calculator, AlertCircle, X, Eye, Monitor, ChevronDown, ChevronUp } from 'lucide-react';
 
 type Page =
   | 'home' | 'literacy' | 'reading' | 'english' | 'math' | 'au_mock' | 'shop' | 'profile'
   | 'garden' | 'pethospital' | 'rewards' | 'bank' | 'talent' | 'journal'
   | 'parent' | 'think';
 
-const navItems: { id: Page; labelKey: I18nKey; icon: typeof Home }[] = [
+const learnNavItems: { id: Page; labelKey: I18nKey; icon: typeof Home }[] = [
   { id: 'home', labelKey: 'nav.home', icon: Home },
   { id: 'literacy', labelKey: 'nav.literacy', icon: BookOpen },
   { id: 'reading', labelKey: 'nav.reading', icon: BookText },
   { id: 'english', labelKey: 'nav.english', icon: Languages },
   { id: 'math', labelKey: 'nav.math', icon: Calculator },
-  { id: 'garden', labelKey: 'nav.garden', icon: Flower2 },
+];
+
+const islandNavItems: { id: Page; labelKey: I18nKey; icon: typeof Home }[] = [
   { id: 'pethospital', labelKey: 'nav.pethospital', icon: PawPrint },
+  { id: 'garden', labelKey: 'nav.garden', icon: Flower2 },
   { id: 'shop', labelKey: 'nav.shop', icon: ShoppingBag },
   { id: 'rewards', labelKey: 'nav.rewards', icon: Gift },
   { id: 'bank', labelKey: 'nav.bank', icon: PiggyBank },
-  { id: 'talent', labelKey: 'nav.talent', icon: Radar },
   { id: 'journal', labelKey: 'nav.journal', icon: BookText },
-  { id: 'profile', labelKey: 'nav.profile', icon: User },
+  { id: 'talent', labelKey: 'nav.talent', icon: Radar },
 ];
 
 const mobileNavItems: { id: Page; labelKey: I18nKey; icon: typeof Home; match: Page[] }[] = [
@@ -76,6 +78,7 @@ export default function App() {
   const [, setCodeError] = useState('');
   const [conflictVisible, setConflictVisible] = useState(false);
   const [eyeCareModal, setEyeCareModal] = useState(false);
+  const [islandNavOpen, setIslandNavOpen] = useState(false);
   const activeSecondsRef = useRef(0);
 
   // 20 分钟连续活跃护眼提醒（20-20-20 护眼门槛，仅在孩子端页面可见时计时）
@@ -269,30 +272,84 @@ export default function App() {
                 {lang === 'en' ? 'Online Mock Test' : 'iPad 机考模拟'}
               </button>
             )}
-            {navItems
+            <div className="px-3 pt-1 pb-0.5 text-[11px] font-extrabold text-slate-400">
+              {lang === 'en' ? 'Daily Learning' : '每天学'}
+            </div>
+            {learnNavItems
               .filter((item) =>
                 state.learningTrack === 'overseas_zh0'
                   ? item.id !== 'english' && item.id !== 'math'
                   : true,
               )
               .map((item) => {
-              const Icon = item.icon;
-              const active = page === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setPage(item.id)}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
-                    active
-                      ? 'bg-[#DDF4FF] text-[#118BC6] border-2 border-[#84D8FF]'
-                      : 'text-slate-600 border-2 border-transparent hover:bg-slate-100'
-                  }`}
-                >
-                  <Icon size={18} />
-                  {trackNavLabel(lang, state.learningTrack, item.id, item.labelKey)}
-                </button>
-              );
-            })}
+                const Icon = item.icon;
+                const active = page === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setPage(item.id)}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
+                      active
+                        ? 'bg-[#DDF4FF] text-[#118BC6] border-2 border-[#84D8FF]'
+                        : 'text-slate-600 border-2 border-transparent hover:bg-slate-100'
+                    }`}
+                  >
+                    <Icon size={18} />
+                    {trackNavLabel(lang, state.learningTrack, item.id, item.labelKey)}
+                  </button>
+                );
+              })}
+
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => setIslandNavOpen((v) => !v)}
+                className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-extrabold text-slate-400 hover:text-slate-600"
+              >
+                <span>{lang === 'en' ? 'Island & Rewards' : '小岛乐园'}</span>
+                {islandNavOpen || islandNavItems.some((i) => i.id === page) ? (
+                  <ChevronUp size={14} />
+                ) : (
+                  <ChevronDown size={14} />
+                )}
+              </button>
+              {(islandNavOpen || islandNavItems.some((i) => i.id === page)) && (
+                <div className="space-y-1 mt-1">
+                  {islandNavItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = page === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => setPage(item.id)}
+                        className={`w-full flex items-center gap-3 px-3.5 py-2 rounded-2xl text-sm font-bold transition-all ${
+                          active
+                            ? 'bg-[#DDF4FF] text-[#118BC6] border-2 border-[#84D8FF]'
+                            : 'text-slate-600 border-2 border-transparent hover:bg-slate-100'
+                        }`}
+                      >
+                        <Icon size={17} />
+                        {trackNavLabel(lang, state.learningTrack, item.id, item.labelKey)}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="pt-2 border-t border-slate-100">
+              <button
+                onClick={() => setPage('profile')}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
+                  page === 'profile'
+                    ? 'bg-[#DDF4FF] text-[#118BC6] border-2 border-[#84D8FF]'
+                    : 'text-slate-600 border-2 border-transparent hover:bg-slate-100'
+                }`}
+              >
+                <User size={18} />
+                {t(lang, 'nav.profile')}
+              </button>
+            </div>
           </nav>
         </div>
 

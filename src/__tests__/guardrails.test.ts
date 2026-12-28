@@ -33,6 +33,8 @@ import { SCIENCE_LABS } from '@/components/ScienceLabTab';
 import { shuffleAuBankOptions, type AuBankData } from '@/lib/auBank';
 import { shuffleWithSeed } from '@/lib/shuffle';
 import { STARTER_STORIES } from '@/lib/starterReading';
+import { buildCharQuizQuestion, firstWordOf } from '@/lib/charQuiz';
+import { grantSideIncome, weekParentIncome } from '@/lib/sideIncome';
 import type { AppState } from '@/types';
 
 const ROOT = resolve(__dirname, '../..');
@@ -427,5 +429,45 @@ describe('L2 海外版选择题选项打乱护栏（防止正确答案固定在�
       if (idx === 0) firstCount += 1;
     }
     expect(firstCount).toBeLessThan(STARTER_STORIES.length);
+  });
+});
+
+describe('L2 语文生字自验证与家长自由发星池护栏（2026-12-28 种子家长反馈固化）', () => {
+  it('语文生字小考生成器：听音找字与看字选拼音均产出 4 个无重复合法选项', () => {
+    const raw = JSON.parse(readRepoFile('public/bank_g2.json')) as {
+      CHARS: { z: string; p: string; w: string }[];
+    };
+    const sample = raw.CHARS.slice(0, 30);
+    for (let i = 0; i < 10; i++) {
+      const target = sample[i];
+      const qListen = buildCharQuizQuestion(target, sample, 'listen_pick_char', `t:${i}`);
+      expect(qListen.options).toHaveLength(4);
+      expect(new Set(qListen.options).size).toBe(4);
+      expect(qListen.options).toContain(target.z);
+      expect(firstWordOf(target.w, target.z).length).toBeGreaterThan(0);
+
+      const qPinyin = buildCharQuizQuestion(target, sample, 'char_pick_pinyin', `p:${i}`);
+      expect(qPinyin.options).toHaveLength(4);
+      expect(new Set(qPinyin.options).size).toBe(4);
+      expect(qPinyin.options).toContain(target.p);
+    }
+  });
+
+  it('LiteracyPage 废除无验证直接给星的「记住了 +2⭐」按钮', () => {
+    const src = readRepoFile('src/pages/LiteracyPage.tsx');
+    expect(src).not.toContain('记住了 +2⭐');
+    expect(src).toContain('听音认字小考');
+  });
+
+  it('家长自由奖励池严格受每周 100 星上限约束', () => {
+    const mockState = {
+      stars: 0,
+      sideIncomeLog: [],
+    } as unknown as AppState;
+    expect(grantSideIncome(mockState, 'parent', 60, '认真专注', '2026-12-28')).toBe(60);
+    expect(grantSideIncome(mockState, 'parent', 60, '主动家务', '2026-12-28')).toBe(40);
+    expect(grantSideIncome(mockState, 'parent', 10, '超额测试', '2026-12-28')).toBe(0);
+    expect(mockState.stars).toBe(WEEKLY_PARENT_STAR_CAP);
+    expect(weekParentIncome(mockState, '2026-W53')).toBe(WEEKLY_PARENT_STAR_CAP);
   });
 });
