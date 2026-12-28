@@ -30,6 +30,9 @@ import {
   WEEKLY_ACTIVE_GOAL,
 } from '@/lib/rhythmShield';
 import { SCIENCE_LABS } from '@/components/ScienceLabTab';
+import { shuffleAuBankOptions, type AuBankData } from '@/lib/auBank';
+import { shuffleWithSeed } from '@/lib/shuffle';
+import { STARTER_STORIES } from '@/lib/starterReading';
 import type { AppState } from '@/types';
 
 const ROOT = resolve(__dirname, '../..');
@@ -375,5 +378,54 @@ describe('L2 P0 体验与儿童内容安全护栏（2026-12-27 Review 固化）'
     expect(html).toContain('Privacy Policy');
     expect(html).toContain('crissqian@icloud.com');
     expect(html).toContain('COPPA');
+  });
+});
+
+describe('L2 海外版选择题选项打乱护栏（防止正确答案固定在第一个）', () => {
+  it('澳洲版 Spelling / Grammar / Reading / Numeracy（含审题闸门）选项均被打乱且分布均衡', () => {
+    const raw = JSON.parse(readRepoFile('public/bank_au_y3.json')) as AuBankData;
+    const shuffled = shuffleAuBankOptions(raw, 'guardrail-seed-2026');
+    const shuffledAgain = shuffleAuBankOptions(raw, 'guardrail-seed-2026');
+
+    // 同 seed 确定性一致，防组件重渲染跳动
+    expect(shuffled).toEqual(shuffledAgain);
+
+    const groups: { name: string; items: { o: string[]; a: string }[] }[] = [
+      { name: 'spelling', items: shuffled.spelling },
+      { name: 'grammar', items: shuffled.grammar },
+      { name: 'reading', items: shuffled.reading.flatMap((p) => p.qs) },
+      { name: 'numeracy.gate', items: shuffled.numeracy.map((n) => n.gate) },
+      { name: 'numeracy.answer', items: shuffled.numeracy },
+    ];
+
+    for (const g of groups) {
+      expect(g.items.length).toBeGreaterThan(0);
+      const positions = new Set<number>();
+      let firstCount = 0;
+
+      for (const item of g.items) {
+        expect(item.o).toContain(item.a);
+        expect(new Set(item.o).size).toBe(item.o.length);
+        const pos = item.o.indexOf(item.a);
+        positions.add(pos);
+        if (pos === 0) firstCount += 1;
+      }
+
+      // 绝不允许正确答案扎堆在 index 0
+      expect(firstCount / g.items.length, `${g.name} 答案在首项占比过高`).toBeLessThan(0.5);
+      expect(positions.size, `${g.name} 答案位置分布不足`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('海外中文启蒙阅读 StarterReading 选项经打乱后不全部落在首项', () => {
+    let firstCount = 0;
+    for (const s of STARTER_STORIES) {
+      const opts = shuffleWithSeed(s.quiz.options, `guardrail-seed-2026:sr:${s.id}`);
+      expect(opts).toHaveLength(s.quiz.options.length);
+      const idx = opts.findIndex((o) => o.zh === s.quiz.answerZh);
+      expect(idx).toBeGreaterThanOrEqual(0);
+      if (idx === 0) firstCount += 1;
+    }
+    expect(firstCount).toBeLessThan(STARTER_STORIES.length);
   });
 });

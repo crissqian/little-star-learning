@@ -3,6 +3,7 @@ import { Card, Button } from '@/components/ui';
 import { PageBanner } from '@/components/PageBanner';
 import { STARTER_CHARS, type StarterChar } from '@/lib/starterChinese';
 import { STARTER_STORIES, type StarterStory } from '@/lib/starterReading';
+import { shuffleWithSeed, SESSION_SHUFFLE_SALT } from '@/lib/shuffle';
 import { speakText, stopSpeaking } from '@/lib/speech';
 import { playCorrectSound, playWrongSound } from '@/lib/soundFx';
 import { recordAnswer } from '@/lib/useAppState';
@@ -28,6 +29,10 @@ export function StarterReadingView({ state }: { state: AppState }) {
   }, []);
 
   const story: StarterStory = STARTER_STORIES[storyIdx % STARTER_STORIES.length];
+  const quizOptions = useMemo(
+    () => shuffleWithSeed(story.quiz.options, `${SESSION_SHUFFLE_SALT}:sr:${story.id}`),
+    [story.id, story.quiz.options],
+  );
   const todayEarned = state.answerRecords.find((r) => r.date === todayStr())?.starsEarned ?? 0;
 
   const switchStory = (nextIdx: number) => {
@@ -253,7 +258,7 @@ export function StarterReadingView({ state }: { state: AppState }) {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {story.quiz.options.map((opt) => {
+            {quizOptions.map((opt) => {
               const isCorrect = opt.zh === story.quiz.answerZh;
               const isPicked = picked === opt.zh;
               let cls = 'bg-white border-2 border-slate-200 hover:border-emerald-300 text-slate-800';

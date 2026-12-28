@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { shuffleWithSeed, SESSION_SHUFFLE_SALT } from './shuffle';
 
 export interface AuSpellingItem {
   id: string;
@@ -144,6 +145,38 @@ export function loadAuBank(): Promise<AuBankData> {
   return auBankPromise;
 }
 
+export function shuffleAuBankOptions(
+  bank: AuBankData,
+  salt = SESSION_SHUFFLE_SALT,
+): AuBankData {
+  return {
+    ...bank,
+    spelling: bank.spelling.map((item) => ({
+      ...item,
+      o: shuffleWithSeed(item.o, `${salt}:sp:${item.id}`),
+    })),
+    grammar: bank.grammar.map((item) => ({
+      ...item,
+      o: shuffleWithSeed(item.o, `${salt}:gr:${item.id}`),
+    })),
+    reading: bank.reading.map((passage) => ({
+      ...passage,
+      qs: passage.qs.map((q, qi) => ({
+        ...q,
+        o: shuffleWithSeed(q.o, `${salt}:rd:${passage.id}:${qi}`),
+      })),
+    })),
+    numeracy: bank.numeracy.map((item) => ({
+      ...item,
+      gate: {
+        ...item.gate,
+        o: shuffleWithSeed(item.gate.o, `${salt}:nu-gate:${item.id}`),
+      },
+      o: shuffleWithSeed(item.o, `${salt}:nu:${item.id}`),
+    })),
+  };
+}
+
 export function useAuBank(): { data: AuBankData | null; loading: boolean; error: string } {
   const [data, setData] = useState<AuBankData | null>(() => readAuCache());
   const [loading, setLoading] = useState(!readAuCache());
@@ -169,5 +202,7 @@ export function useAuBank(): { data: AuBankData | null; loading: boolean; error:
     };
   }, []);
 
-  return { data, loading, error };
+  const shuffled = useMemo(() => (data ? shuffleAuBankOptions(data) : null), [data]);
+
+  return { data: shuffled, loading, error };
 }
