@@ -5,7 +5,7 @@ import { captureRefParam } from '@/lib/analytics';
 import { isValidFamilyCode } from '@/lib/supabaseClient';
 import { AuthEntry } from '@/components/AuthEntry';
 import { HomePage } from '@/pages/HomePage';
-import { getUiLang, t, trackSubtitle, type I18nKey } from '@/lib/i18n';
+import { getUiLang, t, trackSubtitle, trackNavLabel, type I18nKey } from '@/lib/i18n';
 import type { UiLang } from '@/types';
 
 const LiteracyPage = lazy(() => import('@/pages/LiteracyPage').then((m) => ({ default: m.LiteracyPage })));
@@ -20,6 +20,11 @@ const BankPage = lazy(() => import('@/pages/BankPage').then((m) => ({ default: m
 const TalentPage = lazy(() => import('@/pages/TalentPage').then((m) => ({ default: m.TalentPage })));
 const JournalPage = lazy(() => import('@/pages/JournalPage').then((m) => ({ default: m.JournalPage })));
 const MathPage = lazy(() => import('@/pages/MathPage').then((m) => ({ default: m.MathPage })));
+const AuLanguagePage = lazy(() => import('@/pages/au/AuLanguagePage').then((m) => ({ default: m.AuLanguagePage })));
+const AuReadingPage = lazy(() => import('@/pages/au/AuReadingPage').then((m) => ({ default: m.AuReadingPage })));
+const AuWritingPage = lazy(() => import('@/pages/au/AuWritingPage').then((m) => ({ default: m.AuWritingPage })));
+const AuNumeracyPage = lazy(() => import('@/pages/au/AuNumeracyPage').then((m) => ({ default: m.AuNumeracyPage })));
+const AuMockTestPage = lazy(() => import('@/pages/au/AuMockTestPage').then((m) => ({ default: m.AuMockTestPage })));
 const ParentPage = lazy(() => import('@/pages/ParentPage').then((m) => ({ default: m.ParentPage })));
 const ThinkingPage = lazy(() => import('@/pages/ThinkingPage').then((m) => ({ default: m.ThinkingPage })));
 
@@ -28,10 +33,10 @@ const PageFallback = ({ lang }: { lang: UiLang }) => (
 );
 import { Button } from '@/components/ui';
 import { MascotSVG } from '@/components/MascotSVG';
-import { Home, BookOpen, BookText, Languages, ShoppingBag, User, Flower2, PawPrint, Gift, PiggyBank, Radar, Calculator, AlertCircle, X, Eye } from 'lucide-react';
+import { Home, BookOpen, BookText, Languages, ShoppingBag, User, Flower2, PawPrint, Gift, PiggyBank, Radar, Calculator, AlertCircle, X, Eye, Monitor } from 'lucide-react';
 
 type Page =
-  | 'home' | 'literacy' | 'reading' | 'english' | 'math' | 'shop' | 'profile'
+  | 'home' | 'literacy' | 'reading' | 'english' | 'math' | 'au_mock' | 'shop' | 'profile'
   | 'garden' | 'pethospital' | 'rewards' | 'bank' | 'talent' | 'journal'
   | 'parent' | 'think';
 
@@ -178,10 +183,11 @@ export default function App() {
   const renderPage = () => {
     switch (page) {
       case 'home': return <HomePage state={state} navigate={(p) => setPage(p as Page)} onOpenParent={() => setParentMode(true)} />;
-      case 'literacy': return <LiteracyPage state={state} />;
-      case 'reading': return <ReadingPage state={state} />;
-      case 'english': return <EnglishPage state={state} familyCode={getStoredFamilyCode()} />;
-      case 'math': return <MathPage state={state} />;
+      case 'literacy': return state.learningTrack === 'au_naplan_y3' ? <AuLanguagePage state={state} /> : <LiteracyPage state={state} />;
+      case 'reading': return state.learningTrack === 'au_naplan_y3' ? <AuReadingPage state={state} /> : <ReadingPage state={state} />;
+      case 'english': return state.learningTrack === 'au_naplan_y3' ? <AuWritingPage state={state} /> : <EnglishPage state={state} familyCode={getStoredFamilyCode()} />;
+      case 'math': return state.learningTrack === 'au_naplan_y3' ? <AuNumeracyPage state={state} /> : <MathPage state={state} />;
+      case 'au_mock': return <AuMockTestPage state={state} />;
       case 'shop': return <ShopPage state={state} />;
       case 'garden': return <GardenPage state={state} />;
       case 'pethospital': return <PetHospitalPage state={state} />;
@@ -236,6 +242,19 @@ export default function App() {
             </div>
           </div>
           <nav className="space-y-1">
+            {state.learningTrack === 'au_naplan_y3' && (
+              <button
+                onClick={() => setPage('au_mock')}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-black transition-all ${
+                  page === 'au_mock'
+                    ? 'bg-slate-900 text-white border-2 border-slate-900'
+                    : 'bg-sky-50 text-sky-800 border-2 border-sky-200 hover:bg-sky-100'
+                }`}
+              >
+                <Monitor size={18} />
+                {lang === 'en' ? 'Online Mock Test' : 'iPad 机考模拟'}
+              </button>
+            )}
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = page === item.id;
@@ -250,7 +269,7 @@ export default function App() {
                   }`}
                 >
                   <Icon size={18} />
-                  {t(lang, item.labelKey)}
+                  {trackNavLabel(lang, state.learningTrack, item.id, item.labelKey)}
                 </button>
               );
             })}

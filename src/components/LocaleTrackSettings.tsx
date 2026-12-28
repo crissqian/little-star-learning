@@ -23,6 +23,9 @@ export function LocaleTrackSettings({ state }: { state: AppState }) {
     if (next === track) return;
     updateState((s) => {
       s.learningTrack = next;
+      if (next === 'au_naplan_y3' && (s.uiLang ?? 'zh') === 'zh') {
+        s.uiLang = 'en';
+      }
     });
   };
 

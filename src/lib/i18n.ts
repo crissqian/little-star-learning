@@ -1035,7 +1035,7 @@ export const TRACK_META: Record<
   },
   au_naplan_y3: {
     labelZh: '澳洲 NAPLAN 三年级',
-    labelEn: 'Australia NAPLAN · Year 3 Pilot',
+    labelEn: 'Australia NAPLAN · Year 3',
     subZh: '澳洲 NAPLAN Y3',
     subEn: 'NAPLAN Year 3',
   },
@@ -1057,7 +1057,7 @@ export function trackLabel(lang: UiLang, track: LearningTrack): string {
 
 /** 是否为尚未接入题库的试点轨道（首页据此展示占位横幅，不编造假题库） */
 export function isPilotTrack(track?: LearningTrack): boolean {
-  return track === 'overseas_zh0' || track === 'au_naplan_y3';
+  return track === 'overseas_zh0';
 }
 
 /* ==========================================================================
@@ -1084,6 +1084,50 @@ export function subjectLabel(
   subject: 'chinese' | 'reading' | 'english' | 'math',
 ): string {
   return lang === 'en' ? SUBJECT_LABEL_EN[subject] : SUBJECT_LABEL_ZH[subject];
+}
+
+const AU_SUBJECT_LABEL: Record<
+  'chinese' | 'reading' | 'english' | 'math',
+  { en: string; zh: string; navEn: string; navZh: string }
+> = {
+  chinese: { en: 'Language Conventions', zh: '语言规范', navEn: 'Language', navZh: '语言规范' },
+  reading: { en: 'Reading', zh: '英文阅读', navEn: 'Reading', navZh: '阅读' },
+  english: { en: 'Writing', zh: '英文写作', navEn: 'Writing', navZh: '写作' },
+  math: { en: 'Numeracy', zh: '澳洲数学', navEn: 'Numeracy', navZh: '数学' },
+};
+
+/** 按学习轨道返回科目标题（澳洲 NAPLAN Year 3 使用官方四科习惯名） */
+export function trackSubjectLabel(
+  lang: UiLang,
+  track: LearningTrack | undefined,
+  subject: 'chinese' | 'reading' | 'english' | 'math',
+): string {
+  if (track === 'au_naplan_y3') {
+    return lang === 'en' ? AU_SUBJECT_LABEL[subject].en : AU_SUBJECT_LABEL[subject].zh;
+  }
+  return subjectLabel(lang, subject);
+}
+
+/** 按学习轨道返回侧栏导航短名 */
+export function trackNavLabel(
+  lang: UiLang,
+  track: LearningTrack | undefined,
+  pageId: string,
+  fallbackKey: I18nKey,
+): string {
+  if (track === 'au_naplan_y3') {
+    const map: Record<string, keyof typeof AU_SUBJECT_LABEL> = {
+      literacy: 'chinese',
+      reading: 'reading',
+      english: 'english',
+      math: 'math',
+    };
+    const subj = map[pageId];
+    if (subj) {
+      return lang === 'en' ? AU_SUBJECT_LABEL[subj].navEn : AU_SUBJECT_LABEL[subj].navZh;
+    }
+  }
+  return t(lang, fallbackKey);
 }
 
 /** 荣誉勋章墙 8 枚徽章（按 badges.ts 的 id 映射） */

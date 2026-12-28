@@ -62,7 +62,7 @@ describe('i18n 词典完整性护栏', () => {
     expect(trackLabel('en', 'au_naplan_y3')).toContain('NAPLAN');
     expect(isPilotTrack('cn_g2')).toBe(false);
     expect(isPilotTrack('overseas_zh0')).toBe(true);
-    expect(isPilotTrack('au_naplan_y3')).toBe(true);
+    expect(isPilotTrack('au_naplan_y3')).toBe(false);
     expect(isPilotTrack(undefined)).toBe(false);
   });
 });

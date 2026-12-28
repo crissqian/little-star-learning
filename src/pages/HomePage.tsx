@@ -14,8 +14,8 @@ import { weeklyThinkingQuestions, thinkingSubmitted, weekThinkingStars } from '@
 import { THINKING_STAR_REWARD, WEEKLY_THINKING_STAR_CAP } from '@/lib/economy';
 import { OnboardingTour } from '@/components/OnboardingTour';
 import { CelebrationOverlay } from '@/components/CelebrationOverlay';
-import { getUiLang, t, isPilotTrack, TRACK_META, subjectLabel, weekdayLabel } from '@/lib/i18n';
-import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, Check, Sparkles, Flame, Award, Lightbulb, Volume2, Brain, Eye, HelpCircle, ShieldCheck, BarChart3 } from 'lucide-react';
+import { getUiLang, t, isPilotTrack, TRACK_META, trackSubjectLabel, weekdayLabel } from '@/lib/i18n';
+import { BookOpen, Languages, ShoppingBag, Flower2, PawPrint, Gift, PiggyBank, Radar, BookText, Calculator, Check, Sparkles, Flame, Award, Lightbulb, Volume2, Brain, Eye, HelpCircle, ShieldCheck, BarChart3, Monitor } from 'lucide-react';
 
 interface HomePageProps {
   state: AppState;
@@ -88,25 +88,25 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
       : '太棒啦！今天的三格任务全通关，去照顾猫咪或逛商城领奖励吧！'
     : !grid.strong.finished
       ? lang === 'en'
-        ? `Start with your strongest subject「${subjectLabel(lang, grid.strong.subject)}」for an easy warm-up and stars!`
-        : `先从最拿手的「${subjectLabel(lang, grid.strong.subject)}」开局，轻松热身拿星星！`
+        ? `Start with your strongest subject「${trackSubjectLabel(lang, track, grid.strong.subject)}」for an easy warm-up and stars!`
+        : `先从最拿手的「${trackSubjectLabel(lang, track, grid.strong.subject)}」开局，轻松热身拿星星！`
       : !grid.weak.finished
         ? lang === 'en'
-          ? `Warm-up done! Now take on「${subjectLabel(lang, grid.weak.subject)}」and patch that gap!`
-          : `热身成功！再来挑战「${subjectLabel(lang, grid.weak.subject)}」，把小漏洞补牢！`
+          ? `Warm-up done! Now take on「${trackSubjectLabel(lang, track, grid.weak.subject)}」and patch that gap!`
+          : `热身成功！再来挑战「${trackSubjectLabel(lang, track, grid.weak.subject)}」，把小漏洞补牢！`
         : grid.freeChosen
           ? lang === 'en'
-            ? `Last one:「${subjectLabel(lang, grid.freeChosen)}」— finish today's missions!`
-            : `最后一格「${subjectLabel(lang, grid.freeChosen)}」，冲刺今天通关！`
+            ? `Last one:「${trackSubjectLabel(lang, track, grid.freeChosen)}」— finish today's missions!`
+            : `最后一格「${trackSubjectLabel(lang, track, grid.freeChosen)}」，冲刺今天通关！`
           : lang === 'en'
             ? 'Two done! For the last one, pick whichever subject you feel like!'
             : '前两格都完成啦！最后一格由你自己挑想玩的科目！';
 
   const coreSubjects = [
-    { icon: BookOpen, label: t(lang, 'subj.literacy'), page: 'literacy', bg: 'bg-[#1CB0F6]', border: 'border-[#118BC6]' },
-    { icon: BookText, label: t(lang, 'subj.reading'), page: 'reading', bg: 'bg-[#58CC02]', border: 'border-[#46A302]' },
-    { icon: Languages, label: t(lang, 'subj.english'), page: 'english', bg: 'bg-[#FF9600]', border: 'border-[#D97E00]' },
-    { icon: Calculator, label: t(lang, 'subj.math'), page: 'math', bg: 'bg-[#CE82FF]', border: 'border-[#A855F7]' },
+    { icon: BookOpen, label: track === 'au_naplan_y3' ? trackSubjectLabel(lang, track, 'chinese') : t(lang, 'subj.literacy'), page: 'literacy', bg: 'bg-[#1CB0F6]', border: 'border-[#118BC6]' },
+    { icon: BookText, label: track === 'au_naplan_y3' ? trackSubjectLabel(lang, track, 'reading') : t(lang, 'subj.reading'), page: 'reading', bg: 'bg-[#58CC02]', border: 'border-[#46A302]' },
+    { icon: Languages, label: track === 'au_naplan_y3' ? trackSubjectLabel(lang, track, 'english') : t(lang, 'subj.english'), page: 'english', bg: 'bg-[#FF9600]', border: 'border-[#D97E00]' },
+    { icon: Calculator, label: track === 'au_naplan_y3' ? trackSubjectLabel(lang, track, 'math') : t(lang, 'subj.math'), page: 'math', bg: 'bg-[#CE82FF]', border: 'border-[#A855F7]' },
   ];
 
   const islandActions = [
@@ -327,7 +327,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
             <div className="text-[10px] font-extrabold opacity-90 mb-0.5">{t(lang, 'home.slot1')}</div>
             <div className="text-sm font-black truncate">
               {grid.strong.finished && <Check size={13} className="inline mr-0.5" />}
-              {subjectLabel(lang, grid.strong.subject)}
+              {trackSubjectLabel(lang, track, grid.strong.subject)}
             </div>
             <div className="text-[11px] font-bold mt-1 opacity-95">
               {grid.strong.finished ? t(lang, 'home.done') : t(lang, 'home.qCount', { n: grid.strong.count })}
@@ -351,7 +351,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
             <div className="text-[10px] font-extrabold opacity-80 mb-0.5">{t(lang, 'home.slot2')}</div>
             <div className="text-sm font-black truncate">
               {grid.weak.finished && <Check size={13} className="inline mr-0.5" />}
-              {subjectLabel(lang, grid.weak.subject)}
+              {trackSubjectLabel(lang, track, grid.weak.subject)}
             </div>
             <div className="text-[11px] font-bold mt-1">
               {grid.weak.finished ? t(lang, 'home.done') : t(lang, 'home.qCount', { n: grid.weak.count })}
@@ -384,7 +384,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
             <div className="text-[10px] font-extrabold opacity-75 mb-0.5">{t(lang, 'home.slot3')}</div>
             <div className="text-sm font-black truncate">
               {grid.free?.finished && <Check size={13} className="inline mr-0.5" />}
-              {grid.freeChosen ? subjectLabel(lang, grid.freeChosen) : t(lang, 'home.pick')}
+              {grid.freeChosen ? trackSubjectLabel(lang, track, grid.freeChosen) : t(lang, 'home.pick')}
             </div>
             <div className="text-[11px] font-bold mt-1">
               {grid.free?.finished
@@ -412,7 +412,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
                 onClick={() => chooseFree(s)}
                 className="flex-1 py-2.5 rounded-2xl bg-[#E5F7FF] text-[#118BC6] text-sm font-extrabold border-2 border-[#84D8FF] border-b-4 border-b-[#1CB0F6] active:translate-y-[1px]"
               >
-                {t(lang, 'home.doSubject', { s: subjectLabel(lang, s) })}
+                {t(lang, 'home.doSubject', { s: trackSubjectLabel(lang, track, s) })}
               </button>
             ))}
           </div>
@@ -469,6 +469,39 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
           );
         })}
       </div>
+
+      {/* Australia NAPLAN Online iPad Mock Test Entry */}
+      {track === 'au_naplan_y3' && (
+        <button
+          type="button"
+          onClick={() => navigate('au_mock')}
+          className="w-full text-left rounded-2xl p-4 bg-gradient-to-r from-slate-900 via-sky-900 to-indigo-900 text-white border-b-4 border-slate-950 active:translate-y-[1px] transition-all shadow-sm flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-2xl bg-sky-500/25 border border-sky-300/40 flex items-center justify-center shrink-0">
+              <Monitor size={22} className="text-sky-200" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-sm font-black">
+                  {lang === 'en' ? 'NAPLAN Online Mock Test' : 'NAPLAN iPad 机考模拟'}
+                </span>
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-slate-900">
+                  {lang === 'en' ? 'iPad Exam Mode' : '机考实战'}
+                </span>
+              </div>
+              <div className="text-xs text-sky-100/90 mt-0.5">
+                {lang === 'en'
+                  ? 'Split-screen Reading · Typing Spelling · Flag & Timer · 15-min Mini Mock'
+                  : '左右分屏阅读 · 键盘拼写 · 标旗跳题与倒计时 · 15 分钟轻模考'}
+              </div>
+            </div>
+          </div>
+          <span className="shrink-0 text-xs font-black bg-white/15 px-3 py-1.5 rounded-xl">
+            {lang === 'en' ? 'Start →' : '进入 →'}
+          </span>
+        </button>
+      )}
 
       {/* Pet display */}
       <Card className="overflow-hidden">

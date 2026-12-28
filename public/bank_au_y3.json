@@ -1,0 +1,1722 @@
+{
+  "meta": {
+    "curriculum": "Australian Curriculum · NAPLAN Year 3",
+    "version": "au-y3-v1",
+    "locale": "en-AU",
+    "note": "Original Year 3 practice bank aligned to NAPLAN domains: Language Conventions, Reading, Numeracy and Writing."
+  },
+  "spelling": [
+    {
+      "id": "au-sp-01",
+      "sentence": "We found a shady [spott] under the gum tree.",
+      "wrong": "spott",
+      "a": "spot",
+      "o": ["spot", "spote", "splot", "spott"],
+      "why": "Short vowel 'o' followed by a single 't' — no double 't' needed in 'spot'."
+    },
+    {
+      "id": "au-sp-02",
+      "sentence": "Maya wore her [blak] school shoes to assembly.",
+      "wrong": "blak",
+      "a": "black",
+      "o": ["black", "blak", "blac", "blakk"],
+      "why": "After a short vowel at the end of a one-syllable word, the /k/ sound is spelled 'ck'."
+    },
+    {
+      "id": "au-sp-03",
+      "sentence": "The kangaroo was [jumpping] across the paddock.",
+      "wrong": "jumpping",
+      "a": "jumping",
+      "o": ["jumping", "jumpping", "jumpin", "jummping"],
+      "why": "'Jump' already ends in two consonants (m + p), so just add '-ing'."
+    },
+    {
+      "id": "au-sp-04",
+      "sentence": "Dad spread Vegemite on my warm [bred].",
+      "wrong": "bred",
+      "a": "bread",
+      "o": ["bread", "bred", "braid", "brede"],
+      "why": "The food 'bread' uses 'ea' for the short /e/ sound."
+    },
+    {
+      "id": "au-sp-05",
+      "sentence": "Please help me [dri] the dishes after dinner.",
+      "wrong": "dri",
+      "a": "dry",
+      "o": ["dry", "dri", "drie", "drye"],
+      "why": "At the end of a short word, the long /igh/ sound is usually spelled 'y'."
+    },
+    {
+      "id": "au-sp-06",
+      "sentence": "Add one [teespoon] of honey to the warm milk.",
+      "wrong": "teespoon",
+      "a": "teaspoon",
+      "o": ["teaspoon", "teespoon", "teaspun", "teaspon"],
+      "why": "Compound word: 'tea' + 'spoon' = 'teaspoon'."
+    },
+    {
+      "id": "au-sp-07",
+      "sentence": "Our [nise] neighbour shared fresh lemons from her tree.",
+      "wrong": "nise",
+      "a": "nice",
+      "o": ["nice", "nise", "nyce", "nis"],
+      "why": "The soft /s/ sound before 'e' in 'nice' is spelled with 'c'."
+    },
+    {
+      "id": "au-sp-08",
+      "sentence": "Mum drove to the [supamarket] to buy fruit and milk.",
+      "wrong": "supamarket",
+      "a": "supermarket",
+      "o": ["supermarket", "supamarket", "supermaket", "soopermarket"],
+      "why": "Compound word: 'super' + 'market' = 'supermarket'."
+    },
+    {
+      "id": "au-sp-09",
+      "sentence": "The bakery is on the [cornor] of our street.",
+      "wrong": "cornor",
+      "a": "corner",
+      "o": ["corner", "cornor", "corna", "coner"],
+      "why": "'Corner' ends with '-er', not '-or'."
+    },
+    {
+      "id": "au-sp-10",
+      "sentence": "A [jentle] sea breeze cooled us down at the beach.",
+      "wrong": "jentle",
+      "a": "gentle",
+      "o": ["gentle", "jentle", "gentel", "jentel"],
+      "why": "The /j/ sound before 'e' in 'gentle' is spelled 'g', and it ends in '-le'."
+    },
+    {
+      "id": "au-sp-11",
+      "sentence": "Press the green [butten] to open the gate.",
+      "wrong": "butten",
+      "a": "button",
+      "o": ["button", "butten", "buton", "buttun"],
+      "why": "'Button' has a double 't' and ends with '-on'."
+    },
+    {
+      "id": "au-sp-12",
+      "sentence": "Our arms and legs are called [lims].",
+      "wrong": "lims",
+      "a": "limbs",
+      "o": ["limbs", "lims", "limbes", "lymbs"],
+      "why": "'Limbs' has a silent 'b' after 'm', just like 'thumb' and 'climb'."
+    },
+    {
+      "id": "au-sp-13",
+      "sentence": "We will [proberbly] visit the zoo this Saturday.",
+      "wrong": "proberbly",
+      "a": "probably",
+      "o": ["probably", "proberbly", "probaly", "probly"],
+      "why": "Break it into syllables: prob-ab-ly."
+    },
+    {
+      "id": "au-sp-14",
+      "sentence": "Ringtail possums live high up in the [forrest].",
+      "wrong": "forrest",
+      "a": "forest",
+      "o": ["forest", "forrest", "forist", "farest"],
+      "why": "'Forest' has only one 'r'."
+    },
+    {
+      "id": "au-sp-15",
+      "sentence": "Our puppy [splashs] water all over the veranda.",
+      "wrong": "splashs",
+      "a": "splashes",
+      "o": ["splashes", "splashs", "splashis", "splashez"],
+      "why": "Words ending in 'sh' add '-es' instead of just '-s'."
+    },
+    {
+      "id": "au-sp-16",
+      "sentence": "In winter, humpback [wales] swim past the coast.",
+      "wrong": "wales",
+      "a": "whales",
+      "o": ["whales", "wales", "whals", "whailes"],
+      "why": "The ocean animals 'whales' start with 'wh'."
+    },
+    {
+      "id": "au-sp-17",
+      "sentence": "The washing [mashine] made a loud rattling sound.",
+      "wrong": "mashine",
+      "a": "machine",
+      "o": ["machine", "mashine", "macheen", "machin"],
+      "why": "In 'machine', the /sh/ sound is spelled 'ch'."
+    },
+    {
+      "id": "au-sp-18",
+      "sentence": "A blue-tongue [lizzard] was basking on the warm rock.",
+      "wrong": "lizzard",
+      "a": "lizard",
+      "o": ["lizard", "lizzard", "lizerd", "lisard"],
+      "why": "'Lizard' has only one 'z' and ends in '-ard'."
+    },
+    {
+      "id": "au-sp-19",
+      "sentence": "Beetroot juice left a purple [stane] on my apron.",
+      "wrong": "stane",
+      "a": "stain",
+      "o": ["stain", "stane", "stayn", "staine"],
+      "why": "The long /ai/ sound in the middle of 'stain' is spelled 'ai'."
+    },
+    {
+      "id": "au-sp-20",
+      "sentence": "After eating mulberries, our [mouthes] were dark purple.",
+      "wrong": "mouthes",
+      "a": "mouths",
+      "o": ["mouths", "mouthes", "mowths", "mouts"],
+      "why": "Just add '-s' to 'mouth' to make 'mouths'."
+    },
+    {
+      "id": "au-sp-21",
+      "sentence": "Liam [untide] his shoelaces before kicking off his boots.",
+      "wrong": "untide",
+      "a": "untied",
+      "o": ["untied", "untide", "untyed", "untiedd"],
+      "why": "Base word 'tie' + prefix 'un-' + past tense '-d' = 'untied'."
+    },
+    {
+      "id": "au-sp-22",
+      "sentence": "Grandma baked Anzac [biscuts] for afternoon tea.",
+      "wrong": "biscuts",
+      "a": "biscuits",
+      "o": ["biscuits", "biscuts", "biskits", "bisciuts"],
+      "why": "Remember the silent 'u' in 'biscuits' (bis-cuits)."
+    },
+    {
+      "id": "au-sp-23",
+      "sentence": "Our teacher reminded us to be [sensable] on the excursion.",
+      "wrong": "sensable",
+      "a": "sensible",
+      "o": ["sensible", "sensable", "sencible", "sensibel"],
+      "why": "'Sensible' ends with '-ible', not '-able'."
+    },
+    {
+      "id": "au-sp-24",
+      "sentence": "Green is my [favrite] colour for painting gum leaves.",
+      "wrong": "favrite",
+      "a": "favourite",
+      "o": ["favourite", "favrite", "faverite", "favouret"],
+      "why": "In Australian English, 'favourite' keeps the 'ou' (fav-our-ite)."
+    },
+    {
+      "id": "au-sp-25",
+      "sentence": "What [colur] is the ribbon on your sun hat?",
+      "wrong": "colur",
+      "a": "colour",
+      "o": ["colour", "colur", "culour", "coler"],
+      "why": "In Australian English, 'colour' is spelled with '-our'."
+    },
+    {
+      "id": "au-sp-26",
+      "sentence": "Our Year 3 class went on a museum [excurshun].",
+      "wrong": "excurshun",
+      "a": "excursion",
+      "o": ["excursion", "excurshun", "excurtion", "ecscursion"],
+      "why": "'Excursion' ends with '-sion'."
+    },
+    {
+      "id": "au-sp-27",
+      "sentence": "The swimming pool is fifty [meeters] long.",
+      "wrong": "meeters",
+      "a": "metres",
+      "o": ["metres", "meeters", "metars", "metress"],
+      "why": "In Australian English, the length unit is spelled 'metres' (-re)."
+    },
+    {
+      "id": "au-sp-28",
+      "sentence": "A koala can climb high into the [branshes] of a tree.",
+      "wrong": "branshes",
+      "a": "branches",
+      "o": ["branches", "branshes", "branchs", "brancs"],
+      "why": "'Branch' ends in 'ch', so add '-es' to make 'branches'."
+    },
+    {
+      "id": "au-sp-29",
+      "sentence": "We walked along the sandy [iland] at low tide.",
+      "wrong": "iland",
+      "a": "island",
+      "o": ["island", "iland", "eyeland", "islend"],
+      "why": "'Island' has a silent 's' (is-land)."
+    },
+    {
+      "id": "au-sp-30",
+      "sentence": "She heard a deep [groul] coming from behind the bush.",
+      "wrong": "groul",
+      "a": "growl",
+      "o": ["growl", "groul", "growel", "grawl"],
+      "why": "Before 'l' at the end of a word, the /ow/ sound is spelled 'ow' (growl, howl, owl)."
+    },
+    {
+      "id": "au-sp-31",
+      "sentence": "The science [sentre] had a giant model of the solar system.",
+      "wrong": "sentre",
+      "a": "centre",
+      "o": ["centre", "sentre", "centra", "senter"],
+      "why": "In Australian English, 'centre' starts with soft 'c' and ends with '-re'."
+    },
+    {
+      "id": "au-sp-32",
+      "sentence": "Our library has many [deparments] for different books.",
+      "wrong": "deparments",
+      "a": "departments",
+      "o": ["departments", "deparments", "departmants", "depertments"],
+      "why": "Keep the 't' from 'depart' before adding '-ments': departments."
+    }
+  ],
+  "grammar": [
+    {
+      "id": "au-gr-01",
+      "q": "Which word completes this sentence correctly?\nPlease leave your muddy boots ___.",
+      "o": ["outside", "later", "firstly", "before"],
+      "a": "outside",
+      "why": "'Outside' is an adverb of place that tells where to leave the muddy boots."
+    },
+    {
+      "id": "au-gr-02",
+      "q": "Which word completes this sentence correctly?\nYou can put your lunchbox ___ the kitchen bench.",
+      "o": ["on", "for", "down", "of"],
+      "a": "on",
+      "why": "We place things 'on' a flat surface like a bench."
+    },
+    {
+      "id": "au-gr-03",
+      "q": "Which word completes this sentence correctly?\nMy cousin ___ love to go bushwalking with us.",
+      "o": ["would", "can", "always", "maybe"],
+      "a": "would",
+      "why": "'Would love to' is the correct modal phrase to express a wish."
+    },
+    {
+      "id": "au-gr-04",
+      "q": "Which words complete this sentence correctly?\nAfter the rain fills the creek, ___ hundreds of tadpoles.",
+      "o": ["there are", "they are", "it is", "which is"],
+      "a": "there are",
+      "why": "Use 'there are' for plural nouns ('hundreds of tadpoles')."
+    },
+    {
+      "id": "au-gr-05",
+      "q": "Which word completes this sentence correctly?\n___ thrilled that our class won the reading prize.",
+      "o": ["She's", "It's", "That's", "There's"],
+      "a": "She's",
+      "why": "'She's' (She is) refers to a person who can feel thrilled."
+    },
+    {
+      "id": "au-gr-06",
+      "q": "Which sentence is punctuated correctly?",
+      "o": [
+        "What a colourful rainbow!",
+        "What time does school start.",
+        "Where is my sun hat.",
+        "When it rains I wear my raincoat?"
+      ],
+      "a": "What a colourful rainbow!",
+      "why": "An exclamation ends with '!'. Questions need '?' and statements end with '.'."
+    },
+    {
+      "id": "au-gr-07",
+      "q": "Which word tells HOW the echidna moved?\nThe spiky echidna waddled slowly across the dusty track.",
+      "o": ["slowly", "spiky", "across", "dusty"],
+      "a": "slowly",
+      "why": "'Slowly' is an adverb describing how the echidna waddled."
+    },
+    {
+      "id": "au-gr-08",
+      "q": "Which word completes this sentence correctly?\nAll the swimmers in our squad ___ at the pool yesterday.",
+      "o": ["were", "was", "been", "are"],
+      "a": "were",
+      "why": "'All the swimmers' is plural and 'yesterday' is past tense, so use 'were'."
+    },
+    {
+      "id": "au-gr-09",
+      "q": "Which words complete this sentence correctly?\nWe ___ visited the lighthouse, but the track was flooded.",
+      "o": ["would have", "could not", "did not", "will"],
+      "a": "would have",
+      "why": "'Would have visited' shows an action that was planned but stopped by the flood."
+    },
+    {
+      "id": "au-gr-10",
+      "q": "Which word in this sentence is a noun?\nThe school oval is very muddy today.",
+      "o": ["oval", "The", "very", "muddy"],
+      "a": "oval",
+      "why": "'Oval' is a naming word (a place), so it is a noun."
+    },
+    {
+      "id": "au-gr-11",
+      "q": "Which sentence contains a word that is missing a capital letter?",
+      "o": [
+        "Our new puppy is called rusty.",
+        "Mum took me to the local library.",
+        "We saw a koala near the gum tree.",
+        "They enjoyed a picnic by the lake."
+      ],
+      "a": "Our new puppy is called rusty.",
+      "why": "'Rusty' is a pet's proper name and must start with a capital 'R'."
+    },
+    {
+      "id": "au-gr-12",
+      "q": "Which sentence is punctuated correctly?",
+      "o": [
+        "\"Grab your hat,\" Chloe said, \"and let's head to the park.\"",
+        "\"Grab your hat, Chloe said, and let's head to the park.\"",
+        "Grab your hat, \"Chloe said,\" and let's head to the park.",
+        "Grab your hat,\" Chloe said, \"and let's head to the park.\""
+      ],
+      "a": "\"Grab your hat,\" Chloe said, \"and let's head to the park.\"",
+      "why": "Quotation marks go around only the spoken words, not around 'Chloe said'."
+    },
+    {
+      "id": "au-gr-13",
+      "q": "Which sentence uses commas correctly?",
+      "o": [
+        "I packed an apple, a cheese sandwich and a water bottle.",
+        "I packed an apple a cheese, sandwich, and a water bottle.",
+        "I packed an apple, a cheese sandwich and, a water bottle.",
+        "I packed an apple a cheese sandwich, and, a water bottle."
+      ],
+      "a": "I packed an apple, a cheese sandwich and a water bottle.",
+      "why": "In Australian style, separate list items with commas and no extra comma after 'and'."
+    },
+    {
+      "id": "au-gr-14",
+      "q": "Which sentence is punctuated correctly?",
+      "o": [
+        "Can I ride my scooter to the park tomorrow?",
+        "I asked Dad if I could ride my scooter?",
+        "The teacher asked me if I brought my hat?",
+        "Mum said that I can ride my scooter after lunch?"
+      ],
+      "a": "Can I ride my scooter to the park tomorrow?",
+      "why": "Only a direct question takes a question mark; reported questions end with a full stop."
+    },
+    {
+      "id": "au-gr-15",
+      "q": "Which sentence is grammatically correct?",
+      "o": [
+        "He likes mangoes but not bananas.",
+        "Pack both summer or winter jumpers.",
+        "We can either play cricket and tennis.",
+        "The soup was hot nor cold."
+      ],
+      "a": "He likes mangoes but not bananas.",
+      "why": "Pairings must match: 'both... and', 'either... or', 'neither... nor'. 'But' correctly contrasts two ideas."
+    },
+    {
+      "id": "au-gr-16",
+      "q": "Which part of this sentence can stand alone as a complete sentence?\nBefore we go to bed, we always read a story together.",
+      "o": [
+        "we always read a story together",
+        "Before we go to bed",
+        "to bed",
+        "a story together"
+      ],
+      "a": "we always read a story together",
+      "why": "'We always read a story together' is an independent clause with a subject and verb."
+    },
+    {
+      "id": "au-gr-17",
+      "q": "Which sentence keeps the verb tenses consistent?",
+      "o": [
+        "Noah will buy strawberries and yoghurt when he visits the market.",
+        "The kelpie ran across the grass and catches the ball.",
+        "Ava went surfing and she falls off her board.",
+        "Sam is going camping and he packed his torch yesterday."
+      ],
+      "a": "Noah will buy strawberries and yoghurt when he visits the market.",
+      "why": "'Will buy... when he visits' is natural future time; the other sentences mix past and present awkwardly."
+    },
+    {
+      "id": "au-gr-18",
+      "q": "Which sentence uses an apostrophe correctly?",
+      "o": [
+        "He said he'd bring the cricket bat.",
+        "Il'l make a Vegemite toastie for lunch.",
+        "Whats' on the tuckshop menu today?",
+        "Tomorrow wer'e visiting the Botanic Gardens."
+      ],
+      "a": "He said he'd bring the cricket bat.",
+      "why": "The apostrophe marks the missing letters: he'd = he would (not Il'l, Whats', wer'e)."
+    },
+    {
+      "id": "au-gr-19",
+      "q": "Which word in this sentence is an adjective?\nThe early ferry to Manly arrived right on time.",
+      "o": ["early", "ferry", "Manly", "time"],
+      "a": "early",
+      "why": "'Early' describes the noun 'ferry', so it is an adjective."
+    },
+    {
+      "id": "au-gr-20",
+      "q": "Which words can replace 'they' in this sentence?\nOlivia said that they will meet us at the gate.",
+      "o": ["Mum and Dad", "my aunt", "Jack and me", "the teacher"],
+      "a": "Mum and Dad",
+      "why": "'They' is a plural subject pronoun, so it must be replaced by a plural subject ('Mum and Dad')."
+    },
+    {
+      "id": "au-gr-21",
+      "q": "Which sentence is correct?",
+      "o": [
+        "The sheep are grazing in the paddock.",
+        "My teeth needs brushing.",
+        "The cattle is resting under the tree.",
+        "The mouse eat the crumbs."
+      ],
+      "a": "The sheep are grazing in the paddock.",
+      "why": "'Sheep' can be plural and correctly matches 'are'; the other verbs disagree with their subjects."
+    },
+    {
+      "id": "au-gr-22",
+      "q": "Which sentence is written in the past tense?",
+      "o": [
+        "A strong gust blew the umbrella inside out.",
+        "The mandarins are sweet and juicy.",
+        "There is a tall clock tower in town.",
+        "We play netball every Saturday morning."
+      ],
+      "a": "A strong gust blew the umbrella inside out.",
+      "why": "'Blew' is the past tense of 'blow'."
+    },
+    {
+      "id": "au-gr-23",
+      "q": "Which sentence uses capital letters correctly?",
+      "o": [
+        "We went kayaking along the Yarra River.",
+        "The Capital City of Australia is Canberra.",
+        "Our School Uniform is navy and gold.",
+        "The Dentist is named Dr Patel."
+      ],
+      "a": "We went kayaking along the Yarra River.",
+      "why": "Proper nouns like 'Yarra River' take capitals; common nouns like 'school uniform' do not."
+    },
+    {
+      "id": "au-gr-24",
+      "q": "What does 'them' refer to in this sentence?\nThe Year 3 students painted clay pots for their parents and planted herbs in them.",
+      "o": ["clay pots", "students", "parents", "herbs"],
+      "a": "clay pots",
+      "why": "The herbs were planted inside the clay pots."
+    },
+    {
+      "id": "au-gr-25",
+      "q": "Which sentence uses 'a' or 'an' correctly?",
+      "o": [
+        "A wombat dug a deep burrow near the fence.",
+        "We spotted an baby kookaburra in the tree.",
+        "A emu sprinted across the red dirt.",
+        "There is an platypus swimming in the creek."
+      ],
+      "a": "A wombat dug a deep burrow near the fence.",
+      "why": "Use 'a' before consonant sounds ('wombat') and 'an' before vowel sounds ('emu')."
+    },
+    {
+      "id": "au-gr-26",
+      "q": "Which sentence uses the apostrophe correctly?",
+      "o": [
+        "My aunt's baking scones for the school fete.",
+        "My aunt love's gardening on weekends.",
+        "He wake's up early to walk the dog.",
+        "Sometimes she let's me water the herbs."
+      ],
+      "a": "My aunt's baking scones for the school fete.",
+      "why": "'Aunt's' = 'aunt is' (contraction). Regular present verbs (loves, wakes, lets) never take an apostrophe."
+    },
+    {
+      "id": "au-gr-27",
+      "q": "Which word best joins these two ideas?\nWe wanted to swim at the beach, ___ the waves were too rough.",
+      "o": ["but", "because", "so", "and"],
+      "a": "but",
+      "why": "'But' shows a contrast between wanting to swim and rough waves."
+    },
+    {
+      "id": "au-gr-28",
+      "q": "Which sentence uses the correct plural noun?",
+      "o": [
+        "Two white geese waddled beside the pond.",
+        "Three childs built a huge sandcastle.",
+        "Four sheeps stood near the farm gate.",
+        "Five mouses hid behind the shed."
+      ],
+      "a": "Two white geese waddled beside the pond.",
+      "why": "'Geese' is the irregular plural of 'goose' (children, sheep, mice)."
+    },
+    {
+      "id": "au-gr-29",
+      "q": "Which sentence shows possession correctly?",
+      "o": [
+        "That is Oliver's cricket helmet.",
+        "That is Olivers cricket helmet.",
+        "That is Olivers' cricket helmet.",
+        "That is Oliver' cricket helmet."
+      ],
+      "a": "That is Oliver's cricket helmet.",
+      "why": "Add apostrophe + s ('s) to a singular owner: Oliver's helmet."
+    },
+    {
+      "id": "au-gr-30",
+      "q": "Which word is the verb in this sentence?\nThe bright cockatoo squawked loudly from the branch.",
+      "o": ["squawked", "bright", "cockatoo", "loudly"],
+      "a": "squawked",
+      "why": "'Squawked' is the action word (verb)."
+    },
+    {
+      "id": "au-gr-31",
+      "q": "Which word completes this sentence correctly?\nThis is the ___ sandcastle on the whole beach!",
+      "o": ["tallest", "tall", "taller", "most tall"],
+      "a": "tallest",
+      "why": "Use the superlative '-est' when comparing more than two things ('on the whole beach')."
+    },
+    {
+      "id": "au-gr-32",
+      "q": "Which sentence is punctuated correctly?",
+      "o": [
+        "On Tuesday, our class visited Taronga Zoo.",
+        "On tuesday, our class visited Taronga Zoo.",
+        "On Tuesday our class visited taronga zoo.",
+        "on Tuesday, our class visited Taronga Zoo."
+      ],
+      "a": "On Tuesday, our class visited Taronga Zoo.",
+      "why": "Start the sentence, the day of the week ('Tuesday') and the place name ('Taronga Zoo') with capitals."
+    }
+  ],
+  "reading": [
+    {
+      "id": "au-rd-01",
+      "genre": "Narrative",
+      "title": "Socks the Kelpie",
+      "text": "Mia and Leo have a lively kelpie puppy named Socks. Socks has sleek black fur with four bright white paws.\nEvery afternoon, Mia and Leo toss a blue rubber ring for Socks on the back lawn. Socks also has a squeaky koala toy that he hides under the veranda steps.\nOn Sundays, the family visits Nanna's house. Nanna always keeps crunchy pumpkin biscuits in a tin on the shelf. As soon as Socks hears the tin click open, he sits straight up and wags his tail.\nMore than anything else, Socks loves chasing bubbles from the garden hose!",
+      "qs": [
+        {
+          "q": "What colour is Socks's rubber ring?",
+          "o": ["blue", "white", "black", "orange"],
+          "a": "blue",
+          "why": "Paragraph 2 says Mia and Leo toss a 'blue rubber ring'."
+        },
+        {
+          "q": "Where does Socks hide his squeaky koala toy?",
+          "o": [
+            "under the veranda steps",
+            "in a tin on the shelf",
+            "on the back lawn",
+            "at Nanna's house"
+          ],
+          "a": "under the veranda steps",
+          "why": "Paragraph 2 states that he hides it 'under the veranda steps'."
+        },
+        {
+          "q": "Why does Socks sit up straight when he hears the tin click?",
+          "o": [
+            "He knows Nanna is about to give him a biscuit.",
+            "He wants to chase bubbles from the hose.",
+            "He is scared of the loud clicking sound.",
+            "He thinks it is time to go home."
+          ],
+          "a": "He knows Nanna is about to give him a biscuit.",
+          "why": "Nanna keeps pumpkin biscuits in the tin, so Socks sits nicely for a treat."
+        },
+        {
+          "q": "What is the most likely reason the puppy is named Socks?",
+          "o": [
+            "His white paws look like little socks.",
+            "He chews on Mia's school socks.",
+            "He sleeps inside a basket of socks.",
+            "His favourite toy looks like a sock."
+          ],
+          "a": "His white paws look like little socks.",
+          "why": "Paragraph 1 describes his black fur with 'four bright white paws'."
+        }
+      ]
+    },
+    {
+      "id": "au-rd-02",
+      "genre": "Information Text",
+      "title": "Amazing Wombats",
+      "text": "Wombats are sturdy Australian marsupials that live mostly in forests, bushland and coastal hills. They have short legs, strong claws and thick brown or grey fur.\nLike kangaroos and koalas, female wombats carry their babies in a pouch. However, a wombat's pouch faces backwards! This clever design stops dirt and pebbles from falling into the pouch while the mother digs.\nWombats are master builders. They dig deep underground tunnels called burrows that can stretch for more than twenty metres. During hot summer days, the burrow keeps the wombat cool and safe from predators.\nAt dusk, wombats come out to graze on native grasses, bark and roots. Even though they look chubby, a startled wombat can sprint as fast as an Olympic runner for a short burst!",
+      "qs": [
+        {
+          "q": "Why does a mother wombat's pouch face backwards?",
+          "o": [
+            "To keep dirt out while she digs",
+            "To help the baby see behind her",
+            "To make her run faster",
+            "To keep her claws clean"
+          ],
+          "a": "To keep dirt out while she digs",
+          "why": "Paragraph 2 explains that the backwards pouch stops dirt and pebbles from falling in."
+        },
+        {
+          "q": "How long can a wombat's burrow be?",
+          "o": [
+            "more than twenty metres",
+            "about two metres",
+            "less than one metre",
+            "one hundred metres"
+          ],
+          "a": "more than twenty metres",
+          "why": "Paragraph 3 says burrows 'can stretch for more than twenty metres'."
+        },
+        {
+          "q": "Which question is answered in the last paragraph?",
+          "o": [
+            "When and what do wombats eat?",
+            "Where do wombats build burrows?",
+            "What colour is a wombat's fur?",
+            "How long do baby wombats stay in the pouch?"
+          ],
+          "a": "When and what do wombats eat?",
+          "why": "The last paragraph tells us wombats come out at dusk to eat grasses, bark and roots."
+        },
+        {
+          "q": "What does the word 'startled' in the last paragraph mean?",
+          "o": ["suddenly frightened", "very sleepy", "extremely hungry", "proud and calm"],
+          "a": "suddenly frightened",
+          "why": "When a wombat is suddenly frightened (startled), it sprints away quickly."
+        }
+      ]
+    },
+    {
+      "id": "au-rd-03",
+      "genre": "Information Text",
+      "title": "Super Gum Trees",
+      "text": "Australia is famous for its eucalyptus trees, which most people call gum trees. There are more than 700 different species of gum trees, and almost all of them are native to Australia.\nSome gum trees are tiny shrubs, while the mountain ash in Victoria and Tasmania can tower over 90 metres tall — taller than a twenty-storey building!\nGum leaves contain a fresh-smelling natural oil. People use eucalyptus oil in soaps, lozenges and cleaning sprays. For koalas, gum leaves are both food and drink because the leaves hold enough moisture to keep them hydrated.\nEven after a bushfire, many gum trees can survive. Special buds hidden beneath their thick bark sprout bright green shoots just weeks after the flames have passed.",
+      "qs": [
+        {
+          "q": "How many species of gum trees are there?",
+          "o": ["more than 700", "about 90", "around 20", "fewer than 100"],
+          "a": "more than 700",
+          "why": "Paragraph 1 says 'There are more than 700 different species of gum trees'."
+        },
+        {
+          "q": "Why do koalas rarely need to drink water?",
+          "o": [
+            "Gum leaves already hold moisture.",
+            "They live inside mountain ash trees.",
+            "They drink eucalyptus oil from jars.",
+            "They only eat after bushfires."
+          ],
+          "a": "Gum leaves already hold moisture.",
+          "why": "Paragraph 3 explains that gum leaves hold enough moisture to keep koalas hydrated."
+        },
+        {
+          "q": "How do many gum trees recover after a bushfire?",
+          "o": [
+            "Hidden buds under their thick bark sprout new shoots.",
+            "Their leaves turn into water to put out the fire.",
+            "Koalas plant new seeds in the ashes.",
+            "They grow underground burrows."
+          ],
+          "a": "Hidden buds under their thick bark sprout new shoots.",
+          "why": "The last paragraph describes special buds beneath thick bark sprouting green shoots."
+        },
+        {
+          "q": "What is the main purpose of this text?",
+          "o": [
+            "To share interesting facts about gum trees",
+            "To teach people how to make eucalyptus soap",
+            "To warn readers about bushfires in Victoria",
+            "To tell a story about a koala family"
+          ],
+          "a": "To share interesting facts about gum trees",
+          "why": "Each paragraph gives factual information about gum trees' size, uses and survival."
+        }
+      ]
+    },
+    {
+      "id": "au-rd-04",
+      "genre": "Persuasive Letter",
+      "title": "Come to Byron Bay!",
+      "text": "Dear Ethan,\nGuess what! Mum and Dad said I can invite you to stay with us during the April school holidays. I know Byron Bay is a long drive from Brisbane, but I promise you will love every minute.\nSome city kids think small beach towns are quiet and boring. They could not be more wrong! Every morning we can walk up to the white lighthouse and spot dolphins surfing the waves below. After lunch, Dad can teach us how to boogie-board at Main Beach.\nIf it rains, we can bake banana muffins with my little sister and build the tallest Lego tower in the southern hemisphere! On Friday evening, there is a twilight market with live drummers and mango sorbet.\nIt would be awesome if your parents say yes. You will have the best week of your entire life!\nYour mate,\nToby\nPS I just saw a rainbow over the ocean and made a secret wish. Can you guess what it was?",
+      "qs": [
+        {
+          "q": "From his letter, Toby sounds like someone who is",
+          "o": ["enthusiastic", "grumpy", "nervous", "shy"],
+          "a": "enthusiastic",
+          "why": "Toby uses excited language ('Guess what!', 'awesome') and plans lots of fun activities."
+        },
+        {
+          "q": "How does Toby try to persuade Ethan to visit?",
+          "o": [
+            "By describing all the exciting things they can do together",
+            "By reminding Ethan that the drive is very short",
+            "By saying Byron Bay is bigger than Brisbane",
+            "By promising Ethan a new surfboard"
+          ],
+          "a": "By describing all the exciting things they can do together",
+          "why": "Toby lists the lighthouse, dolphins, boogie-boarding, baking and the twilight market."
+        },
+        {
+          "q": "What does Toby suggest they do if it rains?",
+          "o": [
+            "Bake banana muffins and build a Lego tower",
+            "Walk up to the white lighthouse",
+            "Go boogie-boarding at Main Beach",
+            "Drive back to Brisbane"
+          ],
+          "a": "Bake banana muffins and build a Lego tower",
+          "why": "Paragraph 3 explains the rainy-day plan."
+        },
+        {
+          "q": "Which sentence is an exaggeration?",
+          "o": [
+            "You will have the best week of your entire life!",
+            "I know Byron Bay is a long drive from Brisbane.",
+            "On Friday evening, there is a twilight market.",
+            "Every morning we can walk up to the white lighthouse."
+          ],
+          "a": "You will have the best week of your entire life!",
+          "why": "Claiming it will be the best week of Ethan's entire life is a playful exaggeration to persuade him."
+        },
+        {
+          "q": "What was Toby's secret wish most likely about?",
+          "o": [
+            "That Ethan will be allowed to come for the holidays",
+            "That it will rain every single day",
+            "That the twilight market will sell apples",
+            "That Toby will move to Brisbane"
+          ],
+          "a": "That Ethan will be allowed to come for the holidays",
+          "why": "The whole letter is about hoping Ethan's parents say yes to the holiday visit."
+        }
+      ]
+    },
+    {
+      "id": "au-rd-05",
+      "genre": "Narrative",
+      "title": "The Storyteller's Hat",
+      "text": "Every Thursday after school, my brother Ben and I walk to the community library for Story Hour. Miss Lin runs the session, and she always wears a wide felt hat covered in colourful badges.\nWhen all the kids sat cross-legged on the rug, Miss Lin tapped her hat and whispered, 'Did you know a story can jump right off the page?'\nShe opened a picture book about an octopus. As she read about its wiggly arms, she flicked her wrist — and eight silky purple ribbons floated out from her sleeve! The whole room burst into giggles. Miss Lin put a finger to her lips and grinned, 'Careful! Not too loud, or we'll wake the quiet shelf!'\nNext, she read a chapter about a bushranger's horse. Suddenly, clip-clop, clip-clop echoed behind the bookcase! Ben gripped my sleeve, his eyes wide as saucers. Then Miss Lin stepped out laughing, tapping two empty coconut shells together!\nWhen it was time to go, Miss Lin handed me a worn blue adventure book. 'Your dad borrowed this when he was in Year 3,' she said with a wink. Walking home, a spark of excitement fluttered inside me like a butterfly.",
+      "qs": [
+        {
+          "q": "Why did Miss Lin tap two coconut shells behind the bookcase?",
+          "o": [
+            "To make the sound of horse hooves",
+            "To remind the children to be quiet",
+            "To show what octopuses eat",
+            "To tell everyone Story Hour had ended"
+          ],
+          "a": "To make the sound of horse hooves",
+          "why": "She was reading about a horse and used coconut shells to create a 'clip-clop' sound effect."
+        },
+        {
+          "q": "What does 'his eyes wide as saucers' show about Ben?",
+          "o": ["He was surprised and amazed.", "He was very sleepy.", "He was angry at Miss Lin.", "He wanted to eat dinner."],
+          "a": "He was surprised and amazed.",
+          "why": "Wide eyes show surprise and amazement when he heard the sudden hoof sounds."
+        },
+        {
+          "q": "What does 'a spark of excitement fluttered inside me like a butterfly' mean?",
+          "o": [
+            "The narrator could not wait to start reading the blue book.",
+            "A real butterfly followed the narrator home.",
+            "The narrator was worried about losing the book.",
+            "The narrator wished Dad had come to the library."
+          ],
+          "a": "The narrator could not wait to start reading the blue book.",
+          "why": "The simile shows eager excitement about reading the recommended adventure book."
+        },
+        {
+          "q": "Which word best describes Miss Lin?",
+          "o": ["playful", "strict", "forgetful", "grumpy"],
+          "a": "playful",
+          "why": "Her badge-covered hat, silk ribbons, coconut shells and warm wink show she is playful."
+        }
+      ]
+    },
+    {
+      "id": "au-rd-06",
+      "genre": "Information Text",
+      "title": "Platypus: Nature's Puzzle",
+      "text": "When scientists in Europe first saw a platypus more than two hundred years ago, many thought it was a joke! It had a duck's bill, a beaver's flat tail and otter-like webbed feet.\nTypes of features:\nThe platypus is a monotreme — a very rare kind of mammal that lays eggs instead of giving birth to live babies. Only the platypus and the echidna belong to this special group.\nHow it hunts:\nPlatypuses live beside freshwater creeks and rivers in eastern Australia. When a platypus dives underwater to hunt for yabbies, worms and insect larvae, it closes its eyes, ears and nostrils tightly. Instead of looking for food, its rubbery bill senses tiny electrical signals from moving prey in the mud!\nDid you know?\n• A platypus stores extra fat in its broad tail.\n• It uses its front webbed feet to paddle and its back feet to steer.\n• Platypuses are mostly active at dawn and dusk.",
+      "qs": [
+        {
+          "q": "Why did European scientists first think the platypus was a joke?",
+          "o": [
+            "It looked like parts of different animals joined together.",
+            "It could talk like a duck.",
+            "It lived in the desert instead of rivers.",
+            "It laid giant square eggs."
+          ],
+          "a": "It looked like parts of different animals joined together.",
+          "why": "Paragraph 1 lists its duck's bill, beaver's tail and otter-like feet."
+        },
+        {
+          "q": "What makes a monotreme different from most other mammals?",
+          "o": [
+            "It lays eggs.",
+            "It has no fur.",
+            "It only lives in the ocean.",
+            "It sleeps all winter."
+          ],
+          "a": "It lays eggs.",
+          "why": "The text defines a monotreme as a rare mammal that lays eggs."
+        },
+        {
+          "q": "How does a platypus find food underwater with its eyes closed?",
+          "o": [
+            "Its bill senses tiny electrical signals from prey.",
+            "It listens carefully with its ears open.",
+            "It uses its tail to light up the mud.",
+            "It smells yabbies with its open nostrils."
+          ],
+          "a": "Its bill senses tiny electrical signals from prey.",
+          "why": "The 'How it hunts' section explains that the bill senses tiny electrical signals."
+        },
+        {
+          "q": "Which fact is found in the 'Did you know?' section?",
+          "o": [
+            "A platypus stores extra fat in its tail.",
+            "Platypuses live in eastern Australia.",
+            "Echidnas are also monotremes.",
+            "Platypuses eat worms and yabbies."
+          ],
+          "a": "A platypus stores extra fat in its tail.",
+          "why": "The first bullet point under 'Did you know?' states it stores fat in its broad tail."
+        }
+      ]
+    },
+    {
+      "id": "au-rd-07",
+      "genre": "Recount",
+      "title": "The Wrong Saturday",
+      "text": "At six o'clock on Saturday morning, Ruby jumped out of bed, eager for her netball match. She pulled on her green team dress, laced up her white runners and filled her drink bottle to the top.\nShe tiptoed down the hallway so she wouldn't wake her little brother. At the front door, she bumped into Dad holding a steaming mug of tea.\n'You're up bright and early, Ruby!' Dad chuckled. 'Where are you rushing off to?'\n'Netball! Remember, our match is at eight!' Ruby said proudly.\nDad glanced at the wall calendar and raised an eyebrow. 'Ruby, this Saturday is the school holiday bye week. Your next match isn't until next Saturday!'\nRuby blinked, looked at her runners, and burst out laughing. 'Well,' she grinned, 'at least I'm ready for pancakes!'",
+      "qs": [
+        {
+          "q": "Why did Ruby tiptoe down the hallway?",
+          "o": [
+            "So she would not wake her little brother",
+            "Because her white runners were wet",
+            "Because she wanted to surprise Dad",
+            "So she would not spill her drink bottle"
+          ],
+          "a": "So she would not wake her little brother",
+          "why": "Paragraph 2 says 'She tiptoed down the hallway so she wouldn't wake her little brother'."
+        },
+        {
+          "q": "What was Ruby's mistake?",
+          "o": [
+            "There was no netball match that Saturday.",
+            "She put on the wrong colour team dress.",
+            "She woke up too late for the match.",
+            "She forgot to fill her drink bottle."
+          ],
+          "a": "There was no netball match that Saturday.",
+          "why": "Dad checked the calendar and told her it was the holiday bye week."
+        },
+        {
+          "q": "How did Ruby react when she realised her mistake?",
+          "o": [
+            "She laughed and looked forward to pancakes.",
+            "She cried and went straight back to sleep.",
+            "She got cross with Dad for not telling her.",
+            "She ran to the netball courts anyway."
+          ],
+          "a": "She laughed and looked forward to pancakes.",
+          "why": "The final paragraph shows Ruby bursting out laughing and grinning about pancakes."
+        },
+        {
+          "q": "What does 'bright and early' mean in this story?",
+          "o": ["awake early and full of energy", "wearing shiny clothes", "standing in the sunshine", "finishing homework quickly"],
+          "a": "awake early and full of energy",
+          "why": "It is a common idiom for waking up early and being wide awake."
+        }
+      ]
+    },
+    {
+      "id": "au-rd-08",
+      "genre": "Information Text",
+      "title": "Coral Gardens of the Reef",
+      "text": "Stretching for more than 2,300 kilometres along the coast of Queensland, the Great Barrier Reef is the largest coral reef system on Earth. It is so huge that astronauts can spot it from space!\nMany people think coral is a colourful rock or a sea plant, but coral is actually built by millions of tiny animals called polyps. Each polyp builds a hard limestone cup around its soft body. Over thousands of years, these cups join together to form vast underwater gardens.\nMore than 1,500 kinds of fish, six species of sea turtles and countless sea stars call the reef home. Clownfish shelter safely among stinging sea anemones, while parrotfish nibble algae off the coral to keep the reef clean.\nKeeping the ocean cool and free of plastic rubbish helps protect this living wonder for future generations.",
+      "qs": [
+        {
+          "q": "Where is the Great Barrier Reef located?",
+          "o": [
+            "Along the coast of Queensland",
+            "In the middle of Tasmania",
+            "Along the Murray River",
+            "Inside the outback"
+          ],
+          "a": "Along the coast of Queensland",
+          "why": "Paragraph 1 says it stretches 'along the coast of Queensland'."
+        },
+        {
+          "q": "What actually builds a coral reef?",
+          "o": [
+            "Millions of tiny animals called polyps",
+            "Colourful underwater rocks",
+            "Parrotfish and sea turtles",
+            "Giant sea plants"
+          ],
+          "a": "Millions of tiny animals called polyps",
+          "why": "Paragraph 2 explains that coral is built by millions of tiny animals called polyps."
+        },
+        {
+          "q": "How do parrotfish help the reef?",
+          "o": [
+            "They nibble algae off the coral to keep it clean.",
+            "They pick up plastic rubbish from the beach.",
+            "They build limestone cups for clownfish.",
+            "They cool down the ocean water."
+          ],
+          "a": "They nibble algae off the coral to keep it clean.",
+          "why": "Paragraph 3 states parrotfish nibble algae off the coral to keep the reef clean."
+        },
+        {
+          "q": "Why does the author mention astronauts in paragraph 1?",
+          "o": [
+            "To show how enormous the reef is",
+            "To explain how rockets fly over Queensland",
+            "To compare fish with astronauts",
+            "To show the reef is very deep"
+          ],
+          "a": "To show how enormous the reef is",
+          "why": "Being visible from space emphasises the massive size of the reef."
+        }
+      ]
+    }
+  ],
+  "numeracy": [
+    {
+      "id": "au-nu-01",
+      "topic": "Money ($ & cents)",
+      "title": "Ten-Cent Coins",
+      "text": "Liam has 7 ten-cent coins in his pocket. How much money does Liam have altogether?",
+      "gate": {
+        "q": "First step: how do we count 7 coins of 10 cents each?",
+        "o": ["7 × 10 cents", "7 + 10 cents", "10 − 7 cents"],
+        "a": "7 × 10 cents"
+      },
+      "o": ["70 cents", "17 cents", "60 cents", "75 cents"],
+      "a": "70 cents",
+      "why": "Count by tens 7 times: 10, 20, 30, 40, 50, 60, 70 cents."
+    },
+    {
+      "id": "au-nu-02",
+      "topic": "Number & Place Value",
+      "title": "Roller-Coaster Rides",
+      "text": "A roller-coaster at the show has 6 cars. Each car holds 4 children. How many children can ride altogether?",
+      "gate": {
+        "q": "Which operation finds the total in 6 equal groups of 4?",
+        "o": ["Multiply: 6 × 4", "Add: 6 + 4", "Subtract: 6 − 4"],
+        "a": "Multiply: 6 × 4"
+      },
+      "o": ["24", "10", "18", "20"],
+      "a": "24",
+      "why": "6 equal groups of 4 is 6 × 4 = 24 children."
+    },
+    {
+      "id": "au-nu-03",
+      "topic": "Money ($ & cents)",
+      "title": "Birthday Notes",
+      "text": "Chloe received these Australian notes for her birthday: two $20 notes, three $10 notes, and two $5 notes. How much money did she get altogether?",
+      "gate": {
+        "q": "How much are two $20 notes worth?",
+        "o": ["$40", "$20", "$22"],
+        "a": "$40"
+      },
+      "o": ["$80", "$70", "$65", "$90"],
+      "a": "$80",
+      "why": "Two $20 = $40; three $10 = $30; two $5 = $10. Total = $40 + $30 + $10 = $80."
+    },
+    {
+      "id": "au-nu-04",
+      "topic": "Number & Place Value",
+      "title": "Book Page Mystery",
+      "text": "Noah's chapter book has more than 324 pages but fewer than 342 pages. Which number could be the pages in Noah's book?",
+      "gate": {
+        "q": "The number must sit between which two numbers?",
+        "o": ["324 and 342", "300 and 324", "342 and 400"],
+        "a": "324 and 342"
+      },
+      "o": ["336", "322", "344", "319"],
+      "a": "336",
+      "why": "336 is greater than 324 and less than 342."
+    },
+    {
+      "id": "au-nu-05",
+      "topic": "Measurement & Space",
+      "title": "Balanced Scale",
+      "text": "A balance scale is level. The left side has a 32-gram weight. The right side has a 14-gram weight plus one mystery cube. What is the mass of the cube?",
+      "gate": {
+        "q": "To find the missing weight, what should we calculate?",
+        "o": ["32 − 14", "32 + 14", "32 × 14"],
+        "a": "32 − 14"
+      },
+      "o": ["18 grams", "46 grams", "16 grams", "22 grams"],
+      "a": "18 grams",
+      "why": "Both sides are equal: 14 + ? = 32, so ? = 32 − 14 = 18 grams."
+    },
+    {
+      "id": "au-nu-06",
+      "topic": "Number & Place Value",
+      "title": "Darwin to Sydney",
+      "text": "A family drove four thousand and thirty-seven kilometres across Australia. How is this distance written in numerals?",
+      "gate": {
+        "q": "Are there any hundreds in 'four thousand and thirty-seven'?",
+        "o": ["No, put a 0 in the hundreds place", "Yes, put a 3 in the hundreds place", "Yes, put a 4 in the hundreds place"],
+        "a": "No, put a 0 in the hundreds place"
+      },
+      "o": ["4037 km", "437 km", "4370 km", "40 037 km"],
+      "a": "4037 km",
+      "why": "4 thousands, 0 hundreds, 3 tens, 7 ones = 4037 km."
+    },
+    {
+      "id": "au-nu-07",
+      "topic": "Number & Place Value",
+      "title": "Repeated Addition",
+      "text": "A Year 3 teacher gives 5 students 10 counting blocks each. Which number sentence shows the total number of blocks?",
+      "gate": {
+        "q": "How many groups of 10 are there?",
+        "o": ["5 groups of 10", "10 groups of 10", "5 groups of 5"],
+        "a": "5 groups of 10"
+      },
+      "o": [
+        "10 + 10 + 10 + 10 + 10",
+        "5 + 10",
+        "5 + 5 + 5 + 5 + 5",
+        "10 + 5 + 5"
+      ],
+      "a": "10 + 10 + 10 + 10 + 10",
+      "why": "5 students each get 10 blocks, which is 10 added 5 times (= 50)."
+    },
+    {
+      "id": "au-nu-08",
+      "topic": "Chance & Data",
+      "title": "Spinner Chance",
+      "text": "A spinner has 8 equal sections: 7 sections are green and 1 section is yellow. What is the chance of spinning yellow on one spin?",
+      "gate": {
+        "q": "Can the arrow land on yellow?",
+        "o": ["Yes, but only 1 out of 8 sections is yellow", "No, there is no yellow", "Every section is yellow"],
+        "a": "Yes, but only 1 out of 8 sections is yellow"
+      },
+      "o": ["unlikely", "certain", "likely", "impossible"],
+      "a": "unlikely",
+      "why": "1 out of 8 is possible, so not impossible, but much less than half — it is unlikely."
+    },
+    {
+      "id": "au-nu-09",
+      "topic": "Problem Solving",
+      "title": "Matching Story to 12 × 6",
+      "text": "Oliver uses 12 × 6 = 72 to solve a problem. Which story matches 12 × 6?",
+      "gate": {
+        "q": "What does 12 × 6 mean in a word problem?",
+        "o": ["12 groups with 6 in each group", "12 apples plus 6 more", "12 apples shared between 6 kids"],
+        "a": "12 groups with 6 in each group"
+      },
+      "o": [
+        "Oliver has 12 friends and gives each friend 6 stickers.",
+        "Oliver has 12 stickers and buys 6 more.",
+        "Oliver shares 12 stickers equally with 6 friends.",
+        "Oliver has 12 stickers and loses 6."
+      ],
+      "a": "Oliver has 12 friends and gives each friend 6 stickers.",
+      "why": "12 friends × 6 stickers each = 72 stickers altogether."
+    },
+    {
+      "id": "au-nu-10",
+      "topic": "Number & Place Value",
+      "title": "Basketball Team Points",
+      "text": "A team of 5 players scores 45 points altogether in a basketball match. Each player scores the same number of points. How many points does each player score?",
+      "gate": {
+        "q": "Which operation shares 45 points equally among 5 players?",
+        "o": ["Divide: 45 ÷ 5", "Subtract: 45 − 5", "Add: 45 + 5"],
+        "a": "Divide: 45 ÷ 5"
+      },
+      "o": ["9", "8", "40", "50"],
+      "a": "9",
+      "why": "45 ÷ 5 = 9 points per player (because 5 × 9 = 45)."
+    },
+    {
+      "id": "au-nu-11",
+      "topic": "Money ($ & cents)",
+      "title": "Tuckshop Change",
+      "text": "Mia buys a sandwich for $4.50, an apple for $1.20 and a juice for $2.30. She pays with a $10 note. How much change should she receive?",
+      "gate": {
+        "q": "Step 1: What is the total cost of the three items ($4.50 + $1.20 + $2.30)?",
+        "o": ["$8.00", "$7.00", "$9.00"],
+        "a": "$8.00"
+      },
+      "o": ["$2.00", "$3.00", "$1.50", "$8.00"],
+      "a": "$2.00",
+      "why": "$4.50 + $1.20 + $2.30 = $8.00. Change from $10 is $10.00 − $8.00 = $2.00."
+    },
+    {
+      "id": "au-nu-12",
+      "topic": "Money ($ & cents)",
+      "title": "Bookshop Shopping",
+      "text": "Shana buys three items costing $3.50, $6.10 and $14.40. She hands the shopkeeper $30. How much change should she get?",
+      "gate": {
+        "q": "First add $6.10 + $14.40, then add $3.50. What is the total cost?",
+        "o": ["$24.00", "$23.00", "$25.00"],
+        "a": "$24.00"
+      },
+      "o": ["$6", "$7", "$16", "$24"],
+      "a": "$6",
+      "why": "$6.10 + $14.40 = $20.50; $20.50 + $3.50 = $24.00. $30 − $24 = $6 change."
+    },
+    {
+      "id": "au-nu-13",
+      "topic": "Number & Place Value",
+      "title": "Sticker Collection",
+      "text": "Ava and Teni have 51 stickers altogether. Ava has 38 stickers. Which number sentence finds how many stickers Teni has?",
+      "gate": {
+        "q": "We know the total (51) and one part (38). How do we find the other part?",
+        "o": ["Subtract 38 from 51", "Add 51 and 38", "Subtract 51 from 38"],
+        "a": "Subtract 38 from 51"
+      },
+      "o": ["51 − 38 = 13", "51 + 38 = 89", "38 − 51 = 13", "38 − 13 = 25"],
+      "a": "51 − 38 = 13",
+      "why": "Total minus Ava's stickers gives Teni's stickers: 51 − 38 = 13."
+    },
+    {
+      "id": "au-nu-14",
+      "topic": "Chance & Data",
+      "title": "Fair Coin Toss",
+      "text": "Before each road trip, Ella and Jack toss a fair coin to choose the window seat. Ella always calls tails and won the last three times. What is true for the next toss?",
+      "gate": {
+        "q": "Does a fair coin remember past tosses?",
+        "o": ["No, every toss is fresh and independent", "Yes, heads is overdue", "Yes, tails is lucky"],
+        "a": "No, every toss is fresh and independent"
+      },
+      "o": [
+        "Both Ella and Jack are equally likely to win.",
+        "Ella is more likely to win again.",
+        "Jack is certain to win this time.",
+        "It is impossible for Ella to win."
+      ],
+      "a": "Both Ella and Jack are equally likely to win.",
+      "why": "A fair coin has a 50–50 chance on every single toss, no matter what happened before."
+    },
+    {
+      "id": "au-nu-15",
+      "topic": "Number & Place Value",
+      "title": "Number Line Pattern",
+      "text": "Kia jumps backwards along a number line in equal steps: 53, 49, 45, 41, ?. What number comes next?",
+      "gate": {
+        "q": "How much does each step decrease by?",
+        "o": ["4 each step", "3 each step", "5 each step"],
+        "a": "4 each step"
+      },
+      "o": ["37", "36", "38", "39"],
+      "a": "37",
+      "why": "The pattern subtracts 4 each time: 41 − 4 = 37."
+    },
+    {
+      "id": "au-nu-16",
+      "topic": "Number & Place Value",
+      "title": "Three-Digit Clue",
+      "text": "Ari thinks of a mystery number:\n• It is less than 1000.\n• It has 90 tens.\n• The ones digit is the same as the hundreds digit.\nWhat is Ari's number?",
+      "gate": {
+        "q": "What number is 90 tens equal to?",
+        "o": ["900", "90", "9000"],
+        "a": "900"
+      },
+      "o": ["909", "900", "99", "990"],
+      "a": "909",
+      "why": "90 tens = 900 (9 in hundreds, 0 in tens). Ones digit = hundreds digit (9), so 909."
+    },
+    {
+      "id": "au-nu-17",
+      "topic": "Number & Place Value",
+      "title": "Missing Number Fact",
+      "text": "Pat wrote ? − 2 = 5. In which number sentence does ? have the SAME value?",
+      "gate": {
+        "q": "What number minus 2 equals 5?",
+        "o": ["7", "3", "10"],
+        "a": "7"
+      },
+      "o": ["2 + 5 = ?", "? + 2 = 5", "5 − 2 = ?", "? = 5 − 2"],
+      "a": "2 + 5 = ?",
+      "why": "Since ? = 7, only 2 + 5 = ? gives ? = 7."
+    },
+    {
+      "id": "au-nu-18",
+      "topic": "Number & Place Value",
+      "title": "Sharing Apples",
+      "text": "Bill, Sue and Mark share a bag of apples. Bill gets 1/6 of the bag and Sue gets 1/6 of the bag. What fraction of the bag is left for Mark?",
+      "gate": {
+        "q": "How many sixths make one whole bag?",
+        "o": ["6/6", "2/6", "4/6"],
+        "a": "6/6"
+      },
+      "o": ["4/6", "3/6", "2/6", "1/6"],
+      "a": "4/6",
+      "why": "Bill + Sue = 1/6 + 1/6 = 2/6. Left for Mark = 6/6 − 2/6 = 4/6."
+    },
+    {
+      "id": "au-nu-19",
+      "topic": "Measurement & Space",
+      "title": "Broken Ruler",
+      "text": "Anika measures the width of her pencil case using a broken ruler. One edge lines up with the 5 cm mark and the other edge lines up with the 14 cm mark. How wide is her pencil case?",
+      "gate": {
+        "q": "Since the ruler starts at 5 cm instead of 0 cm, what should we calculate?",
+        "o": ["14 − 5", "14 + 5", "Just read 14"],
+        "a": "14 − 5"
+      },
+      "o": ["9 centimetres", "14 centimetres", "5 centimetres", "10 centimetres"],
+      "a": "9 centimetres",
+      "why": "Count from 5 cm to 14 cm: 14 − 5 = 9 centimetres."
+    },
+    {
+      "id": "au-nu-20",
+      "topic": "Number & Place Value",
+      "title": "Mental Maths Trick",
+      "text": "Robyn wrote: 43 + 28 = 43 + 30 [ ? ]. What goes in the brackets to make both sides equal?",
+      "gate": {
+        "q": "30 is how many MORE than 28?",
+        "o": ["2 more, so we must take away 2", "2 less, so we must add 2", "8 more"],
+        "a": "2 more, so we must take away 2"
+      },
+      "o": ["− 2", "+ 2", "+ 8", "− 8"],
+      "a": "− 2",
+      "why": "Adding 30 instead of 28 adds 2 too many, so subtract 2: 43 + 30 − 2 = 71."
+    },
+    {
+      "id": "au-nu-21",
+      "topic": "Measurement & Space",
+      "title": "Garden Fence Posts",
+      "text": "Nick has a rectangular veggie garden that is 8 metres long and 6 metres wide. He puts a fence post every 1 metre all the way around the outside, starting at one corner. How many posts does he use altogether?",
+      "gate": {
+        "q": "What is the perimeter (distance all the way around) of an 8 m by 6 m rectangle?",
+        "o": ["8 + 6 + 8 + 6 = 28 metres", "8 + 6 = 14 metres", "8 × 6 = 48 metres"],
+        "a": "8 + 6 + 8 + 6 = 28 metres"
+      },
+      "o": ["28", "24", "14", "30"],
+      "a": "28",
+      "why": "In a closed loop, posts every 1 m equals the perimeter: 8 + 6 + 8 + 6 = 28 posts."
+    },
+    {
+      "id": "au-nu-22",
+      "topic": "Problem Solving",
+      "title": "Picking Strawberries",
+      "text": "Sam and Kim picked 33 strawberries together. Kim picked 9 more strawberries than Sam. How many strawberries did Kim pick?",
+      "gate": {
+        "q": "If we set aside Kim's extra 9 strawberries, how many are left to split equally?",
+        "o": ["33 − 9 = 24", "33 + 9 = 42", "33 ÷ 3 = 11"],
+        "a": "33 − 9 = 24"
+      },
+      "o": ["21", "12", "24", "19"],
+      "a": "21",
+      "why": "Split the remaining 24 equally: Sam has 12, and Kim has 12 + 9 = 21 (check: 12 + 21 = 33)."
+    },
+    {
+      "id": "au-nu-23",
+      "topic": "Chance & Data",
+      "title": "Class Sport Survey",
+      "text": "A Year 3 class voted for their favourite sport: Basketball got 18 votes, Tennis got 12 votes, and Cricket got 17 votes. How many students voted altogether?",
+      "gate": {
+        "q": "Which operation combines all three groups of votes?",
+        "o": ["Add: 18 + 12 + 17", "Subtract: 18 − 12", "Multiply: 18 × 3"],
+        "a": "Add: 18 + 12 + 17"
+      },
+      "o": ["47", "45", "37", "49"],
+      "a": "47",
+      "why": "18 + 12 = 30, and 30 + 17 = 47 students."
+    },
+    {
+      "id": "au-nu-24",
+      "topic": "Measurement & Space",
+      "title": "Quarter Past Three",
+      "text": "Swimming lessons start at 3:15 pm and last for 45 minutes. What time do the lessons finish?",
+      "gate": {
+        "q": "How many minutes are in 1 whole hour?",
+        "o": ["60 minutes", "100 minutes", "30 minutes"],
+        "a": "60 minutes"
+      },
+      "o": ["4:00 pm", "3:50 pm", "4:15 pm", "3:45 pm"],
+      "a": "4:00 pm",
+      "why": "15 minutes + 45 minutes = 60 minutes = 1 hour, so 3:15 pm + 45 min = 4:00 pm."
+    },
+    {
+      "id": "au-nu-25",
+      "topic": "Measurement & Space",
+      "title": "Grid Area",
+      "text": "Max paints a rectangle on grid paper that is 4 squares wide and 3 squares tall. How many squares are painted in total?",
+      "gate": {
+        "q": "How do we count 3 rows of 4 squares?",
+        "o": ["3 × 4", "3 + 4", "4 − 3"],
+        "a": "3 × 4"
+      },
+      "o": ["12 squares", "7 squares", "14 squares", "16 squares"],
+      "a": "12 squares",
+      "why": "Area of a 4 by 3 rectangle is 4 × 3 = 12 unit squares."
+    },
+    {
+      "id": "au-nu-26",
+      "topic": "Chance & Data",
+      "title": "Bird Watching Table",
+      "text": "Anne saw 2 finches, 3 magpies and 2 pigeons. Elizabeth saw 0 finches, 2 magpies and 2 pigeons. How many magpies did they see altogether?",
+      "gate": {
+        "q": "Which column of numbers should we add?",
+        "o": ["Only the magpies: 3 + 2", "All birds combined", "Finches and pigeons"],
+        "a": "Only the magpies: 3 + 2"
+      },
+      "o": ["5", "4", "7", "11"],
+      "a": "5",
+      "why": "Anne saw 3 magpies and Elizabeth saw 2 magpies: 3 + 2 = 5 magpies."
+    },
+    {
+      "id": "au-nu-27",
+      "topic": "Number & Place Value",
+      "title": "Eggs in Cartons",
+      "text": "A farmer collects 24 fresh eggs and packs them into boxes of 6. How many boxes does she fill?",
+      "gate": {
+        "q": "Which division fact matches 24 eggs in groups of 6?",
+        "o": ["24 ÷ 6", "24 − 6", "24 + 6"],
+        "a": "24 ÷ 6"
+      },
+      "o": ["4 boxes", "6 boxes", "3 boxes", "18 boxes"],
+      "a": "4 boxes",
+      "why": "24 ÷ 6 = 4 boxes (since 4 × 6 = 24)."
+    },
+    {
+      "id": "au-nu-28",
+      "topic": "Measurement & Space",
+      "title": "Treasure Map Grid",
+      "text": "On a treasure map, columns are labelled A, B, C, D from left to right and rows are 1, 2, 3, 4 from bottom to top. A tree is at B2. If you move 2 steps right and 1 step up, which cell are you in?",
+      "gate": {
+        "q": "Moving 2 columns right from B takes you to which letter?",
+        "o": ["D", "C", "A"],
+        "a": "D"
+      },
+      "o": ["D3", "C3", "D1", "C4"],
+      "a": "D3",
+      "why": "B → C → D (2 right) and 2 → 3 (1 up) lands on cell D3."
+    },
+    {
+      "id": "au-nu-29",
+      "topic": "Measurement & Space",
+      "title": "Metres and Centimetres",
+      "text": "A ribbon is 2 metres and 35 centimetres long. How many centimetres long is the ribbon?",
+      "gate": {
+        "q": "How many centimetres are in 1 metre?",
+        "o": ["100 centimetres", "10 centimetres", "1000 centimetres"],
+        "a": "100 centimetres"
+      },
+      "o": ["235 cm", "2035 cm", "55 cm", "253 cm"],
+      "a": "235 cm",
+      "why": "2 metres = 200 cm, and 200 cm + 35 cm = 235 cm."
+    },
+    {
+      "id": "au-nu-30",
+      "topic": "Number & Place Value",
+      "title": "Quarter of a Pizza",
+      "text": "A tray has 20 mini muffins. Leo eats 1/4 of the muffins. How many mini muffins did Leo eat?",
+      "gate": {
+        "q": "To find 1/4 of a number, we divide by:",
+        "o": ["4", "2", "10"],
+        "a": "4"
+      },
+      "o": ["5", "4", "10", "16"],
+      "a": "5",
+      "why": "One quarter of 20 is 20 ÷ 4 = 5 mini muffins."
+    },
+    {
+      "id": "au-nu-31",
+      "topic": "Money ($ & cents)",
+      "title": "Saving Pocket Money",
+      "text": "Zoe saves $5 every week to buy a $35 skateboard helmet. How many weeks will it take her to save enough?",
+      "gate": {
+        "q": "How many groups of $5 make $35?",
+        "o": ["35 ÷ 5", "35 − 5", "35 + 5"],
+        "a": "35 ÷ 5"
+      },
+      "o": ["7 weeks", "6 weeks", "8 weeks", "30 weeks"],
+      "a": "7 weeks",
+      "why": "Count by 5s to 35 (5, 10, 15, 20, 25, 30, 35) = 7 weeks."
+    },
+    {
+      "id": "au-nu-32",
+      "topic": "Measurement & Space",
+      "title": "3D Shape Faces",
+      "text": "How many flat square faces does a standard cube (like a dice) have?",
+      "gate": {
+        "q": "Think of the numbers on a standard dice: 1 up to...",
+        "o": ["6", "4", "8"],
+        "a": "6"
+      },
+      "o": ["6", "4", "8", "12"],
+      "a": "6",
+      "why": "A cube has 6 flat square faces (top, bottom, front, back, left, right)."
+    },
+    {
+      "id": "au-nu-33",
+      "topic": "Problem Solving",
+      "title": "School Excursion Buses",
+      "text": "There are 52 Year 3 students going to the zoo. Each minibus holds 20 students. What is the smallest number of minibuses needed so EVERY student has a seat?",
+      "gate": {
+        "q": "How many students can 2 minibuses hold?",
+        "o": ["40 students — not enough for 52!", "60 students", "22 students"],
+        "a": "40 students — not enough for 52!"
+      },
+      "o": ["3 minibuses", "2 minibuses", "4 minibuses", "5 minibuses"],
+      "a": "3 minibuses",
+      "why": "2 minibuses hold 40, leaving 12 students without a seat, so we need 3 minibuses."
+    },
+    {
+      "id": "au-nu-34",
+      "topic": "Number & Place Value",
+      "title": "Rounding to Nearest 10",
+      "text": "Which number is 468 rounded to the nearest ten?",
+      "gate": {
+        "q": "Look at the ones digit (8). Should 468 round up or down?",
+        "o": ["Round up to 470", "Round down to 460", "Round to 500"],
+        "a": "Round up to 470"
+      },
+      "o": ["470", "460", "500", "465"],
+      "a": "470",
+      "why": "Since the ones digit is 8 (5 or more), 468 rounds up to 470."
+    },
+    {
+      "id": "au-nu-35",
+      "topic": "Chance & Data",
+      "title": "Bag of Marbles",
+      "text": "A bag contains 6 red marbles and 0 blue marbles. If you pull out one marble without looking, what is the chance it is blue?",
+      "gate": {
+        "q": "Are there any blue marbles in the bag?",
+        "o": ["No — zero blue marbles", "Yes — 6 blue marbles", "Half of them are blue"],
+        "a": "No — zero blue marbles"
+      },
+      "o": ["impossible", "unlikely", "likely", "certain"],
+      "a": "impossible",
+      "why": "With 0 blue marbles in the bag, pulling a blue marble is impossible."
+    },
+    {
+      "id": "au-nu-36",
+      "topic": "Problem Solving",
+      "title": "Two-Step Library Books",
+      "text": "The Year 3 shelf had 46 books on Monday morning. Students borrowed 19 books at lunch, and the librarian added 12 new books in the afternoon. How many books are on the shelf now?",
+      "gate": {
+        "q": "Step 1: After 19 books are borrowed from 46, how many are left?",
+        "o": ["27 books", "37 books", "65 books"],
+        "a": "27 books"
+      },
+      "o": ["39 books", "27 books", "53 books", "37 books"],
+      "a": "39 books",
+      "why": "46 − 19 = 27 books left; then 27 + 12 = 39 books."
+    }
+  ],
+  "writing": [
+    {
+      "id": "au-wr-01",
+      "type": "Narrative",
+      "title": "The Magic Object",
+      "prompt": "Imagine a character found an ordinary object that made something amazing happen. Write a narrative (story) about the adventure.",
+      "thinkAbout": [
+        "Orientation: Who is your main character and where are they?",
+        "Complication: What amazing thing happens — and what problem goes wrong?",
+        "Resolution: How does the character solve the problem and finish the story?"
+      ],
+      "rememberTo": [
+        "Plan your story before you start",
+        "Choose vivid words and strong verbs",
+        "Write in clear sentences and paragraphs",
+        "Check your spelling and punctuation (capitals, full stops, speech marks)",
+        "Re-read and edit your writing"
+      ],
+      "starters": [
+        "On a breezy Saturday afternoon, I was exploring the back of the shed when I spotted a dusty brass compass...",
+        "Suddenly, the object began to glow with a soft golden light!",
+        "Just when everything seemed lost, I took a deep breath and thought of a clever plan."
+      ],
+      "modelEssay": {
+        "title": "The Whispering Compass",
+        "paragraphs": [
+          "On a chilly Saturday morning, Maya was walking along the bush track behind her house with her bright yellow backpack. Tall gum trees swayed overhead and cicadas buzzed in the grass.",
+          "Suddenly, something shiny caught her eye beside a mossy log. It was an old brass compass with a tiny star on the lid. \"Whose compass is this?\" Maya wondered. She wiped off the dust and flipped it open.",
+          "Something amazing happened! Instead of pointing north, the glowing needle spun twice and a soft voice whispered, \"Follow me to the hidden waterfall!\" Maya's heart beat fast as she followed the golden arrow through the ferns.",
+          "Minutes later, she stepped into a sunlit clearing with a sparkling rock pool. But then dark storm clouds rolled in and the compass needle began to flicker. Maya felt worried because the track back looked unfamiliar. \"Please, guide me home,\" she whispered.",
+          "The tiny star glowed warmly once more and pointed straight towards the familiar red roof of her house. Maya hurried safely onto her back veranda just as the first raindrops fell. From that day on, she knew adventure could be waiting right outside her own back gate."
+        ],
+        "highlights": [
+          "Clear 5-paragraph structure: Orientation → Discovery → Magic Event → Complication → Safe Resolution.",
+          "Uses sensory details ('chilly morning', 'mossy log', 'sparkling rock pool') and correct speech marks.",
+          "Australian setting (gum trees, cicadas, bush track, veranda) with natural Year 3 vocabulary."
+        ]
+      }
+    },
+    {
+      "id": "au-wr-02",
+      "type": "Narrative",
+      "title": "The Secret Door in the Tree",
+      "prompt": "One afternoon at the park, you notice a tiny wooden door built into the trunk of an old gum tree. Write a story about what happens when you knock.",
+      "thinkAbout": [
+        "What does the tiny door look like? What clues make you curious?",
+        "Who or what opens the door, and what problem do they need help with?",
+        "How do you help them and return to the park?"
+      ],
+      "rememberTo": [
+        "Plan your story before you start",
+        "Choose vivid words and strong verbs",
+        "Write in clear sentences and paragraphs",
+        "Check your spelling and punctuation",
+        "Re-read and edit your writing"
+      ],
+      "starters": [
+        "Halfway through a game of hide-and-seek, I leaned against the widest gum tree in the park...",
+        "Knock, knock, knock. A tiny brass doorknob slowly turned.",
+        "I promised to keep the secret safe before stepping back into the sunshine."
+      ],
+      "modelEssay": {
+        "title": "The Possum Bakery",
+        "paragraphs": [
+          "During a game of hide-and-seek at the local park, Noah crouched behind an enormous old gum tree. Right near the roots, he spotted a rounded wooden door no taller than his lunchbox, with a tiny leaf handle.",
+          "Curious, Noah tapped gently three times. Creak! The door swung open and a ringtail possum wearing a flour-dusted apron peeked out. \"Oh thank goodness!\" squeaked the possum. \"The oven timer broke and the eucalyptus scones are about to burn!\"",
+          "Before Noah could blink, a puff of warm cinnamon air curled around his ankles. He quickly looked at his digital watch and called out, \"Two minutes left! Turn the dial to off!\" Together they counted down from ten and pulled the tray out just in time.",
+          "The possum sighed with relief and handed Noah a warm mini scone wrapped in a gum leaf. \"You saved our bushland tea party!\" she cheered.",
+          "When Noah's sister finally found him a minute later, the tiny door had vanished into the bark. All that remained was a delicious cinnamon crumb on Noah's thumb — and the biggest smile on his face."
+        ],
+        "highlights": [
+          "Strong hook right in sentence one ('hide-and-seek', 'tiny door').",
+          "Uses sound words ('Creak!') and dialogue to make the character feel alive.",
+          "Clever, realistic Year 3 problem-solving (using a watch as a timer)."
+        ]
+      }
+    },
+    {
+      "id": "au-wr-03",
+      "type": "Narrative",
+      "title": "The Day My Pet Talked",
+      "prompt": "Imagine you woke up one morning and your pet could suddenly speak English for just one day. Write a narrative about what happened.",
+      "thinkAbout": [
+        "How did you find out your pet could talk?",
+        "What funny or surprising thing did your pet want to do?",
+        "How did you feel when the day ended?"
+      ],
+      "rememberTo": [
+        "Plan your story before you start",
+        "Choose vivid words and strong verbs",
+        "Write in clear sentences and paragraphs",
+        "Check your spelling and punctuation",
+        "Re-read and edit your writing"
+      ],
+      "starters": [
+        "I was pouring cereal into my bowl when my cat looked straight at me and cleared her throat...",
+        "\"Finally!\" she said. \"I have three very important requests.\"",
+        "At sunset, she gave one soft meow, and I knew our secret day was over."
+      ],
+      "modelEssay": {
+        "title": "Milo's Big Announcement",
+        "paragraphs": [
+          "On Sunday morning, I was pouring milk onto my Weet-Bix when my fluffy ginger cat, Milo, hopped onto the chair and sighed. \"Could we please switch to salmon biscuits?\" he said calmly.",
+          "I nearly dropped my spoon! \"Milo! You can talk!\" I gasped. Milo flicked his tail and explained that he only had until sunset, so we had no time to waste.",
+          "First, Milo led me to the backyard and showed me where he had buried my missing red sock behind the lemon tree. Next, he asked me to move his cushion into the sunny patch by the window. \"You humans always put it in the shade,\" he grumbled.",
+          "The trickiest moment came when Mum walked into the kitchen. Milo froze like a statue and let out a polite \"Meow!\" so Mum would not guess our secret.",
+          "When the sky turned orange, Milo curled onto my lap and whispered, \"Thanks for listening, mate.\" After that, he only purred — yet somehow I understood him better than ever."
+        ],
+        "highlights": [
+          "Immediate comedy and surprise in the opening paragraph.",
+          "Clear sequence words ('First', 'Next', 'When the sky turned orange').",
+          "Warm, memorable ending that ties back to the prompt."
+        ]
+      }
+    },
+    {
+      "id": "au-wr-04",
+      "type": "Persuasive",
+      "title": "Should Every Child Have a Pet?",
+      "prompt": "Do you think every child should have a pet? Write a persuasive text to convince the reader of your opinion.",
+      "thinkAbout": [
+        "State your opinion clearly in the introduction (Yes or No).",
+        "Give 2–3 strong reasons with real examples.",
+        "Finish with a strong conclusion that sums up your view."
+      ],
+      "rememberTo": [
+        "Plan your arguments before writing",
+        "Use persuasive words (Firstly, Furthermore, Clearly, In conclusion)",
+        "Write in clear sentences and paragraphs",
+        "Check your spelling and punctuation",
+        "Re-read and edit your writing"
+      ],
+      "starters": [
+        "I strongly believe that having a pet is one of the best experiences a child can have.",
+        "Firstly, looking after an animal teaches children real responsibility every single day.",
+        "In conclusion, pets bring kindness, joy and daily lessons that no toy can match."
+      ],
+      "modelEssay": {
+        "title": "Why Pets Are Great for Kids",
+        "paragraphs": [
+          "Have you ever noticed how quickly a wagging tail can turn a bad day around? I strongly believe that having a pet is wonderful for children because pets teach responsibility, encourage exercise and offer loyal friendship.",
+          "Firstly, caring for a pet builds daily responsibility. Children learn to fill the water bowl, feed their animal on time and keep its bed clean. These small habits help kids grow into caring and reliable people.",
+          "Secondly, pets get children outside and active. Walking a dog around the oval or playing fetch in the backyard is much healthier than sitting in front of a screen all afternoon.",
+          "Finally, a pet is a gentle friend who always listens. When a child feels nervous about a school test or a busy week, sitting beside a purring cat helps them feel calm and safe.",
+          "In conclusion, pets are far more than cute companions. They help children become kinder, healthier and happier every day."
+        ],
+        "highlights": [
+          "Opens with a rhetorical question + clear thesis statement listing 3 reasons.",
+          "Uses strong linking words ('Firstly', 'Secondly', 'Finally', 'In conclusion').",
+          "Each body paragraph sticks to one clear reason with a concrete example."
+        ]
+      }
+    },
+    {
+      "id": "au-wr-05",
+      "type": "Persuasive",
+      "title": "Books Are Better Than Screens",
+      "prompt": "Are printed books better than tablets and screens for kids? Write a persuasive text sharing your opinion.",
+      "thinkAbout": [
+        "Choose your side clearly from the very first paragraph.",
+        "Explain 2–3 reasons (for example: eye health, imagination, focus, or convenience).",
+        "End with a convincing closing sentence."
+      ],
+      "rememberTo": [
+        "Plan your arguments before writing",
+        "Use persuasive words (In my opinion, Another reason, Clearly)",
+        "Write in clear sentences and paragraphs",
+        "Check your spelling and punctuation",
+        "Re-read and edit your writing"
+      ],
+      "starters": [
+        "In my opinion, printed books are much better than screens for children.",
+        "Another important reason is that paper pages are gentler on our eyes before bedtime.",
+        "For all these reasons, I believe every child should keep a real book beside their bed."
+      ],
+      "modelEssay": {
+        "title": "Why Real Books Win",
+        "paragraphs": [
+          "Tablets may be shiny, but I firmly believe that printed books are much better for children than screens. Real books protect our eyes, spark our imagination and never run out of battery.",
+          "First of all, reading a paper book gives our eyes a healthy break. Bright screens can make our eyes feel tired and make it harder to fall asleep at night, whereas a bedtime book helps our brains wind down.",
+          "In addition, books help us focus without annoying pop-ups or game notifications. When you hold a book, your mind paints the whole world inside your head instead of just tapping buttons.",
+          "Best of all, you can take a book to the beach, on a camping trip or into a treehouse without ever needing Wi-Fi or a charger.",
+          "Therefore, while screens can be useful tools, nothing beats turning the real pages of a great book!"
+        ],
+        "highlights": [
+          "Acknowledges the other side briefly ('Tablets may be shiny') before stating a clear opinion.",
+          "Strong persuasive connectors ('First of all', 'In addition', 'Best of all', 'Therefore').",
+          "Relatable everyday examples for Year 3 readers."
+        ]
+      }
+    },
+    {
+      "id": "au-wr-06",
+      "type": "Persuasive",
+      "title": "Longer Recess at School",
+      "prompt": "Should primary schools give students an extra 10 minutes of recess each day? Write a persuasive text to convince your school principal.",
+      "thinkAbout": [
+        "Address your audience politely (Dear Principal / students and teachers).",
+        "Give 2–3 reasons why an extra 10 minutes would help learning and friendships.",
+        "Wrap up with a polite, persuasive final plea."
+      ],
+      "rememberTo": [
+        "Plan your arguments before writing",
+        "Use persuasive words and polite tone",
+        "Write in clear sentences and paragraphs",
+        "Check your spelling and punctuation",
+        "Re-read and edit your writing"
+      ],
+      "starters": [
+        "I believe our school should add ten extra minutes to morning recess.",
+        "When children have enough time to run and play, they return to class ready to concentrate.",
+        "Surely ten extra minutes of fresh air is a simple way to make school even better!"
+      ],
+      "modelEssay": {
+        "title": "Ten Extra Minutes for Better Learning",
+        "paragraphs": [
+          "Every morning, the recess bell seems to ring just when our handball game gets exciting. I strongly believe adding ten extra minutes to recess would make students healthier, happier and more focused in class.",
+          "Firstly, ten extra minutes gives everyone time to eat their fruit and snacks properly without rushing. Healthy bodies need calm eating time before running around the oval.",
+          "Secondly, fresh air and active play refresh our brains. Research and everyday classroom life both show that after a good break, students listen more carefully during Numeracy and Reading lessons.",
+          "Finally, longer recess helps children build stronger friendships. Younger and older kids have more time to share games, take turns and solve small disagreements peacefully.",
+          "In conclusion, ten extra minutes of recess is a tiny change to the timetable that brings huge rewards for the whole school."
+        ],
+        "highlights": [
+          "Opens with a relatable school moment ('handball game').",
+          "Uses Australian school vocabulary ('recess', 'oval', 'Numeracy', 'timetable').",
+          "Polite, persuasive tone suitable for a school principal."
+        ]
+      }
+    }
+  ]
+}
