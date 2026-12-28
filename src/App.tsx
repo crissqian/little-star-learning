@@ -187,8 +187,16 @@ export default function App() {
       case 'home': return <HomePage state={state} navigate={(p) => setPage(p as Page)} onOpenParent={() => setParentMode(true)} />;
       case 'literacy': return state.learningTrack === 'au_naplan_y3' ? <AuLanguagePage state={state} /> : <LiteracyPage state={state} />;
       case 'reading': return state.learningTrack === 'au_naplan_y3' ? <AuReadingPage state={state} /> : <ReadingPage state={state} />;
-      case 'english': return state.learningTrack === 'au_naplan_y3' ? <AuWritingPage state={state} /> : <EnglishPage state={state} familyCode={getStoredFamilyCode()} />;
-      case 'math': return state.learningTrack === 'au_naplan_y3' ? <AuNumeracyPage state={state} /> : <MathPage state={state} />;
+      case 'english':
+        if (state.learningTrack === 'overseas_zh0') {
+          return <HomePage state={state} navigate={(p) => setPage(p as Page)} onOpenParent={() => setParentMode(true)} />;
+        }
+        return state.learningTrack === 'au_naplan_y3' ? <AuWritingPage state={state} /> : <EnglishPage state={state} familyCode={getStoredFamilyCode()} />;
+      case 'math':
+        if (state.learningTrack === 'overseas_zh0') {
+          return <HomePage state={state} navigate={(p) => setPage(p as Page)} onOpenParent={() => setParentMode(true)} />;
+        }
+        return state.learningTrack === 'au_naplan_y3' ? <AuNumeracyPage state={state} /> : <MathPage state={state} />;
       case 'au_mock': return <AuMockTestPage state={state} />;
       case 'shop': return <ShopPage state={state} />;
       case 'garden': return <GardenPage state={state} />;
@@ -257,7 +265,13 @@ export default function App() {
                 {lang === 'en' ? 'Online Mock Test' : 'iPad 机考模拟'}
               </button>
             )}
-            {navItems.map((item) => {
+            {navItems
+              .filter((item) =>
+                state.learningTrack === 'overseas_zh0'
+                  ? item.id !== 'english' && item.id !== 'math'
+                  : true,
+              )
+              .map((item) => {
               const Icon = item.icon;
               const active = page === item.id;
               return (

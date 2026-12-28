@@ -105,8 +105,12 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
   const coreSubjects = [
     { icon: BookOpen, label: track === 'au_naplan_y3' ? trackSubjectLabel(lang, track, 'chinese') : t(lang, 'subj.literacy'), page: 'literacy', bg: 'bg-[#1CB0F6]', border: 'border-[#118BC6]' },
     { icon: BookText, label: track === 'au_naplan_y3' ? trackSubjectLabel(lang, track, 'reading') : t(lang, 'subj.reading'), page: 'reading', bg: 'bg-[#58CC02]', border: 'border-[#46A302]' },
-    { icon: Languages, label: track === 'au_naplan_y3' ? trackSubjectLabel(lang, track, 'english') : t(lang, 'subj.english'), page: 'english', bg: 'bg-[#FF9600]', border: 'border-[#D97E00]' },
-    { icon: Calculator, label: track === 'au_naplan_y3' ? trackSubjectLabel(lang, track, 'math') : t(lang, 'subj.math'), page: 'math', bg: 'bg-[#CE82FF]', border: 'border-[#A855F7]' },
+    ...(track === 'overseas_zh0'
+      ? []
+      : [
+          { icon: Languages, label: track === 'au_naplan_y3' ? trackSubjectLabel(lang, track, 'english') : t(lang, 'subj.english'), page: 'english', bg: 'bg-[#FF9600]', border: 'border-[#D97E00]' },
+          { icon: Calculator, label: track === 'au_naplan_y3' ? trackSubjectLabel(lang, track, 'math') : t(lang, 'subj.math'), page: 'math', bg: 'bg-[#CE82FF]', border: 'border-[#A855F7]' },
+        ]),
   ];
 
   const islandActions = [

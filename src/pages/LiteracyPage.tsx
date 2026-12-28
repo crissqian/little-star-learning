@@ -29,7 +29,7 @@ const TABS: { id: Tab; label: string }[] = [
 
 export function LiteracyPage({ state }: { state: AppState }) {
   const { data, loading, error } = useBank();
-  const isOverseasOrEn = state.learningTrack === 'overseas_zh' || getUiLang(state) === 'en';
+  const isOverseasOrEn = state.learningTrack === 'overseas_zh0' || getUiLang(state) === 'en';
   const [level, setLevel] = useState<'starter' | 'g2'>(isOverseasOrEn ? 'starter' : 'g2');
   const [tab, setTab] = useState<Tab>('chars');
   const [, setScore] = useState(0);
