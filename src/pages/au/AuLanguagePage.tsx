@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Card, Button } from '@/components/ui';
 import { PageBanner } from '@/components/PageBanner';
 import { useAuBank, type AuSpellingItem, type AuGrammarItem } from '@/lib/auBank';
 import { recordAnswer } from '@/lib/useAppState';
-import { speakText } from '@/lib/speech';
+import { primeVoices, speakText, stopSpeaking } from '@/lib/speech';
 import { playCorrectSound, playWrongSound } from '@/lib/soundFx';
 import { todayStr } from '@/lib/defaultState';
 import { STAR_VALUE_MAIN } from '@/lib/economy';
@@ -36,6 +36,11 @@ function cleanSentenceForSpeech(sentence: string, answer: string): string {
 export function AuLanguagePage({ state }: { state: AppState }) {
   const { data, loading, error } = useAuBank();
   const [tab, setTab] = useState<Tab>('spelling');
+
+  useEffect(() => {
+    void primeVoices(3000);
+    return () => stopSpeaking();
+  }, []);
 
   if (loading) {
     return <div className="py-20 text-center text-sm font-bold text-slate-400">Loading Year 3 Language Conventions…</div>;
@@ -105,9 +110,20 @@ function SpellingQuiz({ items, state }: { items: AuSpellingItem[]; state: AppSta
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [sessionRight, setSessionRight] = useState(0);
+  const [speaking, setSpeaking] = useState(false);
+  const [speakErr, setSpeakErr] = useState('');
 
   const item = ordered[idx % ordered.length];
   if (!item) return null;
+
+  const handleListen = () => {
+    setSpeakErr('');
+    setSpeaking(true);
+    void speakText(cleanSentenceForSpeech(item.sentence, item.a), { lang: 'en', accent: 'en-AU' }).then((res) => {
+      setSpeaking(false);
+      if (!res.ok) setSpeakErr(res.message ?? 'Audio unavailable on this device');
+    });
+  };
 
   const choose = (opt: string) => {
     if (picked !== null) return;
@@ -124,6 +140,9 @@ function SpellingQuiz({ items, state }: { items: AuSpellingItem[]; state: AppSta
   };
 
   const next = () => {
+    stopSpeaking();
+    setSpeaking(false);
+    setSpeakErr('');
     setPicked(null);
     setIdx((i) => (i + 1) % ordered.length);
   };
@@ -142,13 +161,17 @@ function SpellingQuiz({ items, state }: { items: AuSpellingItem[]; state: AppSta
         <div className="text-lg font-extrabold text-slate-800 leading-relaxed">
           {renderSentenceWithHighlight(item.sentence)}
         </div>
-        <button
-          type="button"
-          onClick={() => speakText(cleanSentenceForSpeech(item.sentence, item.a), { lang: 'en' })}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 hover:text-sky-800"
-        >
-          <Volume2 size={14} /> Listen to sentence
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleListen}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 hover:text-sky-800"
+          >
+            <Volume2 size={14} className={speaking ? 'animate-pulse' : ''} />
+            {speaking ? 'Speaking…' : 'Listen to sentence'}
+          </button>
+          {speakErr && <span className="text-[11px] font-bold text-amber-600">{speakErr}</span>}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">
@@ -202,9 +225,20 @@ function GrammarQuiz({ items, state }: { items: AuGrammarItem[]; state: AppState
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [sessionRight, setSessionRight] = useState(0);
+  const [speaking, setSpeaking] = useState(false);
+  const [speakErr, setSpeakErr] = useState('');
 
   const item = ordered[idx % ordered.length];
   if (!item) return null;
+
+  const handleListen = () => {
+    setSpeakErr('');
+    setSpeaking(true);
+    void speakText(item.q.replace(/___/g, 'blank'), { lang: 'en', accent: 'en-AU' }).then((res) => {
+      setSpeaking(false);
+      if (!res.ok) setSpeakErr(res.message ?? 'Audio unavailable on this device');
+    });
+  };
 
   const choose = (opt: string) => {
     if (picked !== null) return;
@@ -221,6 +255,9 @@ function GrammarQuiz({ items, state }: { items: AuGrammarItem[]; state: AppState
   };
 
   const next = () => {
+    stopSpeaking();
+    setSpeaking(false);
+    setSpeakErr('');
     setPicked(null);
     setIdx((i) => (i + 1) % ordered.length);
   };
@@ -246,13 +283,17 @@ function GrammarQuiz({ items, state }: { items: AuGrammarItem[]; state: AppState
         <div className="text-base font-extrabold text-slate-800 whitespace-pre-line leading-relaxed">
           {item.q}
         </div>
-        <button
-          type="button"
-          onClick={() => speakText(item.q.replace(/___/g, 'blank'), { lang: 'en' })}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 hover:text-sky-800"
-        >
-          <Volume2 size={14} /> Read aloud
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleListen}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 hover:text-sky-800"
+          >
+            <Volume2 size={14} className={speaking ? 'animate-pulse' : ''} />
+            {speaking ? 'Speaking…' : 'Read aloud'}
+          </button>
+          {speakErr && <span className="text-[11px] font-bold text-amber-600">{speakErr}</span>}
+        </div>
       </div>
 
       <div className="space-y-2">

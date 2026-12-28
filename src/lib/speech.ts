@@ -10,6 +10,7 @@
 
 type SpeakOptions = {
   lang?: 'en' | 'zh';
+  accent?: 'en-AU' | 'en-US' | 'en-GB';
   rate?: number;
 };
 
@@ -24,11 +25,13 @@ const isBrowser = typeof window !== 'undefined';
 // ---------- 语音列表就绪 ----------
 
 let cachedVoices: SpeechSynthesisVoice[] = [];
+let voicesPrimed = false;
 let voicesReady: Promise<SpeechSynthesisVoice[]> | null = null;
 
 /** 等到语音列表真正可用；超时就返回当前拿到的（可能是空） */
 export function primeVoices(timeoutMs = 2500): Promise<SpeechSynthesisVoice[]> {
   if (!isBrowser || !('speechSynthesis' in window)) {
+    voicesPrimed = true;
     return Promise.resolve([]);
   }
   if (voicesReady) return voicesReady;
@@ -38,6 +41,7 @@ export function primeVoices(timeoutMs = 2500): Promise<SpeechSynthesisVoice[]> {
     const immediate = synth.getVoices();
     if (immediate.length > 0) {
       cachedVoices = immediate;
+      voicesPrimed = true;
       resolve(immediate);
       return;
     }
@@ -48,6 +52,7 @@ export function primeVoices(timeoutMs = 2500): Promise<SpeechSynthesisVoice[]> {
       settled = true;
       const list = synth.getVoices();
       cachedVoices = list;
+      voicesPrimed = true;
       synth.removeEventListener('voiceschanged', onChange);
       resolve(list);
     };
@@ -78,21 +83,27 @@ export function primeVoices(timeoutMs = 2500): Promise<SpeechSynthesisVoice[]> {
 }
 
 /** 从语音列表里挑一个最合适的 */
-function pickVoice(voices: SpeechSynthesisVoice[], lang: 'en' | 'zh'): SpeechSynthesisVoice | null {
+function pickVoice(
+  voices: SpeechSynthesisVoice[],
+  lang: 'en' | 'zh',
+  accent?: 'en-AU' | 'en-US' | 'en-GB',
+): SpeechSynthesisVoice | null {
   if (voices.length === 0) return null;
   const prefix = lang === 'en' ? 'en' : 'zh';
   const pool = voices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
   if (pool.length === 0) return null;
 
-  // 评分：优先 en-US/zh-CN，其次本地语音（离线可用），再避开系统「特效语音」
+  // 评分：优先 en-AU/en-US/en-GB 或 zh-CN，其次本地语音（离线可用），再避开系统「特效语音」
   const whitelist =
     lang === 'en'
-      ? ['en-US', 'en_US', 'en-GB', 'en_GB']
+      ? ['en-AU', 'en_AU', 'en-US', 'en_US', 'en-GB', 'en_GB']
       : ['zh-CN', 'zh_CN', 'zh-HK', 'zh_HK', 'zh-TW', 'zh_TW', 'zh-SG'];
+  const preferredAccent = accent?.toLowerCase();
   const score = (v: SpeechSynthesisVoice) => {
     let s = 0;
     const tag = `${v.lang}`.replace('_', '-').toLowerCase();
     if (whitelist.some((w) => tag === w.replace('_', '-').toLowerCase())) s += 100;
+    if (preferredAccent && tag === preferredAccent) s += 80;
     if (v.localService) s += 200;
     // 在线 Google 语音在国内网络下常挂死且不触发 onerror
     if (!v.localService && /^Google/i.test(v.name)) s -= 150;
@@ -100,8 +111,8 @@ function pickVoice(voices: SpeechSynthesisVoice[], lang: 'en' | 'zh'): SpeechSyn
     if (/^(Bells|Bubbles|Boing|Cellos|Wobble|Albert|Bad News|Good News|Bahh|Jester|Organ|Superstar|Trinoids|Whisper|Zarvox)$/i.test(v.name)) {
       s -= 50;
     }
-    // 常见优质语音名加分
-    if (/^(Samantha|Alex|Ava|Allison|Susan|Tom|Karen|Daniel|Moira|Tessa|Ting-?Ting|Sin-?Ji|Mei-?Jia|Xiaoxiao|Yunxi|Huihui|Yaoyao|Kangkang)$/i.test(v.name)) s += 40;
+    // 常见优质语音名加分（含澳洲 Karen / Catherine / Gordon）
+    if (/^(Samantha|Alex|Ava|Allison|Susan|Tom|Karen|Catherine|Gordon|Daniel|Moira|Tessa|Ting-?Ting|Sin-?Ji|Mei-?Jia|Xiaoxiao|Yunxi|Huihui|Yaoyao|Kangkang)$/i.test(v.name)) s += 40;
     if (lang === 'zh' && /普通话|中文|Mandarin|Chinese/i.test(v.name)) s += 25;
     return s;
   };
@@ -134,9 +145,22 @@ export function playAudioUrl(url: string): Promise<void> {
   });
 }
 
-/** 有道词典发声地址：不依赖设备语音包 */
+/** 有道词典发声地址：仅单词稳定，句子常返回 500 */
 function youdaoUrl(text: string): string {
   return `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&type=2`;
+}
+
+/** 百度翻译 TTS：国内/鸿蒙平板直连支持整句中英文（配合 index.html no-referrer） */
+function baiduTtsUrl(text: string, lang: 'en' | 'zh'): string {
+  const lan = lang === 'en' ? 'en' : 'zh';
+  const spd = lang === 'en' ? 3 : 4;
+  return `https://fanyi.baidu.com/gettts?lan=${lan}&text=${encodeURIComponent(text)}&spd=${spd}&source=web`;
+}
+
+/** Google 翻译 TTS：海外/澳洲网络备用（支持 en-AU） */
+function googleTtsUrl(text: string, lang: 'en' | 'zh', accent?: 'en-AU' | 'en-US' | 'en-GB'): string {
+  const tl = lang === 'en' ? (accent ?? 'en') : 'zh-CN';
+  return `https://translate.google.com/translate_tts?ie=UTF-8&tl=${encodeURIComponent(tl)}&client=tw-ob&q=${encodeURIComponent(text)}`;
 }
 
 /**
@@ -144,7 +168,7 @@ function youdaoUrl(text: string): string {
  * 为什么要这么写：鸿蒙平板上 getVoices() 是 0，系统 TTS 一句也不出，
  * 而 Mac 上有语音包所以能响 —— 同一份代码两种表现。云端音频是唯一通吃的路。
  */
-function playAudioStarted(url: string, waitMs = 1600): Promise<void> {
+function playAudioStarted(url: string, waitMs = 2200): Promise<void> {
   stopAudio();
   return new Promise((resolve, reject) => {
     const audio = new Audio(url);
@@ -169,55 +193,85 @@ function playAudioStarted(url: string, waitMs = 1600): Promise<void> {
   });
 }
 
-function splitEnglishChunks(text: string): string[] {
-  const parts = text
-    .split(/(?<=[,.!?;:])\s+/)
+function splitSpeechChunks(text: string, maxLen = 140): string[] {
+  const sentences = text
+    .split(/(?<=[,.!?;:。！？；])\s+/)
     .map((s) => s.trim())
     .filter(Boolean);
   const chunks: string[] = [];
-  for (const part of parts) {
-    const words = part.split(/\s+/);
-    if (words.length <= 5) {
-      chunks.push(part);
+  for (const s of sentences) {
+    if (s.length <= maxLen) {
+      chunks.push(s);
     } else {
-      for (let i = 0; i < words.length; i += 4) {
-        chunks.push(words.slice(i, i + 4).join(' '));
+      const words = s.split(/\s+/);
+      let buf = '';
+      for (const w of words) {
+        if (buf && buf.length + 1 + w.length > maxLen) {
+          chunks.push(buf);
+          buf = w;
+        } else {
+          buf = buf ? `${buf} ${w}` : w;
+        }
       }
+      if (buf) chunks.push(buf);
     }
   }
-  return chunks.filter(Boolean);
+  return chunks.length > 0 ? chunks : [text];
 }
 
-async function tryCloudSpeech(text: string, lang: 'en' | 'zh'): Promise<boolean> {
-  if (lang !== 'en') return false; // 目前只有英文音源稳定
-  const clean = text.trim();
-  if (!clean) return false;
+async function playChunkList(urls: string[]): Promise<boolean> {
+  if (urls.length === 0) return false;
   try {
-    await playAudioStarted(youdaoUrl(clean));
+    if (urls.length === 1) {
+      await playAudioStarted(urls[0]);
+      return true;
+    }
+    for (const url of urls) {
+      await playAudioUrl(url);
+    }
     return true;
   } catch {
-    // 有道对长句偶尔返回 500：拆成短句逐段播放
-    const chunks = splitEnglishChunks(clean);
-    if (chunks.length <= 1) return false;
-    try {
-      for (const chunk of chunks) {
-        await playAudioUrl(youdaoUrl(chunk));
-      }
+    return false;
+  }
+}
+
+async function tryCloudSpeech(
+  text: string,
+  lang: 'en' | 'zh',
+  accent?: 'en-AU' | 'en-US' | 'en-GB',
+): Promise<boolean> {
+  const clean = text.trim();
+  if (!clean) return false;
+  const chunks = splitSpeechChunks(clean, 140);
+
+  // 1) 百度 TTS：国内鸿蒙平板 & 海外均可直连，且稳定支持整句中英文
+  if (await playChunkList(chunks.map((c) => baiduTtsUrl(c, lang)))) {
+    return true;
+  }
+
+  // 2) 单个英文词可回退到有道词典发音（有道对多词句子会返回 500）
+  if (lang === 'en' && !/\s/.test(clean)) {
+    if (await playChunkList([youdaoUrl(clean)])) {
       return true;
-    } catch {
-      return false;
     }
   }
+
+  // 3) 海外/澳洲网络兜底：Google TTS（支持 en-AU）
+  if (await playChunkList(chunks.map((c) => googleTtsUrl(c, lang, accent)))) {
+    return true;
+  }
+
+  return false;
 }
 
 function synthSpeak(text: string, opts: SpeakOptions): Promise<SpeakResult> {
   const synth = window.speechSynthesis;
   const lang = opts.lang ?? 'en';
-  const voice = pickVoice(cachedVoices, lang);
+  const voice = pickVoice(cachedVoices, lang, opts.accent);
 
   return new Promise((resolve) => {
     const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = lang === 'en' ? 'en-US' : 'zh-CN';
+    utter.lang = opts.accent ?? (lang === 'en' ? 'en-US' : 'zh-CN');
     utter.rate = opts.rate ?? 0.85;
     utter.pitch = 1;
     utter.volume = 1;
@@ -301,29 +355,30 @@ export async function speakText(text: string, opts: SpeakOptions = {}): Promise<
     if (imm.length > 0) cachedVoices = imm;
   }
 
-  const knownVoice = hasSynth && cachedVoices.length > 0 ? pickVoice(cachedVoices, lang) : null;
-  const knownNoVoice = hasSynth && cachedVoices.length > 0 && !knownVoice;
+  const knownVoice = hasSynth && cachedVoices.length > 0 ? pickVoice(cachedVoices, lang, opts.accent) : null;
+  // 包含两种情况：1) 语音列表已加载但无该语言；2) 已预热完毕但列表仍为空（如鸿蒙平板 getVoices()===0）
+  const knownNoVoice = hasSynth && ((cachedVoices.length > 0 && !knownVoice) || (voicesPrimed && cachedVoices.length === 0));
 
-  // 若已知设备没有对应语言的本地语音包，直接同步走云端音频，避免等待超时后被 Safari/iPad 拦截手势
-  if (knownNoVoice && (await tryCloudSpeech(text, lang))) {
+  // 若已知设备没有对应语言的本地语音包，直接同步走云端音频，避免等待超时后被 Safari/iPad/鸿蒙拦截手势
+  if (knownNoVoice && (await tryCloudSpeech(text, lang, opts.accent))) {
     return { ok: true };
   }
 
   // 1) 若设备支持系统语音，必须在点击的同步调用栈内直接发起 speechSynthesis.speak()；
-  //    不能先 await 云端音频，否则一旦云端超时或 500（如长句），Safari/iPad 会静音拦截！
+  //    不能先 await 云端音频，否则一旦云端超时，Safari/iPad 会静音拦截！
   if (hasSynth && !knownNoVoice) {
     const first = await synthSpeak(text, opts);
     if (first.ok) return first;
 
     await primeVoices(1500);
-    if (pickVoice(cachedVoices, lang)) {
+    if (pickVoice(cachedVoices, lang, opts.accent)) {
       const second = await synthSpeak(text, opts);
       if (second.ok) return second;
     }
   }
 
   // 2) 设备无系统语音（如部分鸿蒙平板）或系统朗读失败时，降级走云端音频
-  if (await tryCloudSpeech(text, lang)) {
+  if (await tryCloudSpeech(text, lang, opts.accent)) {
     return { ok: true };
   }
 

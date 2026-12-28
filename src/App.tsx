@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useAppState } from '@/lib/useAppState';
 import { getStoredFamilyCode, setStoredFamilyCode, hasConflict, clearConflict, getInitError } from '@/lib/syncEngine';
 import { captureRefParam } from '@/lib/analytics';
+import { primeVoices } from '@/lib/speech';
 import { isValidFamilyCode } from '@/lib/supabaseClient';
 import { AuthEntry } from '@/components/AuthEntry';
 import { HomePage } from '@/pages/HomePage';
@@ -92,6 +93,7 @@ export default function App() {
 
   useEffect(() => {
     captureRefParam();
+    void primeVoices(3000);
     const code = getStoredFamilyCode();
     if (!code || !isValidFamilyCode(code)) {
       setNeedFamilyCode(true);
