@@ -64,7 +64,7 @@ export const REWARD_CATALOG: Array<Pick<RewardItem, 'id' | 'name' | 'cost' | 'ic
   { id: 'r6', name: '睡前多讲一个故事', cost: 10, icon: '📖' },
 ];
 
-function createDefaultRewards(): RewardItem[] {
+export function createDefaultRewards(): RewardItem[] {
   return REWARD_CATALOG.map((r) => ({ ...r, claimed: false }));
 }
 
@@ -79,6 +79,9 @@ export function migrateRewardCatalog(state: AppState): boolean {
   if (!Array.isArray(state.rewards)) {
     state.rewards = createDefaultRewards();
     return true;
+  }
+  if (state.rewardsCustomized) {
+    return false;
   }
   let changed = false;
   for (const item of REWARD_CATALOG) {

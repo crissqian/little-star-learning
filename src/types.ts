@@ -220,6 +220,8 @@ export interface AppState {
   talentAssessmentDone: boolean;
   journals: JournalEntry[];
   rewards: RewardItem[];
+  /** 家长已手工编辑过现实奖励表时为 true，避免被默认价目表迁移覆盖 */
+  rewardsCustomized?: boolean;
   weeklyRewardClaim?: WeeklyRewardClaim;
   /** 最近的兑换记录，最新的在最前面 */
   redeemHistory?: RedeemRecord[];

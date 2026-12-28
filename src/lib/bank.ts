@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { applyCustomBank, readCustomBank } from '@/lib/customBank';
 
 /**
  * 题库地址，两个来源按顺序试：
@@ -97,7 +98,8 @@ function rememberVersion(version: string): void {
  * 打开 App 立刻有题可做，后台再拉最新题库，发现版本变了才替换。
  */
 export function peekBank(): BankData | null {
-  return readCache();
+  const cached = readCache();
+  return cached ? applyCustomBank(cached, readCustomBank()) : null;
 }
 
 async function fetchBank(): Promise<BankData> {
@@ -132,14 +134,14 @@ export function loadBank(): Promise<BankData> {
       // payload 变了但 meta.version 没更新时，用内容长度兜底，避免孩子一直看旧题库
       if (after && before && after === before && cached) {
         const sameSize = JSON.stringify(cached).length === JSON.stringify(data).length;
-        if (sameSize) return cached;
+        if (sameSize) return applyCustomBank(cached, readCustomBank());
       }
       writeCache(data);
       rememberVersion(after);
-      return data;
+      return applyCustomBank(data, readCustomBank());
     } catch (err) {
       bankPromise = null;
-      if (cached) return cached;
+      if (cached) return applyCustomBank(cached, readCustomBank());
       throw err;
     }
   })();
@@ -153,7 +155,7 @@ export function invalidateBank(): void {
 }
 
 export function useBank(): { data: BankData | null; loading: boolean; error: string } {
-  const [data, setData] = useState<BankData | null>(() => readCache());
+  const [data, setData] = useState<BankData | null>(() => peekBank());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -163,7 +165,7 @@ export function useBank(): { data: BankData | null; loading: boolean; error: str
       .then((d) => { if (mounted) { setData(d); setLoading(false); } })
       .catch((e) => {
         if (mounted) {
-          setData((prev) => prev ?? readCache());
+          setData((prev) => prev ?? peekBank());
           setError(e instanceof Error ? e.message : '题库加载失败');
           setLoading(false);
         }

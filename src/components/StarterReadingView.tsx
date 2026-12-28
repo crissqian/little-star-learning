@@ -78,7 +78,7 @@ export function StarterReadingView({ state }: { state: AppState }) {
       <PageBanner
         title="Starter Reading · 启蒙小故事"
         subtitle="Short stories built from your 60 Starter Characters · Tap any blue character to hear it!"
-        theme="green"
+        theme="emerald"
         mood="happy"
         icon={<BookText size={15} />}
         right={

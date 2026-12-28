@@ -16,6 +16,8 @@ import { weekLabel } from '@/lib/defaultState';
 import { weeklyThinkingQuestions, thinkingSubmitted, grantThinkingBonus } from '@/lib/thinking';
 import { THINKING_PARENT_BONUS } from '@/lib/economy';
 import { LocaleTrackSettings } from '@/components/LocaleTrackSettings';
+import { ParentRewardEditor } from '@/components/ParentRewardEditor';
+import { ParentCustomBank } from '@/components/ParentCustomBank';
 import { getUiLang, t } from '@/lib/i18n';
 
 interface ParentPageProps {
@@ -500,6 +502,12 @@ export function ParentPage({ state, onExit }: ParentPageProps) {
         <>
           {/* 界面语言 + 学习轨道 */}
           <LocaleTrackSettings state={state} />
+
+          {/* 家长自定义现实奖励 */}
+          <ParentRewardEditor state={state} />
+
+          {/* 分年级自建题库（AI 一键导题） */}
+          <ParentCustomBank state={state} />
 
           <Card className="p-4 space-y-3">
             <div className="flex items-center justify-between">
