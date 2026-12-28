@@ -93,7 +93,7 @@ export default function App() {
 
   useEffect(() => {
     captureRefParam();
-    void primeVoices(3000);
+    void primeVoices(800);
     const code = getStoredFamilyCode();
     if (!code || !isValidFamilyCode(code)) {
       setNeedFamilyCode(true);

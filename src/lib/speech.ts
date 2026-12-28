@@ -193,16 +193,18 @@ function playAudioStarted(url: string, waitMs = 2200): Promise<void> {
   });
 }
 
-function splitSpeechChunks(text: string, maxLen = 140): string[] {
-  const sentences = text
-    .split(/(?<=[,.!?;:。！？；])\s+/)
+function splitSpeechChunks(text: string, maxLen = 100): string[] {
+  const normalized = text.replace(/\s+/g, ' ').trim();
+  if (!normalized) return [];
+  const sentences = normalized
+    .split(/(?<=[。！？；!?])\s*|(?<=[.,;:])\s+/)
     .map((s) => s.trim())
     .filter(Boolean);
   const chunks: string[] = [];
   for (const s of sentences) {
     if (s.length <= maxLen) {
       chunks.push(s);
-    } else {
+    } else if (/\s/.test(s)) {
       const words = s.split(/\s+/);
       let buf = '';
       for (const w of words) {
@@ -214,9 +216,14 @@ function splitSpeechChunks(text: string, maxLen = 140): string[] {
         }
       }
       if (buf) chunks.push(buf);
+    } else {
+      // 中文等无空格长句按字符切分
+      for (let i = 0; i < s.length; i += maxLen) {
+        chunks.push(s.slice(i, i + maxLen));
+      }
     }
   }
-  return chunks.length > 0 ? chunks : [text];
+  return chunks.length > 0 ? chunks : [normalized.slice(0, maxLen)];
 }
 
 async function playChunkList(urls: string[]): Promise<boolean> {
@@ -242,7 +249,7 @@ async function tryCloudSpeech(
 ): Promise<boolean> {
   const clean = text.trim();
   if (!clean) return false;
-  const chunks = splitSpeechChunks(clean, 140);
+  const chunks = splitSpeechChunks(clean, 100);
 
   // 1) 百度 TTS：国内鸿蒙平板 & 海外均可直连，且稳定支持整句中英文
   if (await playChunkList(chunks.map((c) => baiduTtsUrl(c, lang)))) {
