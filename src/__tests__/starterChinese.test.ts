@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { STARTER_CHARS, STARTER_TOPICS } from '@/lib/starterChinese';
+import { STARTER_STORIES } from '@/lib/starterReading';
 
 describe('starterChinese bank integrity', () => {
   it('has 60 unique characters covering all 6 topics with 10 each', () => {
@@ -24,6 +25,19 @@ describe('starterChinese bank integrity', () => {
       expect(c.word.trim().length).toBeGreaterThan(0);
       expect(c.wordPinyin.trim().length).toBeGreaterThan(0);
       expect(c.wordEn.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it('starter reading stories match all 6 topics and reference valid starter characters', () => {
+    const starterSet = new Set(STARTER_CHARS.map((c) => c.z));
+    expect(STARTER_STORIES.length).toBe(STARTER_TOPICS.length);
+    for (const story of STARTER_STORIES) {
+      expect(story.lines.length).toBeGreaterThanOrEqual(4);
+      expect(story.focusChars.length).toBeGreaterThanOrEqual(8);
+      for (const ch of story.focusChars) {
+        expect(starterSet.has(ch)).toBe(true);
+      }
+      expect(story.quiz.options.some((o) => o.zh === story.quiz.answerZh)).toBe(true);
     }
   });
 });

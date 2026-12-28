@@ -26,6 +26,7 @@ const AuReadingPage = lazy(() => import('@/pages/au/AuReadingPage').then((m) => 
 const AuWritingPage = lazy(() => import('@/pages/au/AuWritingPage').then((m) => ({ default: m.AuWritingPage })));
 const AuNumeracyPage = lazy(() => import('@/pages/au/AuNumeracyPage').then((m) => ({ default: m.AuNumeracyPage })));
 const AuMockTestPage = lazy(() => import('@/pages/au/AuMockTestPage').then((m) => ({ default: m.AuMockTestPage })));
+const StarterReadingView = lazy(() => import('@/components/StarterReadingView').then((m) => ({ default: m.StarterReadingView })));
 const ParentPage = lazy(() => import('@/pages/ParentPage').then((m) => ({ default: m.ParentPage })));
 const ThinkingPage = lazy(() => import('@/pages/ThinkingPage').then((m) => ({ default: m.ThinkingPage })));
 
@@ -186,7 +187,10 @@ export default function App() {
     switch (page) {
       case 'home': return <HomePage state={state} navigate={(p) => setPage(p as Page)} onOpenParent={() => setParentMode(true)} />;
       case 'literacy': return state.learningTrack === 'au_naplan_y3' ? <AuLanguagePage state={state} /> : <LiteracyPage state={state} />;
-      case 'reading': return state.learningTrack === 'au_naplan_y3' ? <AuReadingPage state={state} /> : <ReadingPage state={state} />;
+      case 'reading':
+        if (state.learningTrack === 'au_naplan_y3') return <AuReadingPage state={state} />;
+        if (state.learningTrack === 'overseas_zh0') return <StarterReadingView state={state} />;
+        return <ReadingPage state={state} />;
       case 'english':
         if (state.learningTrack === 'overseas_zh0') {
           return <HomePage state={state} navigate={(p) => setPage(p as Page)} onOpenParent={() => setParentMode(true)} />;
