@@ -3,6 +3,8 @@ import { Card, Button } from '@/components/ui';
 import { PageBanner } from '@/components/PageBanner';
 import { MascotSVG } from '@/components/MascotSVG';
 import { OfflineSocraticTutor } from '@/components/OfflineSocraticTutor';
+import { StarterChineseView } from '@/components/StarterChineseView';
+import { getUiLang } from '@/lib/i18n';
 import { speakText } from '@/lib/speech';
 import { playCorrectSound, playWrongSound } from '@/lib/soundFx';
 import { recordAnswer } from '@/lib/useAppState';
@@ -27,56 +29,89 @@ const TABS: { id: Tab; label: string }[] = [
 
 export function LiteracyPage({ state }: { state: AppState }) {
   const { data, loading, error } = useBank();
+  const isOverseasOrEn = state.learningTrack === 'overseas_zh' || getUiLang(state) === 'en';
+  const [level, setLevel] = useState<'starter' | 'g2'>(isOverseasOrEn ? 'starter' : 'g2');
   const [tab, setTab] = useState<Tab>('chars');
   const [, setScore] = useState(0);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <div className="text-gray-400 text-sm">题库加载中...</div>
-      </div>
-    );
-  }
-  if (error || !data) {
-    return <div className="text-center py-20 text-rose-500 text-sm">{error || '题库加载失败'}</div>;
-  }
 
   return (
     <div className="space-y-4">
       <PageBanner
-        title="识字与逻辑"
-        subtitle="生字 · 辨字 · 多音字 · 逻辑 · 排句子"
+        title={level === 'starter' ? 'Starter Chinese · 零基础识字' : '识字与逻辑'}
+        subtitle={
+          level === 'starter'
+            ? '60 First Characters · Pinyin · English Clues · Home Learning'
+            : '生字 · 辨字 · 多音字 · 逻辑 · 排句子'
+        }
         theme="sky"
         mood="cheer"
         icon={<BookOpen size={15} />}
         right={
           <div className="text-xs font-extrabold text-[#9A5B00] bg-[#FFF5CC] border-2 border-[#FFE066] rounded-full px-3 py-1">
-            ⭐ {state.stars} · 今日 +{state.answerRecords.find((r) => r.date === todayStr())?.starsEarned ?? 0}
+            ⭐ {state.stars} · {isOverseasOrEn ? 'Today' : '今日'} +{state.answerRecords.find((r) => r.date === todayStr())?.starsEarned ?? 0}
           </div>
         }
       />
 
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => { setTab(t.id); setScore(0); }}
-            className={`px-4 py-2 rounded-2xl text-sm font-extrabold whitespace-nowrap transition-all ${
-              tab === t.id
-                ? 'bg-[#1CB0F6] text-white border-b-4 border-[#118BC6] active:translate-y-[1px]'
-                : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#84D8FF]'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      {/* 难度切换：零基础启蒙 vs 国内二年级 */}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setLevel('starter')}
+          className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all ${
+            level === 'starter'
+              ? 'bg-emerald-500 text-white shadow-sm'
+              : 'bg-white text-slate-600 border-2 border-slate-200 hover:border-emerald-300'
+          }`}
+        >
+          🌱 Starter · 零基础启蒙 (60字)
+        </button>
+        <button
+          type="button"
+          onClick={() => setLevel('g2')}
+          className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all ${
+            level === 'g2'
+              ? 'bg-[#1CB0F6] text-white shadow-sm'
+              : 'bg-white text-slate-600 border-2 border-slate-200 hover:border-sky-300'
+          }`}
+        >
+          📘 Grade 2 · 国内二年级 (1000字)
+        </button>
       </div>
 
-      {tab === 'chars' && <CharsTab chars={data.CHARS} state={state} onLearned={() => setScore((s) => s + 1)} />}
-      {tab === 'confuse' && <ConfuseTab items={data.CONFUSE} onScore={(c) => { if (c) setScore((s) => s + 1); }} />}
-      {tab === 'duoyin' && <DuoyinTab items={data.DUOYIN} />}
-      {tab === 'logic' && <LogicTab items={data.LOGIC} onScore={(c) => { if (c) setScore((s) => s + 1); }} />}
-      {tab === 'order' && <OrderTab items={data.ORDER ?? []} onScore={(c) => { if (c) setScore((s) => s + 1); }} />}
+      {level === 'starter' ? (
+        <StarterChineseView state={state} />
+      ) : loading ? (
+        <div className="flex items-center justify-center py-20">
+          <div className="text-gray-400 text-sm">题库加载中...</div>
+        </div>
+      ) : error || !data ? (
+        <div className="text-center py-20 text-rose-500 text-sm">{error || '题库加载失败'}</div>
+      ) : (
+        <>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => { setTab(t.id); setScore(0); }}
+                className={`px-4 py-2 rounded-2xl text-sm font-extrabold whitespace-nowrap transition-all ${
+                  tab === t.id
+                    ? 'bg-[#1CB0F6] text-white border-b-4 border-[#118BC6] active:translate-y-[1px]'
+                    : 'bg-white text-slate-500 border-2 border-slate-200 hover:border-[#84D8FF]'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'chars' && <CharsTab chars={data.CHARS} state={state} onLearned={() => setScore((s) => s + 1)} />}
+          {tab === 'confuse' && <ConfuseTab items={data.CONFUSE} onScore={(c) => { if (c) setScore((s) => s + 1); }} />}
+          {tab === 'duoyin' && <DuoyinTab items={data.DUOYIN} />}
+          {tab === 'logic' && <LogicTab items={data.LOGIC} onScore={(c) => { if (c) setScore((s) => s + 1); }} />}
+          {tab === 'order' && <OrderTab items={data.ORDER ?? []} onScore={(c) => { if (c) setScore((s) => s + 1); }} />}
+        </>
+      )}
     </div>
   );
 }
