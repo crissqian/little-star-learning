@@ -144,6 +144,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
           { icon: Languages, label: track === 'au_naplan_y3' ? trackSubjectLabel(lang, track, 'english') : t(lang, 'subj.english'), page: 'english', bg: 'bg-[#FF9600]', border: 'border-[#D97E00]' },
           { icon: Calculator, label: track === 'au_naplan_y3' ? trackSubjectLabel(lang, track, 'math') : t(lang, 'subj.math'), page: 'math', bg: 'bg-[#CE82FF]', border: 'border-[#A855F7]' },
         ]),
+    { icon: BookText, label: t(lang, 'nav.journal'), page: 'journal', bg: 'bg-[#0D9488]', border: 'border-[#0F766E]' },
   ];
 
   const islandActions = [
@@ -153,7 +154,6 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
     { icon: Gift, label: t(lang, 'quick.rewards'), page: 'rewards', color: 'bg-[#FFE5E5] text-[#DC2626]' },
     { icon: PiggyBank, label: t(lang, 'quick.bank'), page: 'bank', color: 'bg-[#FFF5CC] text-[#B87300]' },
     { icon: Radar, label: t(lang, 'quick.talent'), page: 'talent', color: 'bg-[#F3E8FF] text-[#7E22CE]' },
-    { icon: BookText, label: t(lang, 'quick.journal'), page: 'journal', color: 'bg-[#CCFBF1] text-[#0F766E]' },
   ];
 
   return (
@@ -576,8 +576,8 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
             </div>
             <div className="text-[11px] font-medium text-slate-400">
               {lang === 'en'
-                ? 'Free subject pick · Garden · Shop · Bank · Journal · Stats'
-                : '自由选科 · 花园 · 商城 · 小金库 · 奖励 · 周记 · 今日明细'}
+                ? 'Subjects & Studio · Garden · Shop · Bank · Stats'
+                : '自由选科（含演播厅）· 花园 · 商城 · 小金库 · 奖励 · 今日明细'}
             </div>
           </div>
           <span className="p-1.5 rounded-xl bg-slate-100 text-slate-500 shrink-0">
@@ -592,7 +592,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
               <div className="text-xs font-extrabold text-slate-500">
                 {lang === 'en' ? 'Subjects' : '自由选科'}
               </div>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                 {coreSubjects.map((sub) => {
                   const Icon = sub.icon;
                   return (
@@ -616,7 +616,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
               <div className="text-xs font-extrabold text-slate-500">
                 {lang === 'en' ? 'Island Life' : '小岛乐园'}
               </div>
-              <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                 {islandActions.map((action) => {
                   const Icon = action.icon;
                   return (

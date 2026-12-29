@@ -48,6 +48,7 @@ const learnNavItems: { id: Page; labelKey: I18nKey; icon: typeof Home }[] = [
   { id: 'reading', labelKey: 'nav.reading', icon: BookText },
   { id: 'english', labelKey: 'nav.english', icon: Languages },
   { id: 'math', labelKey: 'nav.math', icon: Calculator },
+  { id: 'journal', labelKey: 'nav.journal', icon: BookText },
 ];
 
 const islandNavItems: { id: Page; labelKey: I18nKey; icon: typeof Home }[] = [
@@ -56,7 +57,6 @@ const islandNavItems: { id: Page; labelKey: I18nKey; icon: typeof Home }[] = [
   { id: 'shop', labelKey: 'nav.shop', icon: ShoppingBag },
   { id: 'rewards', labelKey: 'nav.rewards', icon: Gift },
   { id: 'bank', labelKey: 'nav.bank', icon: PiggyBank },
-  { id: 'journal', labelKey: 'nav.journal', icon: BookText },
   { id: 'talent', labelKey: 'nav.talent', icon: Radar },
 ];
 
