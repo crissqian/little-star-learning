@@ -15,6 +15,7 @@ import { startListening, isSpeechRecognitionSupported, type ListenHandle, type L
 import { SpellingTab } from '@/components/SpellingTab';
 import { TypingTab } from '@/components/TypingTab';
 import { PhonicsTab } from '@/components/PhonicsTab';
+import { SentenceFixTab } from '@/components/SentenceFixTab';
 import { STAR_VALUE_MAIN, STAR_VALUE_REVIEW } from '@/lib/economy';
 import { playCorrectSound, playWrongSound } from '@/lib/soundFx';
 import { masteryOf, pickByPriority } from '@/lib/itemMemory';
@@ -30,7 +31,7 @@ interface EnglishPageProps {
   familyCode: string;
 }
 
-type EnglishTab = 'words' | 'phonics' | 'sentences' | 'spelling' | 'typing';
+type EnglishTab = 'words' | 'phonics' | 'sentences' | 'spotfix' | 'spelling' | 'typing';
 
 export function EnglishPage({ state, familyCode }: EnglishPageProps) {
   const { data, loading, error } = useBank();
@@ -63,6 +64,7 @@ export function EnglishPage({ state, familyCode }: EnglishPageProps) {
     { id: 'words', label: '单词' },
     { id: 'phonics', label: '自然拼读' },
     { id: 'sentences', label: '句型跟读' },
+    { id: 'spotfix', label: '句子纠错' },
     { id: 'spelling', label: '拼写默写' },
     { id: 'typing', label: '打字指法' },
   ];
@@ -118,6 +120,7 @@ export function EnglishPage({ state, familyCode }: EnglishPageProps) {
       {tab === 'words' && <WordsTab words={data.WORDS} onEarn={(n) => setRoundStars((s) => s + n)} />}
       {tab === 'phonics' && <PhonicsTab onEarn={(n) => setRoundStars((s) => s + n)} />}
       {tab === 'sentences' && <SentencesTab sentences={data.SENTENCES} onEarn={(n) => setRoundStars((s) => s + n)} />}
+      {tab === 'spotfix' && <SentenceFixTab onEarn={(n) => setRoundStars((s) => s + n)} />}
       {tab === 'spelling' && (
         <SpellingTab words={data.WORDS} familyCode={familyCode} onEarn={(n) => setRoundStars((s) => s + n)} />
       )}

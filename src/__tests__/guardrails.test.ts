@@ -37,6 +37,11 @@ import { shuffleWithSeed } from '@/lib/shuffle';
 import { STARTER_STORIES } from '@/lib/starterReading';
 import { buildCharQuizQuestion, firstWordOf } from '@/lib/charQuiz';
 import { buildWordQuizQuestion } from '@/lib/wordQuiz';
+import {
+  ENGLISH_SPOT_FIX_ITEMS,
+  shuffleSpotFixOptions,
+  cleanSpotFixSentence,
+} from '@/lib/englishSpotFix';
 import { grantSideIncome, weekParentIncome } from '@/lib/sideIncome';
 import type { AppState } from '@/types';
 
@@ -552,6 +557,33 @@ describe('L2 语文生字自验证与家长自由发星池护栏（2026-12-28 �
     const src = readRepoFile('src/pages/EnglishPage.tsx');
     expect(src).not.toContain('我会读了 +2⭐');
     expect(src).toContain('听音认词小考');
+  });
+
+  it('国内低年级英语「句子纠错」题库完整、句长适龄、选项洗牌不扎堆首项', () => {
+    expect(ENGLISH_SPOT_FIX_ITEMS.length).toBeGreaterThanOrEqual(40);
+    expect(new Set(ENGLISH_SPOT_FIX_ITEMS.map((x) => x.id)).size).toBe(ENGLISH_SPOT_FIX_ITEMS.length);
+    expect(new Set(ENGLISH_SPOT_FIX_ITEMS.map((x) => x.a.toLowerCase())).size).toBe(ENGLISH_SPOT_FIX_ITEMS.length);
+
+    let firstCount = 0;
+    const positions = new Set<number>();
+    for (const item of ENGLISH_SPOT_FIX_ITEMS) {
+      expect(item.sentence).toContain(`[${item.wrong}]`);
+      expect(item.o).toHaveLength(4);
+      expect(new Set(item.o).size).toBe(4);
+      expect(item.o).toContain(item.a);
+      expect(item.o).toContain(item.wrong);
+      // 句长控制在低年级易读范围（不超过 10 个词）
+      const wordsCount = cleanSpotFixSentence(item).trim().split(/\s+/).length;
+      expect(wordsCount).toBeLessThanOrEqual(10);
+
+      const shuffled = shuffleSpotFixOptions(item, 'guardrail-seed-2026');
+      const pos = shuffled.indexOf(item.a);
+      expect(pos).toBeGreaterThanOrEqual(0);
+      positions.add(pos);
+      if (pos === 0) firstCount += 1;
+    }
+    expect(firstCount / ENGLISH_SPOT_FIX_ITEMS.length).toBeLessThan(0.5);
+    expect(positions.size).toBeGreaterThanOrEqual(3);
   });
 
   it('家长自由奖励池严格受每周 100 星上限约束', () => {
