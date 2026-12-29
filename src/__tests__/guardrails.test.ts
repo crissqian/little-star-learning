@@ -208,15 +208,15 @@ describe('L2 题库 JSON 完整性校验', () => {
       ORDER: { id: string; title: string; sentences: string[]; hint: string; why: string }[];
     };
 
-    // DUOYIN: >= 50 且无重复字、每个至少 2 个读音
-    expect(data.DUOYIN.length).toBeGreaterThanOrEqual(50);
+    // DUOYIN: >= 56 且无重复字、每个至少 2 个读音
+    expect(data.DUOYIN.length).toBeGreaterThanOrEqual(56);
     expect(new Set(data.DUOYIN.map((d) => d.z)).size).toBe(data.DUOYIN.length);
     for (const d of data.DUOYIN) {
       expect(d.r.length).toBeGreaterThanOrEqual(2);
     }
 
-    // CONFUSE: >= 120 且答案必在选项中
-    expect(data.CONFUSE.length).toBeGreaterThanOrEqual(120);
+    // CONFUSE: >= 150 且答案必在选项中
+    expect(data.CONFUSE.length).toBeGreaterThanOrEqual(150);
     for (const c of data.CONFUSE) {
       expect(c.o).toContain(c.a);
     }
@@ -230,8 +230,8 @@ describe('L2 题库 JSON 完整性校验', () => {
       }
     }
 
-    // READING: >= 49 且无重复 id、答案必在选项中
-    expect(data.READING.length).toBeGreaterThanOrEqual(49);
+    // READING: >= 55 且无重复 id、答案必在选项中
+    expect(data.READING.length).toBeGreaterThanOrEqual(55);
     expect(new Set(data.READING.map((r) => r.id)).size).toBe(data.READING.length);
     for (const r of data.READING) {
       expect(r.qs.length).toBeGreaterThanOrEqual(1);
@@ -260,6 +260,48 @@ describe('L2 题库 JSON 完整性校验', () => {
       }
       expect(item.why.trim().length).toBeGreaterThan(0);
     }
+  });
+
+  it('数学/逻辑/经典/英语扩充题库（MATH / LOGIC / CLASSIC / WORDS / SENTENCES）结构完整无重复', () => {
+    const raw = readRepoFile('public/bank_g2.json');
+    const data = JSON.parse(raw) as {
+      MATH: { id: string; t: string; gate?: { q: string; o: string[]; a: string }; qs: { q: string; o: string[]; a: string; why: string }[] }[];
+      LOGIC: { q: string; o: string[]; a: string; why: string }[];
+      CLASSIC: { t: string; qs: { q: string; o: string[]; a: string; why: string }[] }[];
+      WORDS: { w: string; zh: string; e: string }[];
+      SENTENCES: { en: string; cn: string }[];
+    };
+
+    expect(data.MATH.length).toBeGreaterThanOrEqual(120);
+    expect(new Set(data.MATH.map((m) => m.id)).size).toBe(data.MATH.length);
+    for (const m of data.MATH) {
+      if (m.gate) {
+        expect(m.gate.o).toContain(m.gate.a);
+      }
+      expect(m.qs.length).toBeGreaterThanOrEqual(1);
+      for (const q of m.qs) {
+        expect(q.o).toContain(q.a);
+      }
+    }
+
+    expect(data.LOGIC.length).toBeGreaterThanOrEqual(46);
+    for (const item of data.LOGIC) {
+      expect(item.o).toContain(item.a);
+    }
+
+    expect(data.CLASSIC.length).toBeGreaterThanOrEqual(21);
+    expect(new Set(data.CLASSIC.map((c) => c.t)).size).toBe(data.CLASSIC.length);
+    for (const c of data.CLASSIC) {
+      for (const q of c.qs) {
+        expect(q.o).toContain(q.a);
+      }
+    }
+
+    expect(data.WORDS.length).toBeGreaterThanOrEqual(430);
+    expect(new Set(data.WORDS.map((w) => w.w.toLowerCase())).size).toBe(data.WORDS.length);
+
+    expect(data.SENTENCES.length).toBeGreaterThanOrEqual(150);
+    expect(new Set(data.SENTENCES.map((s) => s.en.toLowerCase())).size).toBe(data.SENTENCES.length);
   });
 });
 
