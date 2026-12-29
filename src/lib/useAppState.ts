@@ -9,7 +9,9 @@ import { recordItem, correctTodayCount, masteryOf } from '@/lib/itemMemory';
 import { isValidFamilyCode } from '@/lib/supabaseClient';
 import {
   DAILY_SUBJECT_STAR_CAPS as SUBJECT_CAPS,
+  WEEKLY_SUBJECT_STAR_CAP,
   DAILY_LEARNING_STAR_CAP,
+  WEEKLY_LEARNING_STAR_CAP,
   REPEAT_SAME_DAY_STAR,
   STAR_VALUE_REVIEW,
   CONJECTURE_PER_WEEK,
@@ -183,12 +185,22 @@ export type LearningSubject = 'chinese' | 'reading' | 'english' | 'math';
 
 // 上限统一由 lib/economy.ts 定义（那里是唯一权威来源），这里只是转出去，
 // 避免同一组数字在几个文件里各写一遍、改一处漏一处。
-export { DAILY_SUBJECT_STAR_CAPS, DAILY_LEARNING_STAR_CAP, WEEKLY_LEARNING_STAR_CAP } from '@/lib/economy';
+export { DAILY_SUBJECT_STAR_CAPS, WEEKLY_SUBJECT_STAR_CAP, DAILY_LEARNING_STAR_CAP, WEEKLY_LEARNING_STAR_CAP } from '@/lib/economy';
 
 export function getWeekLearningStars(state: AppState, week = weekLabel()): number {
   return state.answerRecords
     .filter((r) => weekLabel(new Date(`${r.date}T12:00:00Z`)) === week)
     .reduce((sum, r) => sum + (r.learningStarsEarned ?? 0), 0);
+}
+
+export function getWeekSubjectLearningStars(
+  state: AppState,
+  subject: LearningSubject,
+  week = weekLabel(),
+): number {
+  return state.answerRecords
+    .filter((r) => weekLabel(new Date(`${r.date}T12:00:00Z`)) === week)
+    .reduce((sum, r) => sum + (r.starsBySubject?.[subject] ?? 0), 0);
 }
 
 /**
@@ -220,6 +232,7 @@ export function recordAnswer(
       const slow = rec.slowCorrectBySubject ?? (rec.slowCorrectBySubject = {});
       const bySubject = rec.starsBySubject ?? (rec.starsBySubject = {});
       const subjectEarned = bySubject[subject] ?? 0;
+      const subjectWeekEarned = getWeekSubjectLearningStars(s, subject);
       const dayEarned = rec.learningStarsEarned ?? 0;
       const weekEarned = getWeekLearningStars(s);
 
@@ -245,6 +258,7 @@ export function recordAnswer(
         slowCorrectBefore: slow[subject] ?? 0,
         quickPaidToday: rec.quickPaidToday ?? 0,
         subjectStarsToday: subjectEarned,
+        subjectStarsWeek: subjectWeekEarned,
         dayStarsToday: dayEarned,
         weekStars: weekEarned,
       }));
@@ -288,8 +302,17 @@ export function subjectStarStatus(state: AppState, subject: LearningSubject) {
   const earned = rec?.starsBySubject?.[subject] ?? 0;
   const cap = SUBJECT_CAPS[subject];
   const dayEarned = rec?.learningStarsEarned ?? 0;
-  // 每日总上限也可能先卡住，取两者较小的剩余
-  const remaining = Math.max(0, Math.min(cap - earned, DAILY_LEARNING_STAR_CAP - dayEarned));
+  const weekSubjectEarned = getWeekSubjectLearningStars(state, subject);
+  const weekEarned = getWeekLearningStars(state);
+  const remaining = Math.max(
+    0,
+    Math.min(
+      cap - earned,
+      WEEKLY_SUBJECT_STAR_CAP - weekSubjectEarned,
+      DAILY_LEARNING_STAR_CAP - dayEarned,
+      WEEKLY_LEARNING_STAR_CAP - weekEarned,
+    ),
+  );
   return { earned, cap, remaining };
 }
 

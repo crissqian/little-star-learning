@@ -33,8 +33,8 @@
 /** 每周学习星星上限（识字/阅读/英语/数学合计） */
 export const WEEKLY_LEARNING_STAR_CAP = 420;
 
-/** 每日学习星星上限（防止一天把一周额度刷完） */
-export const DAILY_LEARNING_STAR_CAP = 70;
+/** 每日学习星星上限（60 × 7 = 420，保证一周 7 天每天都能拿满不撞周顶） */
+export const DAILY_LEARNING_STAR_CAP = 60;
 
 /** 主科目每答对一题给多少星（识字/阅读/英语/数学应用题、数感、搭配） */
 export const STAR_VALUE_MAIN = 2;
@@ -56,13 +56,16 @@ export const DIMINISH_AFTER = 12;
 /** 当天某科答对第几题起，不再给星（0 基：第 27 题是 index 26） */
 export const STOP_AFTER = 26;
 
-/** 各学科每日上限，单科刷不动；四项合计 160 > 日额 70，由日额先卡住 */
+/** 各学科每日上限（20⭐/科，每天至少覆盖 3 科才能拿满 60⭐ 日额） */
 export const DAILY_SUBJECT_STAR_CAPS = {
-  chinese: 40,
-  reading: 40,
-  english: 40,
-  math: 40,
+  chinese: 20,
+  reading: 20,
+  english: 20,
+  math: 20,
 } as const;
+
+/** 各学科每周上限（120⭐/科，3 科封顶 360⭐，必须覆盖全部 4 科才能拿满 420⭐ 周额） */
+export const WEEKLY_SUBJECT_STAR_CAP = 120;
 
 /** 每周「副业」星星上限：周记 + 花园 + 利息 合计 */
 export const WEEKLY_SIDE_STAR_CAP = 100;
@@ -260,11 +263,12 @@ export function unitPriceFor(correctBefore: number): number {
 /**
  * 一道题答对后**实际到账**多少星。
  *
- * 纯函数，所有闸门都集中在这里，方便单测（scripts/test-economy-v3.ts）：
+ * 纯函数，所有闸门都集中在这里，方便单测：
  *   1) 单价：主科目递减，口算限量
- *   2) 分科日额：单科不超 40
- *   3) 日额：全部学习不超 70
- *   4) 周额：一周不超 420
+ *   2) 分科日额：单科不超 20（每天至少覆盖 3 科）
+ *   3) 分科周额：单科不超 120（每周必须覆盖 4 科）
+ *   4) 日额：全部学习不超 60（7 天不断粮）
+ *   5) 周额：一周不超 420
  */
 export function planAnswer(p: {
   subject: LearningSubjectKey;
@@ -275,6 +279,8 @@ export function planAnswer(p: {
   quickPaidToday: number;
   /** 今天该科已拿到的星 */
   subjectStarsToday: number;
+  /** 本周该科已拿到的星 */
+  subjectStarsWeek?: number;
   /** 今天全部学习已拿到的星 */
   dayStarsToday: number;
   /** 本周学习已拿到的星 */
@@ -290,6 +296,7 @@ export function planAnswer(p: {
   return Math.max(0, Math.min(
     unit,
     capBySubject - p.subjectStarsToday,
+    WEEKLY_SUBJECT_STAR_CAP - (p.subjectStarsWeek ?? 0),
     DAILY_LEARNING_STAR_CAP - p.dayStarsToday,
     WEEKLY_LEARNING_STAR_CAP - p.weekStars,
   ));

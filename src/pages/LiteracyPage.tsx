@@ -76,7 +76,7 @@ export function LiteracyPage({ state }: { state: AppState }) {
               : 'bg-white text-slate-600 border-2 border-slate-200 hover:border-sky-300'
           }`}
         >
-          📘 Grade 2 · 国内二年级 (1000字)
+          📘 2–3年级上 · 人教版识字 (1000字)
         </button>
       </div>
 
@@ -855,7 +855,7 @@ function OrderTab({ items, onScore }: { items: BankOrder[]; onScore: (correct: b
     <Card className="p-5 space-y-4">
       <div className="flex items-center justify-between text-xs text-gray-400">
         <span>
-          {idx + 1} / {roundItems.length}
+          本轮 {idx + 1} / {roundItems.length} · 题库共 {items.length} 题
           {isMastered && <span className="ml-2 text-amber-600">复习 · 1⭐</span>}
         </span>
         <button

@@ -6,6 +6,7 @@ import {
   WEEKLY_LEARNING_STAR_CAP,
   DAILY_LEARNING_STAR_CAP,
   DAILY_SUBJECT_STAR_CAPS,
+  WEEKLY_SUBJECT_STAR_CAP,
   WEEKLY_SIDE_STAR_CAP,
   WEEKLY_PARENT_STAR_CAP,
   WEEKLY_THINKING_STAR_CAP,
@@ -63,7 +64,7 @@ export function ParentRulesGuideCard() {
               <div className="rounded-xl bg-white border border-slate-200 p-2.5">
                 <div className="font-black text-sky-700">四科学习 · {WEEKLY_LEARNING_STAR_CAP}⭐/周</div>
                 <div className="text-[11px] text-slate-500 mt-0.5">
-                  每日上限 {DAILY_LEARNING_STAR_CAP}⭐；做满三格 ≈ 44⭐/天
+                  每日上限 {DAILY_LEARNING_STAR_CAP}⭐（7 天不撞顶）；单科日限 {DAILY_SUBJECT_STAR_CAPS.chinese}⭐ / 周限 {WEEKLY_SUBJECT_STAR_CAP}⭐
                 </div>
               </div>
               <div className="rounded-xl bg-white border border-slate-200 p-2.5">
@@ -88,7 +89,7 @@ export function ParentRulesGuideCard() {
             <div className="font-extrabold text-slate-800">2. 怎么防止偏科、只刷会的题？（3 道闸门）</div>
             <ul className="space-y-1 text-[11px] text-slate-600">
               <li>• <b>每日三格自动配比</b>：强项 10 题热身 → 弱项 6 题补漏洞 → 剩下两科自选 6 题，每天天然覆盖 3 科。</li>
-              <li>• <b>单科防刷 + 阶梯降价</b>：每科每天最多 {DAILY_SUBJECT_STAR_CAPS.chinese}⭐；同科第 {DIMINISH_AFTER + 1} 题起半价（1⭐），第 {STOP_AFTER + 1} 题起 0⭐；同题重做半价、第 3 次 0⭐。</li>
+              <li>• <b>单科日限 + 周限防偏科</b>：每科每天上限 {DAILY_SUBJECT_STAR_CAPS.chinese}⭐（每天至少碰 3 科才能拿满 {DAILY_LEARNING_STAR_CAP}⭐）、每周上限 {WEEKLY_SUBJECT_STAR_CAP}⭐（必须 4 科全覆盖才能拿满 {WEEKLY_LEARNING_STAR_CAP}⭐）；同科第 {DIMINISH_AFTER + 1} 题起半价（1⭐），第 {STOP_AFTER + 1} 题起 0⭐；同题重做半价、第 3 次 0⭐。</li>
               <li>• <b>家长一键指定重点</b>：下方可随时指定强化科目，孩子端第 2 格立刻切换。</li>
             </ul>
           </div>

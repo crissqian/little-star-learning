@@ -5,6 +5,8 @@ import {
   WEEKLY_TOTAL_STAR_CAP,
   WEEKLY_LEARNING_STAR_CAP,
   DAILY_LEARNING_STAR_CAP,
+  DAILY_SUBJECT_STAR_CAPS,
+  WEEKLY_SUBJECT_STAR_CAP,
   WEEKLY_SIDE_STAR_CAP,
   WEEKLY_PARENT_STAR_CAP,
   FAST_READ_SECONDS,
@@ -85,7 +87,9 @@ describe('L2 经济与防刷模型确定性单测', () => {
   it('核心收入硬顶保持不变', () => {
     expect(WEEKLY_TOTAL_STAR_CAP).toBe(665);
     expect(WEEKLY_LEARNING_STAR_CAP).toBe(420);
-    expect(DAILY_LEARNING_STAR_CAP).toBe(70);
+    expect(DAILY_LEARNING_STAR_CAP).toBe(60);
+    expect(DAILY_SUBJECT_STAR_CAPS.chinese).toBe(20);
+    expect(WEEKLY_SUBJECT_STAR_CAP).toBe(120);
     expect(WEEKLY_SIDE_STAR_CAP).toBe(100);
     expect(WEEKLY_PARENT_STAR_CAP).toBe(100);
     expect(FAST_READ_SECONDS).toBe(3);
@@ -138,17 +142,30 @@ describe('L2 经济与防刷模型确定性单测', () => {
       }),
     ).toBe(STAR_VALUE_QUICK);
 
-    // 触达分科日额（40）截断
+    // 触达分科日额（20）截断
     expect(
       planAnswer({
         subject: 'chinese',
         slowCorrectBefore: 0,
         quickPaidToday: 0,
-        subjectStarsToday: 39,
-        dayStarsToday: 39,
-        weekStars: 39,
+        subjectStarsToday: 19,
+        dayStarsToday: 19,
+        weekStars: 19,
       }),
     ).toBe(1);
+
+    // 触达分科周额（120）给 0 星，强制覆盖全部 4 科才能拿满 420
+    expect(
+      planAnswer({
+        subject: 'math',
+        slowCorrectBefore: 0,
+        quickPaidToday: 0,
+        subjectStarsToday: 0,
+        subjectStarsWeek: WEEKLY_SUBJECT_STAR_CAP,
+        dayStarsToday: 0,
+        weekStars: 120,
+      }),
+    ).toBe(0);
 
     // 触达学习周额（420）给 0 星
     expect(
@@ -183,6 +200,7 @@ describe('L2 题库 JSON 完整性校验', () => {
   it('语文扩充题库（DUOYIN / CONFUSE / BOOK / READING / ORDER）结构完整无重复', () => {
     const raw = readRepoFile('public/bank_g2.json');
     const data = JSON.parse(raw) as {
+      CHARS: { z: string; p: string; w: string }[];
       DUOYIN: { z: string; r: [string, string][] }[];
       CONFUSE: { s: string; a: string; o: string[] }[];
       BOOK: { n: number; t: string; qs: { q: string; o: string[]; a: string; why: string }[] }[];
@@ -222,10 +240,19 @@ describe('L2 题库 JSON 完整性校验', () => {
       }
     }
 
-    // ORDER: >= 16 且无重复 id、每题至少 4 句且句内无空串
+    // CHARS: 1000 字无重复，且淘汰一年级低幼字，保持 2-3 年级上识字难度
+    expect(data.CHARS.length).toBeGreaterThanOrEqual(1000);
+    expect(new Set(data.CHARS.map((c) => c.z)).size).toBe(data.CHARS.length);
+    const charSet = new Set(data.CHARS.map((c) => c.z));
+    for (const easy of ['吗', '吧', '呢', '很', '就', '你', '我', '他']) {
+      expect(charSet.has(easy)).toBe(false);
+    }
+
+    // ORDER: >= 100 且无重复 id/title、每题至少 4 句且句内无空串
     expect(Array.isArray(data.ORDER)).toBe(true);
-    expect(data.ORDER.length).toBeGreaterThanOrEqual(16);
+    expect(data.ORDER.length).toBeGreaterThanOrEqual(100);
     expect(new Set(data.ORDER.map((o) => o.id)).size).toBe(data.ORDER.length);
+    expect(new Set(data.ORDER.map((o) => o.title)).size).toBe(data.ORDER.length);
     for (const item of data.ORDER) {
       expect(item.sentences.length).toBeGreaterThanOrEqual(4);
       for (const s of item.sentences) {
