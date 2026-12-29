@@ -16,40 +16,12 @@ import {
 } from '@/lib/economy';
 import { grantSideIncome, weekParentIncome } from '@/lib/sideIncome';
 import { updateState } from '@/lib/syncEngine';
-import { BookOpen, ChevronDown, ChevronUp, Copy, Check, Gift, Sparkles } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, Gift, Sparkles } from 'lucide-react';
 
 const THINK_TOTAL_CAP = WEEKLY_THINKING_STAR_CAP + WEEKLY_CONJECTURE_STAR_CAP;
 
-function buildShareableRulesText(): string {
-  return [
-    '【小星星学习岛 · 家长 1 分钟看懂规则】',
-    '',
-    `1. 每周最多赚多少星？（硬顶 ${WEEKLY_TOTAL_STAR_CAP}⭐，防通胀）`,
-    `• 四科学习池：最多 ${WEEKLY_LEARNING_STAR_CAP}⭐/周（每天封顶 ${DAILY_LEARNING_STAR_CAP}⭐；每天做满三格 ≈ 44⭐，一周约 308⭐）`,
-    `• 副业池：最多 ${WEEKLY_SIDE_STAR_CAP}⭐/周（写周记 1–5⭐ + 花园种菜 + 银行存款利息）`,
-    `• 家长自由奖励池：最多 ${WEEKLY_PARENT_STAR_CAP}⭐/周（家务、表扬、口语点赞等，家长在后台自由发）`,
-    `• 开放思维独立池：最多 ${THINK_TOTAL_CAP}⭐/周（每周 2 道「想一想」+ 每天 1 道「每日猜想」，不和刷题抢额度）`,
-    `• 参考开销：养两只猫一周大约花掉 ${WEEKLY_PET_COST}⭐ 左右，孩子每周净存约 200–300⭐，定现实奖励时可以按这个比例参考。`,
-    '',
-    '2. 怎么防止孩子偏科、只刷会的题？（3 道闸门）',
-    '• 每日三格自动配比：第 1 格强项热身（10 题）→ 第 2 格自动切到近 7 天正确率最低的弱项（6 题）→ 第 3 格从剩下两科里自己挑（6 题），每天天然覆盖 3 个不同学科。',
-    `• 单科防刷与递减：每个学科每天上限 ${DAILY_SUBJECT_STAR_CAPS.chinese}⭐；同一科当天第 ${DIMINISH_AFTER + 1} 题起单价减半（2⭐→1⭐），第 ${STOP_AFTER + 1} 题起 0⭐；同一题当天重做也半价、第 3 次 0⭐。死磕一科赚不到星，必须换科。`,
-    '• 家长一键纠偏：在「家长中心」可直接指定强化科目，孩子端第 2 格立刻切换。',
-    '',
-    '3. 怎么做到不用家长在旁边盯？',
-    '• 语文生字自动「听音找字 / 看字选拼音」过关才给星，错题自动记入复习；阅读有逐句点读闸门，数学有审题闸门；连续使用 20 分钟自动弹护眼休息。',
-  ].join('\n');
-}
-
 export function ParentRulesGuideCard() {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = () => {
-    void navigator.clipboard?.writeText(buildShareableRulesText());
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   return (
     <Card className="p-4 border-2 border-amber-200 bg-gradient-to-br from-amber-50/70 via-white to-sky-50/50">
@@ -64,31 +36,21 @@ export function ParentRulesGuideCard() {
           </span>
           <div className="min-w-0">
             <div className="font-extrabold text-sm text-slate-800">
-              1 分钟看懂规则（星星上限 & 防偏科）
+              星星奖励机制规则
             </div>
             <div className="text-[11px] font-medium text-slate-500">
-              每周硬顶 {WEEKLY_TOTAL_STAR_CAP}⭐ · 三道闸门防偏科 · 可一键复制发给家长
+              每周硬顶 {WEEKLY_TOTAL_STAR_CAP}⭐ · 四大星星池与防偏科规则
             </div>
           </div>
         </button>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-1.5 rounded-xl bg-white border border-amber-200 text-amber-800 hover:bg-amber-50 active:scale-95 transition-transform"
-          >
-            {copied ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
-            {copied ? '已复制' : '复制发家长'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-500"
-            aria-label={open ? '收起规则' : '展开规则'}
-          >
-            {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="p-1.5 rounded-xl bg-white border border-slate-200 text-slate-500 shrink-0"
+          aria-label={open ? '收起规则' : '展开规则'}
+        >
+          {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </button>
       </div>
 
       {open && (
