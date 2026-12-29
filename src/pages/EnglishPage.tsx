@@ -7,7 +7,9 @@ import type { BankWord, BankSentence } from '@/lib/bank';
 import { recordAnswer, subjectStarStatus } from '@/lib/useAppState';
 import type { AppState } from '@/types';
 import { scoreSpeechDetailed, type SpeechDetail } from '@/lib/scoreUtils';
-import { Languages, Mic, Square, Play, RotateCcw, Clock, Volume2, ChevronLeft, ChevronRight, VolumeX } from 'lucide-react';
+import { Languages, Mic, Square, Play, RotateCcw, Clock, Volume2, ChevronLeft, ChevronRight, VolumeX, Check, X } from 'lucide-react';
+import { MascotSVG } from '@/components/MascotSVG';
+import { buildWordQuizQuestion, type WordQuizKind } from '@/lib/wordQuiz';
 import { speakText, primeVoices, hasEnglishVoice } from '@/lib/speech';
 import { startListening, isSpeechRecognitionSupported, type ListenHandle, type ListenResult } from '@/lib/speechRecognition';
 import { SpellingTab } from '@/components/SpellingTab';
@@ -21,7 +23,7 @@ import { todayStr } from '@/lib/defaultState';
 
 const MAX_RECORD_MS = 6000;
 const WORDS_PER_PAGE = 20;
-const WORDS_DAILY_PAID = 6;
+const WORD_QUIZ_ROUND = 8;
 
 interface EnglishPageProps {
   state: AppState;
@@ -138,63 +140,108 @@ function speak(text: string, onFail?: (msg: string) => void) {
 }
 
 export function WordsTab({ words, onEarn }: { words: BankWord[]; onEarn: (n: number) => void }) {
+  const [subMode, setSubMode] = useState<'quiz' | 'browse'>('quiz');
+  const [roundKey, setRoundKey] = useState(0);
+  const [idx, setIdx] = useState(0);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [showResult, setShowResult] = useState(false);
+  const [lastGot, setLastGot] = useState<number | null>(null);
+  const [finished, setFinished] = useState(false);
+
   const [page, setPage] = useState(0);
   const [speaking, setSpeaking] = useState<string | null>(null);
   const [speakErr, setSpeakErr] = useState('');
-  // 单词跟读：点「我读会了」记一次掌握，当天前若干个词给星
-  const [learned, setLearned] = useState<Set<string>>(new Set());
-  const [lastEarn, setLastEarn] = useState<{ word: string; stars: number } | null>(null);
-  const [note, setNote] = useState('');
+  const [detail, setDetail] = useState<BankWord | null>(null);
+  const [miniSelected, setMiniSelected] = useState<string | null>(null);
+  const [miniGot, setMiniGot] = useState<number | null>(null);
+  const [learnedSet, setLearnedSet] = useState<Set<string>>(new Set());
 
-  // 不再按字母表顺序翻页：没读过的排前面，已经掌握的排到最后，
-  // 这样她翻两页看到的都是「还不会」的词，而不是反复读会的那几十个。
-  const ordered = useMemo(() => pickByPriority(words, (w) => `en:${w.w}`, words.length), [words]);
+  const isWordLearned = (w: string) => learnedSet.has(w) || Boolean(getState()?.itemLog?.[`en:${w}`]);
+
+  const roundWords = useMemo(
+    () => pickByPriority(words, (w) => `en:${w.w}`, Math.min(WORD_QUIZ_ROUND, words.length)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [words, roundKey],
+  );
+
+  const currentWord = roundWords[idx];
+  const quizKind: WordQuizKind = idx % 2 === 0 ? 'listen_pick_word' : 'word_pick_zh';
+  const currentQ = useMemo(
+    () =>
+      currentWord
+        ? buildWordQuizQuestion(currentWord, words, quizKind, `en:r${roundKey}:i${idx}`)
+        : null,
+    [currentWord, words, quizKind, roundKey, idx],
+  );
+
+  // 听音选词题型进入时自动朗读单词，让孩子独立做题
+  useEffect(() => {
+    if (subMode !== 'quiz' || finished || showResult || !currentQ) return;
+    if (currentQ.kind === 'listen_pick_word') {
+      speak(currentQ.target.w);
+    }
+  }, [subMode, finished, showResult, currentQ]);
+
+  const ordered = useMemo(
+    () => pickByPriority(words, (w) => `en:${w.w}`, words.length),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [words, learnedSet.size],
+  );
 
   const totalPages = Math.ceil(ordered.length / WORDS_PER_PAGE);
   const pageWords = ordered.slice(page * WORDS_PER_PAGE, (page + 1) * WORDS_PER_PAGE);
 
+  const miniQ = useMemo(
+    () =>
+      detail
+        ? buildWordQuizQuestion(detail, words, 'word_pick_zh', `en:mini:${detail.w}:${roundKey}`)
+        : null,
+    [detail, words, roundKey],
+  );
+
   const handleSpeak = (w: BankWord) => {
     setSpeakErr('');
-    // 同步发起，保证在用户手势的调用栈内
     speak(w.w, (msg) => setSpeakErr(msg));
     setSpeaking(w.w);
     setTimeout(() => setSpeaking((s) => (s === w.w ? null : s)), 1500);
   };
 
-  const handleLearned = (w: BankWord) => {
-    if (learned.has(w.w)) return;
-    setLearned((s) => new Set(s).add(w.w));
-    const id = `en:${w.w}`;
-    const st = getState();
-    const today = todayStr();
-    // 一个词一天只算一次：不然点一遍「读会了」就能反复领星
-    if (st?.itemLog?.[id]?.last === today) {
-      setNote(`${w.w} 今天已经练过了，明天再来`);
-      setTimeout(() => setNote(''), 2500);
-      return;
+  const handleQuizSelect = (opt: string) => {
+    if (showResult || !currentQ) return;
+    setSelected(opt);
+    setShowResult(true);
+    const correct = opt === currentQ.answer;
+    const id = `en:${currentQ.target.w}`;
+    if (correct) {
+      playCorrectSound();
+      setLearnedSet((prev) => new Set(prev).add(currentQ.target.w));
+    } else {
+      playWrongSound();
+      speak(currentQ.target.w);
     }
-    const mastered = masteryOf(st, id) === 'mastered';
-    // 防止只靠点简单单词把当天英语 40 星吃满，把星星留给「句型跟读」和「拼写默写」
-    const wordsPaidToday = Object.entries(st?.itemLog ?? {}).filter(
-      ([k, v]) => k.startsWith('en:') && v.last === today && (v.ct ?? 0) > 0,
-    ).length;
-    if (mastered) {
-      recordAnswer(true, 0, 'english', { itemId: id });
-      setNote(`${w.w} 已掌握（复习巩固 0⭐），试试新词或「句型跟读」拿星吧！`);
-      setTimeout(() => setNote(''), 2800);
-      return;
-    }
-    if (wordsPaidToday >= WORDS_DAILY_PAID) {
-      recordAnswer(true, 0, 'english', { itemId: id });
-      setNote(`今天单词点读奖励(${WORDS_DAILY_PAID}/${WORDS_DAILY_PAID})已领完，去挑战「句型跟读」或「拼写」继续拿星吧！`);
-      setTimeout(() => setNote(''), 3200);
-      return;
-    }
-    const got = recordAnswer(true, STAR_VALUE_MAIN, 'english', { itemId: id });
-    if (got > 0) {
-      onEarn(got);
-      setLastEarn({ word: w.w, stars: got });
-      setTimeout(() => setLastEarn(null), 2000);
+    const mastered = masteryOf(getState(), id) === 'mastered';
+    const got = recordAnswer(correct, mastered ? STAR_VALUE_REVIEW : STAR_VALUE_MAIN, 'english', { itemId: id });
+    setLastGot(got);
+    if (got > 0) onEarn(got);
+  };
+
+  const handleMiniSelect = (opt: string) => {
+    if (miniSelected || !miniQ) return;
+    setMiniSelected(opt);
+    const correct = opt === miniQ.answer;
+    const id = `en:${miniQ.target.w}`;
+    if (correct) {
+      playCorrectSound();
+      setLearnedSet((prev) => new Set(prev).add(miniQ.target.w));
+      const mastered = masteryOf(getState(), id) === 'mastered';
+      const got = recordAnswer(true, mastered ? STAR_VALUE_REVIEW : STAR_VALUE_MAIN, 'english', { itemId: id });
+      setMiniGot(got);
+      if (got > 0) onEarn(got);
+    } else {
+      playWrongSound();
+      setMiniGot(0);
+      recordAnswer(false, 0, 'english', { itemId: id });
+      speak(miniQ.target.w);
     }
   };
 
@@ -207,76 +254,325 @@ export function WordsTab({ words, onEarn }: { words: BankWord[]; onEarn: (n: num
         </div>
       )}
 
-      {note && (
-        <div className="text-center text-xs font-medium text-gray-500 bg-gray-50 border border-gray-200 rounded-xl py-2">
-          {note}
-        </div>
-      )}
-
-      {lastEarn && (
-        <div className="text-center text-sm font-bold text-amber-600 bg-amber-50 border border-amber-200 rounded-xl py-2 animate-pulse">
-          {lastEarn.word} 读会了，+{lastEarn.stars} ⭐
-        </div>
-      )}
-
+      {/* 两种模式：自动小考（默认，过关才拿星） vs 单词表（自由听读 + 考我一下） */}
       <div className="grid grid-cols-2 gap-2">
-        {pageWords.map((w) => {
-          const done = learned.has(w.w);
-          return (
-            <div
-              key={w.w}
-              className={`rounded-xl border-2 overflow-hidden transition-all ${speaking === w.w ? 'border-orange-300 bg-orange-50' : done ? 'border-emerald-200 bg-emerald-50/50' : 'border-gray-100 bg-white'}`}
+        <button
+          type="button"
+          onClick={() => {
+            setSubMode('quiz');
+            setDetail(null);
+            setMiniSelected(null);
+            setMiniGot(null);
+          }}
+          className={`py-2.5 px-3 rounded-2xl text-xs font-extrabold transition-all ${
+            subMode === 'quiz'
+              ? 'bg-[#58CC02] text-white border-b-4 border-[#46A302]'
+              : 'bg-white text-slate-600 border-2 border-slate-200 hover:border-emerald-300'
+          }`}
+        >
+          🎯 听音认词小考（过关拿星）
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setSubMode('browse');
+            setDetail(null);
+            setMiniSelected(null);
+            setMiniGot(null);
+          }}
+          className={`py-2.5 px-3 rounded-2xl text-xs font-extrabold transition-all ${
+            subMode === 'browse'
+              ? 'bg-[#FF9600] text-white border-b-4 border-[#D97E00]'
+              : 'bg-white text-slate-600 border-2 border-slate-200 hover:border-[#FFD07F]'
+          }`}
+        >
+          📖 单词表（自由查词）
+        </button>
+      </div>
+
+      {subMode === 'quiz' ? (
+        finished || !currentQ ? (
+          <Card className="p-8 text-center">
+            <MascotSVG mood="celebrate" size={104} className="animate-mascot-float mx-auto mb-2" />
+            <div className="font-black text-xl text-slate-800">本轮认词小考完成！</div>
+            <p className="text-xs text-slate-500 mt-1">答错的单词星宝已经记住，过几天会自动带你复习</p>
+            <Button
+              className="mt-4"
+              onClick={() => {
+                setRoundKey((k) => k + 1);
+                setIdx(0);
+                setSelected(null);
+                setShowResult(false);
+                setLastGot(null);
+                setFinished(false);
+              }}
             >
-              <button
-                onClick={() => handleSpeak(w)}
-                className="w-full p-3 pb-1 text-left"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    {w.e && <span className="text-xl">{w.e}</span>}
-                    <div>
-                      <div className="font-bold text-gray-800 text-sm">{w.w}</div>
-                      <div className="text-xs text-gray-400">
-                        {w.zh}
-                        {masteryOf(getState(), `en:${w.w}`) === 'mastered' && <span className="ml-1 text-amber-500">· 复习</span>}
-                      </div>
+              <RotateCcw size={16} className="mr-1" /> 再考一轮
+            </Button>
+          </Card>
+        ) : (
+          <Card className="p-5 space-y-4">
+            <div className="flex items-center justify-between text-xs text-slate-400">
+              <span className="font-bold">
+                {idx + 1} / {roundWords.length}
+                {masteryOf(getState(), `en:${currentQ.target.w}`) === 'mastered' && (
+                  <span className="ml-2 text-amber-600">复习 · 1⭐</span>
+                )}
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#FFF8EB] text-[#B85D00] font-extrabold border border-[#FFD07F]">
+                {currentQ.kind === 'listen_pick_word' ? '🔊 听音选词' : '👀 看词选意思'}
+              </span>
+            </div>
+
+            {currentQ.kind === 'listen_pick_word' ? (
+              <div className="text-center py-3 space-y-2.5">
+                <div className="text-sm font-extrabold text-slate-600">听读音，找出对应的英文单词：</div>
+                <button
+                  type="button"
+                  onClick={() => speak(currentQ.target.w, (msg) => setSpeakErr(msg))}
+                  className="mx-auto inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#FFF8EB] text-[#B85D00] border-2 border-[#FFD07F] border-b-4 border-b-[#FF9600] font-extrabold text-base active:translate-y-[1px]"
+                >
+                  <Volume2 size={20} /> 再听一遍
+                </button>
+                <div className="text-xs text-slate-500 font-bold">
+                  中文提示：{currentQ.target.zh}
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-2 space-y-2">
+                <div className="text-xs font-bold text-slate-400">这个单词是什么意思？</div>
+                <div className="text-4xl font-black text-slate-800 tracking-wide py-1">{currentQ.target.w}</div>
+                <button
+                  type="button"
+                  onClick={() => speak(currentQ.target.w, (msg) => setSpeakErr(msg))}
+                  className="inline-flex items-center gap-1 text-xs font-extrabold text-[#B85D00] bg-[#FFF8EB] border border-[#FFD07F] rounded-full px-3 py-1"
+                >
+                  <Volume2 size={14} /> 听发音
+                </button>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              {currentQ.options.map((opt) => {
+                const isCorrect = opt === currentQ.answer;
+                const isSelected = opt === selected;
+                let style = 'bg-slate-50 hover:bg-[#FFF8EB] border-slate-200 text-slate-800';
+                if (showResult && isCorrect) style = 'bg-emerald-50 border-emerald-400 text-emerald-700';
+                else if (showResult && isSelected && !isCorrect) style = 'bg-rose-50 border-rose-400 text-rose-700';
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    disabled={showResult}
+                    onClick={() => handleQuizSelect(opt)}
+                    className={`p-4 rounded-2xl border-2 font-black transition-all active:scale-[0.98] ${
+                      currentQ.kind === 'listen_pick_word' ? 'text-lg py-4' : 'text-base py-4'
+                    } ${style}`}
+                  >
+                    <div className="flex items-center justify-center gap-1.5">
+                      <span>{opt}</span>
+                      {showResult && isCorrect && <Check size={18} className="text-emerald-500 shrink-0" />}
+                      {showResult && isSelected && !isCorrect && <X size={18} className="text-rose-500 shrink-0" />}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {showResult && (
+              <div className="space-y-3 pt-1">
+                <div
+                  className={`rounded-2xl p-3.5 border-2 flex items-center justify-between gap-3 ${
+                    selected === currentQ.answer
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : 'bg-amber-50 border-amber-200 text-amber-900'
+                  }`}
+                >
+                  <div>
+                    <div className="text-sm font-black">
+                      {selected === currentQ.answer
+                        ? lastGot && lastGot > 0
+                          ? `🎉 认对啦！+${lastGot}⭐`
+                          : '🎉 认对啦！（今天英语星星已拿满）'
+                        : '没关系，星宝记住这个词了，过几天再考你！'}
+                    </div>
+                    <div className="text-xs mt-1 font-bold">
+                      {currentQ.target.e ? `${currentQ.target.e} ` : ''}{currentQ.target.w} · {currentQ.target.zh}
                     </div>
                   </div>
-                  <Volume2 size={16} className={`shrink-0 ${speaking === w.w ? 'text-orange-500' : 'text-gray-300'}`} />
+                  <button
+                    type="button"
+                    onClick={() => speak(currentQ.target.w, (msg) => setSpeakErr(msg))}
+                    className="p-2 rounded-xl bg-white text-[#B85D00] border border-[#FFD07F] shrink-0"
+                    aria-label="再听读音"
+                  >
+                    <Volume2 size={16} />
+                  </button>
                 </div>
-              </button>
-              <button
-                onClick={() => handleLearned(w)}
-                disabled={done}
-                className={`w-full text-[11px] py-1.5 border-t transition-colors ${
-                  done
-                    ? 'border-emerald-200 text-emerald-600 bg-emerald-50'
-                    : 'border-gray-100 text-orange-500 hover:bg-orange-50 active:bg-orange-100'
+
+                <Button
+                  className="w-full"
+                  onClick={() => {
+                    if (idx + 1 < roundWords.length) {
+                      setIdx(idx + 1);
+                      setSelected(null);
+                      setShowResult(false);
+                      setLastGot(null);
+                    } else {
+                      setFinished(true);
+                    }
+                  }}
+                >
+                  {idx + 1 < roundWords.length ? '下一题' : '完成本轮'}
+                </Button>
+              </div>
+            )}
+          </Card>
+        )
+      ) : detail && miniQ ? (
+        <Card className="p-6 text-center space-y-4">
+          <div className="text-xs font-extrabold text-[#B85D00] bg-[#FFF8EB] border border-[#FFD07F] inline-block px-3 py-1 rounded-full">
+            小考过关才算学会哦
+          </div>
+          <div className="text-4xl font-black text-slate-800 tracking-wide">{detail.w}</div>
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => speak(detail.w, (msg) => setSpeakErr(msg))}
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold px-3.5 py-1.5 rounded-full bg-[#FFF8EB] text-[#B85D00] border border-[#FFD07F]"
+            >
+              <Volume2 size={14} /> 听读音
+            </button>
+          </div>
+          <div className="text-xs text-slate-400">选出这个单词的正确中文意思：</div>
+          <div className="grid grid-cols-2 gap-3">
+            {miniQ.options.map((opt) => {
+              const isCorrect = opt === miniQ.answer;
+              const isSelected = opt === miniSelected;
+              let style = 'bg-slate-50 hover:bg-[#FFF8EB] border-slate-200 text-slate-800';
+              if (miniSelected && isCorrect) style = 'bg-emerald-50 border-emerald-400 text-emerald-700';
+              else if (miniSelected && isSelected && !isCorrect) style = 'bg-rose-50 border-rose-400 text-rose-700';
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  disabled={Boolean(miniSelected)}
+                  onClick={() => handleMiniSelect(opt)}
+                  className={`p-3.5 rounded-2xl border-2 text-base font-black transition-all ${style}`}
+                >
+                  {opt}
+                </button>
+              );
+            })}
+          </div>
+          {miniSelected ? (
+            <div className="space-y-2">
+              <div
+                className={`text-xs font-extrabold rounded-xl p-2.5 ${
+                  miniSelected === miniQ.answer
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-amber-50 text-amber-800 border border-amber-200'
                 }`}
               >
-                {done ? '✓ 已学会' : '我会读了 +2⭐'}
-              </button>
+                {miniSelected === miniQ.answer
+                  ? `🎉 过关啦！${detail.e ? `${detail.e} ` : ''}${detail.w} = ${detail.zh}${miniGot && miniGot > 0 ? `（+${miniGot}⭐）` : ''}`
+                  : `正确答案是「${detail.zh}」，再多听几遍下次一定过！`}
+              </div>
+              <Button
+                className="w-full"
+                variant="secondary"
+                onClick={() => {
+                  setDetail(null);
+                  setMiniSelected(null);
+                  setMiniGot(null);
+                }}
+              >
+                返回单词表
+              </Button>
             </div>
-          );
-        })}
-      </div>
-      <div className="flex items-center justify-between">
-        <button
-          onClick={() => setPage((p) => Math.max(0, p - 1))}
-          disabled={page === 0}
-          className="p-2 rounded-lg disabled:opacity-30"
-        >
-          <ChevronLeft size={20} className="text-gray-500" />
-        </button>
-        <span className="text-sm text-gray-400">{page + 1} / {totalPages}（共{words.length}词）</span>
-        <button
-          onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-          disabled={page >= totalPages - 1}
-          className="p-2 rounded-lg disabled:opacity-30"
-        >
-          <ChevronRight size={20} className="text-gray-500" />
-        </button>
-      </div>
+          ) : (
+            <Button
+              variant="ghost"
+              className="w-full"
+              onClick={() => {
+                setDetail(null);
+                setMiniSelected(null);
+                setMiniGot(null);
+              }}
+            >
+              返回单词表
+            </Button>
+          )}
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            {pageWords.map((w) => {
+              const done = isWordLearned(w.w);
+              return (
+                <div
+                  key={w.w}
+                  className={`rounded-xl border-2 overflow-hidden transition-all ${speaking === w.w ? 'border-orange-300 bg-orange-50' : done ? 'border-emerald-200 bg-emerald-50/50' : 'border-gray-100 bg-white'}`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleSpeak(w)}
+                    className="w-full p-3 pb-1 text-left"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        {w.e && <span className="text-xl">{w.e}</span>}
+                        <div>
+                          <div className="font-bold text-gray-800 text-sm">{w.w}</div>
+                          <div className="text-xs text-gray-400">
+                            {w.zh}
+                            {masteryOf(getState(), `en:${w.w}`) === 'mastered' && <span className="ml-1 text-amber-500">· 复习</span>}
+                          </div>
+                        </div>
+                      </div>
+                      <Volume2 size={16} className={`shrink-0 ${speaking === w.w ? 'text-orange-500' : 'text-gray-300'}`} />
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDetail(w);
+                      setMiniSelected(null);
+                      setMiniGot(null);
+                    }}
+                    className={`w-full text-[11px] font-bold py-1.5 border-t transition-colors ${
+                      done
+                        ? 'border-emerald-200 text-emerald-600 bg-emerald-50 hover:bg-emerald-100'
+                        : 'border-gray-100 text-orange-500 hover:bg-orange-50 active:bg-orange-100'
+                    }`}
+                  >
+                    {done ? '✓ 已过关 · 再考一次' : '考我一下（答对 +2⭐）'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              disabled={page === 0}
+              className="p-2 rounded-lg disabled:opacity-30"
+            >
+              <ChevronLeft size={20} className="text-gray-500" />
+            </button>
+            <span className="text-sm text-gray-400">{page + 1} / {totalPages}（共{words.length}词）</span>
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+              disabled={page >= totalPages - 1}
+              className="p-2 rounded-lg disabled:opacity-30"
+            >
+              <ChevronRight size={20} className="text-gray-500" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

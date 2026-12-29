@@ -36,6 +36,7 @@ import { shuffleAuBankOptions, type AuBankData } from '@/lib/auBank';
 import { shuffleWithSeed } from '@/lib/shuffle';
 import { STARTER_STORIES } from '@/lib/starterReading';
 import { buildCharQuizQuestion, firstWordOf } from '@/lib/charQuiz';
+import { buildWordQuizQuestion } from '@/lib/wordQuiz';
 import { grantSideIncome, weekParentIncome } from '@/lib/sideIncome';
 import type { AppState } from '@/types';
 
@@ -526,6 +527,31 @@ describe('L2 语文生字自验证与家长自由发星池护栏（2026-12-28 �
     const src = readRepoFile('src/pages/LiteracyPage.tsx');
     expect(src).not.toContain('记住了 +2⭐');
     expect(src).toContain('听音认字小考');
+  });
+
+  it('英语单词小考生成器：听音选词与看词选意思均产出 4 个无重复合法选项', () => {
+    const raw = JSON.parse(readRepoFile('public/bank_g2.json')) as {
+      WORDS: { w: string; zh: string; e: string }[];
+    };
+    const sample = raw.WORDS.slice(0, 30);
+    for (let i = 0; i < 10; i++) {
+      const target = sample[i];
+      const qListen = buildWordQuizQuestion(target, sample, 'listen_pick_word', `en:t:${i}`);
+      expect(qListen.options).toHaveLength(4);
+      expect(new Set(qListen.options).size).toBe(4);
+      expect(qListen.options).toContain(target.w);
+
+      const qZh = buildWordQuizQuestion(target, sample, 'word_pick_zh', `en:z:${i}`);
+      expect(qZh.options).toHaveLength(4);
+      expect(new Set(qZh.options).size).toBe(4);
+      expect(qZh.options).toContain(target.zh);
+    }
+  });
+
+  it('EnglishPage 废除无验证直接给星的「我会读了 +2⭐」按钮', () => {
+    const src = readRepoFile('src/pages/EnglishPage.tsx');
+    expect(src).not.toContain('我会读了 +2⭐');
+    expect(src).toContain('听音认词小考');
   });
 
   it('家长自由奖励池严格受每周 100 星上限约束', () => {
