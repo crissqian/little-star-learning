@@ -78,8 +78,15 @@ export default function App() {
   const [, setCodeError] = useState('');
   const [conflictVisible, setConflictVisible] = useState(false);
   const [eyeCareModal, setEyeCareModal] = useState(false);
+  const [learnNavOpen, setLearnNavOpen] = useState(true);
   const [islandNavOpen, setIslandNavOpen] = useState(false);
   const activeSecondsRef = useRef(0);
+
+  const navigateTo = (next: Page) => {
+    setPage(next);
+    if (learnNavItems.some((i) => i.id === next)) setLearnNavOpen(true);
+    if (islandNavItems.some((i) => i.id === next)) setIslandNavOpen(true);
+  };
 
   // 20 分钟连续活跃护眼提醒（20-20-20 护眼门槛，仅在孩子端页面可见时计时）
   useEffect(() => {
@@ -188,7 +195,7 @@ export default function App() {
 
   const renderPage = () => {
     switch (page) {
-      case 'home': return <HomePage state={state} navigate={(p) => setPage(p as Page)} onOpenParent={() => setParentMode(true)} />;
+      case 'home': return <HomePage state={state} navigate={(p) => navigateTo(p as Page)} onOpenParent={() => setParentMode(true)} />;
       case 'literacy': return state.learningTrack === 'au_naplan_y3' ? <AuLanguagePage state={state} /> : <LiteracyPage state={state} />;
       case 'reading':
         if (state.learningTrack === 'au_naplan_y3') return <AuReadingPage state={state} />;
@@ -196,12 +203,12 @@ export default function App() {
         return <ReadingPage state={state} />;
       case 'english':
         if (state.learningTrack === 'overseas_zh0') {
-          return <HomePage state={state} navigate={(p) => setPage(p as Page)} onOpenParent={() => setParentMode(true)} />;
+          return <HomePage state={state} navigate={(p) => navigateTo(p as Page)} onOpenParent={() => setParentMode(true)} />;
         }
         return state.learningTrack === 'au_naplan_y3' ? <AuWritingPage state={state} /> : <EnglishPage state={state} familyCode={getStoredFamilyCode()} />;
       case 'math':
         if (state.learningTrack === 'overseas_zh0') {
-          return <HomePage state={state} navigate={(p) => setPage(p as Page)} onOpenParent={() => setParentMode(true)} />;
+          return <HomePage state={state} navigate={(p) => navigateTo(p as Page)} onOpenParent={() => setParentMode(true)} />;
         }
         return state.learningTrack === 'au_naplan_y3' ? <AuNumeracyPage state={state} /> : <MathPage state={state} />;
       case 'au_mock': return <AuMockTestPage state={state} />;
@@ -225,7 +232,7 @@ export default function App() {
             }}
           />
         );
-      default: return <HomePage state={state} navigate={(p) => setPage(p as Page)} onOpenParent={() => setParentMode(true)} />;
+      default: return <HomePage state={state} navigate={(p) => navigateTo(p as Page)} onOpenParent={() => setParentMode(true)} />;
     }
   };
 
@@ -258,10 +265,10 @@ export default function App() {
               <div className="text-[11px] font-bold text-[#58CC02]">{trackSubtitle(lang, state.learningTrack)}</div>
             </div>
           </div>
-          <nav className="space-y-1">
+          <nav className="space-y-1.5">
             {state.learningTrack === 'au_naplan_y3' && (
               <button
-                onClick={() => setPage('au_mock')}
+                onClick={() => navigateTo('au_mock')}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-black transition-all ${
                   page === 'au_mock'
                     ? 'bg-slate-900 text-white border-2 border-slate-900'
@@ -272,63 +279,87 @@ export default function App() {
                 {lang === 'en' ? 'Online Mock Test' : 'iPad 机考模拟'}
               </button>
             )}
-            <div className="px-3 pt-1 pb-0.5 text-[11px] font-extrabold text-slate-400">
-              {lang === 'en' ? 'Daily Learning' : '每天学'}
-            </div>
-            {learnNavItems
-              .filter((item) =>
-                state.learningTrack === 'overseas_zh0'
-                  ? item.id !== 'english' && item.id !== 'math'
-                  : true,
-              )
-              .map((item) => {
-                const Icon = item.icon;
-                const active = page === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => setPage(item.id)}
-                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
-                      active
-                        ? 'bg-[#DDF4FF] text-[#118BC6] border-2 border-[#84D8FF]'
-                        : 'text-slate-600 border-2 border-transparent hover:bg-slate-100'
-                    }`}
-                  >
-                    <Icon size={18} />
-                    {trackNavLabel(lang, state.learningTrack, item.id, item.labelKey)}
-                  </button>
-                );
-              })}
 
-            <div className="pt-2">
+            {/* 一级菜单 1：每天学 */}
+            <div>
+              <button
+                type="button"
+                onClick={() => setLearnNavOpen((v) => !v)}
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold transition-all ${
+                  learnNavItems.some((i) => i.id === page)
+                    ? 'bg-slate-100 text-slate-900 border-2 border-slate-200/80'
+                    : 'text-slate-700 border-2 border-transparent hover:bg-slate-100'
+                }`}
+              >
+                <span className="flex items-center gap-3">
+                  <BookOpen size={18} />
+                  {lang === 'en' ? 'Daily Learning' : '每天学'}
+                </span>
+                {learnNavOpen ? <ChevronUp size={16} className="text-slate-400" /> : <ChevronDown size={16} className="text-slate-400" />}
+              </button>
+              {learnNavOpen && (
+                <div className="mt-1 ml-3 pl-2.5 border-l-2 border-slate-100 space-y-0.5">
+                  {learnNavItems
+                    .filter((item) =>
+                      state.learningTrack === 'overseas_zh0'
+                        ? item.id !== 'english' && item.id !== 'math'
+                        : true,
+                    )
+                    .map((item) => {
+                      const Icon = item.icon;
+                      const active = page === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          onClick={() => navigateTo(item.id)}
+                          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-bold transition-all ${
+                            active
+                              ? 'bg-[#DDF4FF] text-[#118BC6] border-2 border-[#84D8FF]'
+                              : 'text-slate-600 border-2 border-transparent hover:bg-slate-100'
+                          }`}
+                        >
+                          <Icon size={16} />
+                          {trackNavLabel(lang, state.learningTrack, item.id, item.labelKey)}
+                        </button>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+
+            {/* 一级菜单 2：小岛乐园 */}
+            <div>
               <button
                 type="button"
                 onClick={() => setIslandNavOpen((v) => !v)}
-                className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-extrabold text-slate-400 hover:text-slate-600"
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-extrabold transition-all ${
+                  islandNavItems.some((i) => i.id === page)
+                    ? 'bg-slate-100 text-slate-900 border-2 border-slate-200/80'
+                    : 'text-slate-700 border-2 border-transparent hover:bg-slate-100'
+                }`}
               >
-                <span>{lang === 'en' ? 'Island & Rewards' : '小岛乐园'}</span>
-                {islandNavOpen || islandNavItems.some((i) => i.id === page) ? (
-                  <ChevronUp size={14} />
-                ) : (
-                  <ChevronDown size={14} />
-                )}
+                <span className="flex items-center gap-3">
+                  <PawPrint size={18} />
+                  {lang === 'en' ? 'Island & Rewards' : '小岛乐园'}
+                </span>
+                {islandNavOpen ? <ChevronUp size={16} className="text-slate-400" /> : <ChevronDown size={16} className="text-slate-400" />}
               </button>
-              {(islandNavOpen || islandNavItems.some((i) => i.id === page)) && (
-                <div className="space-y-1 mt-1">
+              {islandNavOpen && (
+                <div className="mt-1 ml-3 pl-2.5 border-l-2 border-slate-100 space-y-0.5">
                   {islandNavItems.map((item) => {
                     const Icon = item.icon;
                     const active = page === item.id;
                     return (
                       <button
                         key={item.id}
-                        onClick={() => setPage(item.id)}
-                        className={`w-full flex items-center gap-3 px-3.5 py-2 rounded-2xl text-sm font-bold transition-all ${
+                        onClick={() => navigateTo(item.id)}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-bold transition-all ${
                           active
                             ? 'bg-[#DDF4FF] text-[#118BC6] border-2 border-[#84D8FF]'
                             : 'text-slate-600 border-2 border-transparent hover:bg-slate-100'
                         }`}
                       >
-                        <Icon size={17} />
+                        <Icon size={16} />
                         {trackNavLabel(lang, state.learningTrack, item.id, item.labelKey)}
                       </button>
                     );
@@ -337,13 +368,14 @@ export default function App() {
               )}
             </div>
 
-            <div className="pt-2 border-t border-slate-100">
+            {/* 一级菜单 3：我的 */}
+            <div>
               <button
-                onClick={() => setPage('profile')}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
+                onClick={() => navigateTo('profile')}
+                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-extrabold transition-all ${
                   page === 'profile'
                     ? 'bg-[#DDF4FF] text-[#118BC6] border-2 border-[#84D8FF]'
-                    : 'text-slate-600 border-2 border-transparent hover:bg-slate-100'
+                    : 'text-slate-700 border-2 border-transparent hover:bg-slate-100'
                 }`}
               >
                 <User size={18} />
