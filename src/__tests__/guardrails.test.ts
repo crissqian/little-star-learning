@@ -278,7 +278,7 @@ describe('L2 题库 JSON 完整性校验', () => {
       SENTENCES: { en: string; cn: string }[];
     };
 
-    expect(data.MATH.length).toBeGreaterThanOrEqual(120);
+    expect(data.MATH.length).toBeGreaterThanOrEqual(143);
     expect(new Set(data.MATH.map((m) => m.id)).size).toBe(data.MATH.length);
     for (const m of data.MATH) {
       if (m.gate) {
@@ -290,7 +290,7 @@ describe('L2 题库 JSON 完整性校验', () => {
       }
     }
 
-    expect(data.LOGIC.length).toBeGreaterThanOrEqual(46);
+    expect(data.LOGIC.length).toBeGreaterThanOrEqual(52);
     for (const item of data.LOGIC) {
       expect(item.o).toContain(item.a);
     }
