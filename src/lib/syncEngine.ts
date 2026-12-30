@@ -43,6 +43,7 @@ let currentDevice = '';
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 let listeners: Array<(s: AppState) => void> = [];
 let isSyncing = false;
+let pendingPush = false;
 let conflictHandler: ConflictHandler | null = null;
 let conflictBanner = false;
 let initError = '';
@@ -211,7 +212,7 @@ export async function pullFromCloud(): Promise<boolean> {
     const lr = extractRpc(data);
     const hasPayload = !!lr.payload && Object.keys(lr.payload).length > 0;
     const remoteRev = lr.rev || 0;
-    if (hasPayload && remoteRev > currentRev) {
+    if (hasPayload && remoteRev > currentRev && !pendingPush) {
       const remote = mergePayload(code, lr.payload);
       remote.rev = remoteRev;
       currentState = remote;
@@ -225,6 +226,10 @@ export async function pullFromCloud(): Promise<boolean> {
     return false;
   } finally {
     isSyncing = false;
+    if (pendingPush) {
+      pendingPush = false;
+      void pushToCloud();
+    }
   }
 }
 
@@ -426,12 +431,16 @@ export async function initState(familyCode: string): Promise<AppState> {
   } finally {
     isSyncing = false;
     notifyListeners();
+    if (pendingPush) {
+      pendingPush = false;
+      void pushToCloud();
+    }
   }
 }
 
 // ---- Update state (called by UI) ----
 
-export function updateState(updater: (s: AppState) => void): void {
+export function updateState(updater: (s: AppState) => void, options?: { immediate?: boolean }): void {
   if (!currentState) return;
   const prevAnswered = currentState.answerRecords.reduce((n, r) => n + r.correct + r.wrong, 0);
   const draft: AppState = JSON.parse(JSON.stringify(currentState));
@@ -439,7 +448,7 @@ export function updateState(updater: (s: AppState) => void): void {
   currentState = draft;
   saveLocalCache(draft);
   notifyListeners();
-  scheduleCloudSync();
+  scheduleCloudSync(options?.immediate);
 
   if (draft.familyCode !== GUEST_FAMILY_CODE) {
     const nowAnswered = draft.answerRecords.reduce((n, r) => n + r.correct + r.wrong, 0);
@@ -457,15 +466,34 @@ export function updateState(updater: (s: AppState) => void): void {
 
 // ---- Debounced cloud sync ----
 
-function scheduleCloudSync() {
-  if (debounceTimer) clearTimeout(debounceTimer);
+function scheduleCloudSync(immediate = false) {
+  if (debounceTimer) {
+    clearTimeout(debounceTimer);
+    debounceTimer = null;
+  }
+  if (immediate) {
+    void pushToCloud();
+    return;
+  }
   debounceTimer = setTimeout(() => {
+    debounceTimer = null;
     void pushToCloud();
   }, SYNC_DEBOUNCE_MS);
 }
 
+export function flushPendingSync(): void {
+  if (!debounceTimer) return;
+  clearTimeout(debounceTimer);
+  debounceTimer = null;
+  void pushToCloud();
+}
+
 async function pushToCloud(): Promise<void> {
-  if (!currentState || isSyncing || currentState.familyCode === GUEST_FAMILY_CODE) return;
+  if (!currentState || currentState.familyCode === GUEST_FAMILY_CODE) return;
+  if (isSyncing) {
+    pendingPush = true;
+    return;
+  }
   isSyncing = true;
 
   try {
@@ -511,6 +539,10 @@ async function pushToCloud(): Promise<void> {
     // Silent — will retry on next change
   } finally {
     isSyncing = false;
+    if (pendingPush) {
+      pendingPush = false;
+      void pushToCloud();
+    }
   }
 }
 

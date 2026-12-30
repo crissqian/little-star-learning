@@ -1,12 +1,12 @@
 import type { AppState, UiLang, LearningTrack } from '@/types';
 import { Card } from '@/components/ui';
 import { updateState } from '@/lib/syncEngine';
-import { getUiLang, t, TRACK_IDS, TRACK_META, trackLabel } from '@/lib/i18n';
+import { getUiLang, t, TRACK_IDS, TRACK_META, trackLabel, nextUiLangForTrack } from '@/lib/i18n';
 import { Languages, Compass, Check } from 'lucide-react';
 
 /**
  * 界面语言 + 学习轨道切换卡片。
- * 我的页与家长端共用；切换后通过 updateState 走现有本地缓存 + 云端同步，实时生效。
+ * 我的页与家长端共用；切换后立即触发云端同步，避免刷新后被云端旧轨道覆盖。
  */
 export function LocaleTrackSettings({ state }: { state: AppState }) {
   const lang = getUiLang(state);
@@ -14,19 +14,23 @@ export function LocaleTrackSettings({ state }: { state: AppState }) {
 
   const setLang = (next: UiLang) => {
     if (next === lang) return;
-    updateState((s) => {
-      s.uiLang = next;
-    });
+    updateState(
+      (s) => {
+        s.uiLang = next;
+      },
+      { immediate: true },
+    );
   };
 
   const setTrack = (next: LearningTrack) => {
     if (next === track) return;
-    updateState((s) => {
-      s.learningTrack = next;
-      if (next === 'au_naplan_y3' && (s.uiLang ?? 'zh') === 'zh') {
-        s.uiLang = 'en';
-      }
-    });
+    updateState(
+      (s) => {
+        s.learningTrack = next;
+        s.uiLang = nextUiLangForTrack(next, s.uiLang ?? 'zh');
+      },
+      { immediate: true },
+    );
   };
 
   return (

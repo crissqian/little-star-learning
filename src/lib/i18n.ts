@@ -1104,6 +1104,12 @@ export function isPilotTrack(track?: LearningTrack): boolean {
   return track === 'overseas_zh0';
 }
 
+export function nextUiLangForTrack(next: LearningTrack, current: UiLang): UiLang {
+  if (next === 'au_naplan_y3') return 'en';
+  if (next === 'cn_g2') return 'zh';
+  return current;
+}
+
 /* ==========================================================================
  * 第 2 轮补齐：系统内置内容的「显示层英文映射」（按 id，不改存档数据）
  * ========================================================================== */

@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import type { AppState } from '@/types';
 import { todayStr } from '@/lib/defaultState';
 import { weekLabel } from '@/lib/defaultState';
-import { subscribeState, initState, getStoredFamilyCode, setConflictHandler, updateState, peekLocalCache, pullFromCloud } from '@/lib/syncEngine';
+import { subscribeState, initState, getStoredFamilyCode, setConflictHandler, updateState, peekLocalCache, pullFromCloud, flushPendingSync } from '@/lib/syncEngine';
 import { settleDaily } from '@/lib/dailySettle';
 import { recordItem, correctTodayCount, masteryOf } from '@/lib/itemMemory';
 
@@ -83,6 +83,7 @@ export function useAppState(): [AppState | null, (updater: (s: AppState) => void
     };
     document.addEventListener('visibilitychange', pull);
     window.addEventListener('focus', pull);
+    window.addEventListener('pagehide', flushPendingSync);
 
     // Conflict handler — cloud wins, banner shown by App
     setConflictHandler(() => {
@@ -95,6 +96,7 @@ export function useAppState(): [AppState | null, (updater: (s: AppState) => void
       unsub();
       document.removeEventListener('visibilitychange', pull);
       window.removeEventListener('focus', pull);
+      window.removeEventListener('pagehide', flushPendingSync);
     };
   }, [initTick]);
 
