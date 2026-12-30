@@ -43,6 +43,8 @@ import {
   cleanSpotFixSentence,
 } from '@/lib/englishSpotFix';
 import { grantSideIncome, weekParentIncome } from '@/lib/sideIncome';
+import { isAdvancedMath, pickMathRound } from '@/lib/mathPicker';
+import type { BankReading } from '@/lib/bank';
 import type { AppState } from '@/types';
 
 const ROOT = resolve(__dirname, '../..');
@@ -596,5 +598,24 @@ describe('L2 语文生字自验证与家长自由发星池护栏（2026-12-28 �
     expect(grantSideIncome(mockState, 'parent', 10, '超额测试', '2026-12-28')).toBe(0);
     expect(mockState.stars).toBe(WEEKLY_PARENT_STAR_CAP);
     expect(weekParentIncome(mockState, '2026-W53')).toBe(WEEKLY_PARENT_STAR_CAP);
+  });
+
+  it('数学应用题抽题器必须覆盖高阶/私立易错题池，严禁锁死在前 5 个基础分类', () => {
+    const raw = readRepoFile('public/bank_g2.json');
+    const data = JSON.parse(raw) as { MATH: BankReading[] };
+    const advPool = data.MATH.filter(isAdvancedMath);
+    expect(advPool.length).toBeGreaterThanOrEqual(71);
+
+    const mixedRound = pickMathRound(data.MATH, 'mixed', 5);
+    expect(mixedRound).toHaveLength(5);
+    expect(mixedRound.filter(isAdvancedMath).length).toBeGreaterThanOrEqual(3);
+
+    const advRound = pickMathRound(data.MATH, 'advanced', 5);
+    expect(advRound).toHaveLength(5);
+    expect(advRound.every(isAdvancedMath)).toBe(true);
+
+    const basicRound = pickMathRound(data.MATH, 'basic', 5);
+    expect(basicRound).toHaveLength(5);
+    expect(basicRound.every((q) => !isAdvancedMath(q))).toBe(true);
   });
 });

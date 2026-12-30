@@ -11,7 +11,13 @@ import type { AppState } from '@/types';
 import { todayStr } from '@/lib/defaultState';
 import { loadBank, peekBank, type BankPlay, type BankReading } from '@/lib/bank';
 import { STAR_VALUE_MAIN, STAR_VALUE_REVIEW, FAST_READ_SECONDS } from '@/lib/economy';
-import { masteryOf, pickByPriority } from '@/lib/itemMemory';
+import { masteryOf } from '@/lib/itemMemory';
+import {
+  BASE_WORD_CATS,
+  isAdvancedMath,
+  pickMathRound,
+  type MathDifficultyMode,
+} from '@/lib/mathPicker';
 import { splitClauses, saveReadSeconds, avgReadSeconds } from '@/lib/text';
 import { Calculator, RotateCcw, Delete, BookOpenText, Check } from 'lucide-react';
 
@@ -185,28 +191,14 @@ export function MathPage({ state }: { state: AppState }) {
  * 所以这里只给选择题，不给孩子键盘——键盘会把她推回「见数就算」。
  * 每道题答完都讲一句 why，答错也知道错在哪。
  */
-const WORD_CATS = ['两步应用', '逆向', '搭配', '时间与长度', '数感'];
+const WORD_CATS = [...BASE_WORD_CATS];
 const WORD_ROUND = 5;
 
-function pickRound(pool: BankReading[], cats: string[] = WORD_CATS, roundSize = WORD_ROUND): BankReading[] {
-  // 每一类各取一题：一轮里换着角度想，不让她连着做五道同型。
-  // 类内部不再随机抽，而是挑「最该做的那道」——没做过 > 做错过 > 还没掌握。
-  const byCat: Record<string, BankReading[]> = {};
-  for (const q of pool) {
-    const cat = q.lv || cats[0] || '两步应用';
-    (byCat[cat] ?? (byCat[cat] = [])).push(q);
-  }
-  const picked: BankReading[] = [];
-  for (const cat of cats) {
-    const list = byCat[cat];
-    if (list?.length) picked.push(pickByPriority(list, (q) => `m:${q.id}`, 1)[0]);
-  }
-  const rest = pool.filter((q) => !picked.includes(q));
-  if (picked.length < roundSize) {
-    picked.push(...pickByPriority(rest, (q) => `m:${q.id}`, roundSize - picked.length));
-  }
-  return picked.filter(Boolean).slice(0, roundSize);
-}
+const DIFFICULTY_MODES: { id: MathDifficultyMode; label: string; desc: string }[] = [
+  { id: 'mixed', label: '🎯 综合混练', desc: '每轮 3 道易错拔高 + 2 道基础巩固' },
+  { id: 'advanced', label: '🔥 易错拔高', desc: '纯刷私立易错与高阶思维拉分题' },
+  { id: 'basic', label: '🌱 基础夯实', desc: '五类基础应用题稳扎稳打' },
+];
 
 /**
  * 搭配类的卡片互动：真的用手配一遍，而不是选一个数字。
@@ -312,13 +304,14 @@ export interface WordTabProps {
 export function WordTab({
   state,
   itemsOverride,
-  cats = WORD_CATS,
+  cats,
   roundSize = WORD_ROUND,
   title = '应用题闯关',
   subtitle = '先逐句读题、再说清先算哪一步，最后才出选项',
-  footerNote = '每轮 5 题，五个角度各一题；搭配类是用卡片自己配，不是选答案',
+  footerNote = '每轮 5 题，支持按难度自由切换；搭配类是用卡片自己配，不是选答案',
 }: WordTabProps) {
   const [pool, setPool] = useState<BankReading[] | null>(() => itemsOverride ?? null);
+  const [mode, setMode] = useState<MathDifficultyMode>('mixed');
   /** 每道题这一轮值几星：已经掌握的题只给复习价 */
   const [prices, setPrices] = useState<Record<string, number>>({});
   const [round, setRound] = useState<BankReading[]>([]);
@@ -338,8 +331,8 @@ export function WordTab({
   const [fastRead, setFastRead] = useState(false);
   const [showLabDrawer, setShowLabDrawer] = useState(false);
 
-  const begin = (p: BankReading[]) => {
-    const picked = pickRound(p, cats, roundSize);
+  const begin = (p: BankReading[], chosenMode: MathDifficultyMode = mode) => {
+    const picked = pickMathRound(p, chosenMode, roundSize, cats);
     const priceMap: Record<string, number> = {};
     picked.forEach((q) => {
       priceMap[q.id] = masteryOf(state, `m:${q.id}`) === 'mastered' ? STAR_VALUE_REVIEW : STAR_VALUE_MAIN;
@@ -406,6 +399,8 @@ export function WordTab({
       );
     }
     const lastAvg = avgReadSeconds(pool.map((x) => x.id));
+    const advCount = pool.filter(isAdvancedMath).length;
+    const baseCats = cats ?? WORD_CATS;
     return (
       <div className="space-y-3">
         <Card className="p-5">
@@ -419,7 +414,40 @@ export function WordTab({
             </div>
           </div>
         </Card>
-        {cats.map((cat) => {
+
+        {!cats && advCount > 0 && (
+          <div className="grid grid-cols-3 gap-2">
+            {DIFFICULTY_MODES.map((m) => {
+              const active = mode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  onClick={() => setMode(m.id)}
+                  className={`text-left p-3 rounded-2xl border-2 transition-all ${
+                    active
+                      ? 'bg-[#F5E8FF] border-[#A855F7] text-[#6B21A8] shadow-sm'
+                      : 'bg-white border-slate-200 text-slate-600 hover:border-[#D8B4FE]'
+                  }`}
+                >
+                  <div className="text-xs font-extrabold">{m.label}</div>
+                  <div className="text-[11px] opacity-80 mt-0.5 leading-snug">{m.desc}</div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {!cats && advCount > 0 && mode !== 'basic' && (
+          <div className="flex items-center justify-between bg-gradient-to-r from-[#F5E8FF] to-[#FFF5CC] border border-[#E9D5FF] rounded-2xl px-4 py-3 shadow-sm">
+            <div>
+              <div className="text-sm font-extrabold text-[#6B21A8]">🔥 私立易错与高阶思维题库</div>
+              <div className="text-[11px] text-[#7E22CE]/80 mt-0.5">错中求解 · 移多补少 · 对折倒推 · 周期余数 · 分类讨论 · 图形推理</div>
+            </div>
+            <span className="text-xs font-extrabold text-[#7E22CE] bg-white/80 px-2.5 py-1 rounded-full whitespace-nowrap">{advCount} 题</span>
+          </div>
+        )}
+
+        {mode !== 'advanced' && baseCats.map((cat) => {
           const n = pool.filter((q) => q.lv === cat).length;
           return (
             <div key={cat} className="flex items-center justify-between bg-white rounded-2xl px-4 py-3 shadow-sm">
@@ -434,7 +462,9 @@ export function WordTab({
             上次读题平均 <b>{lastAvg}</b> 秒{lastAvg < 15 ? '（偏快，可能在猜）' : '（读进去了）'}
           </div>
         )}
-        <Button className="w-full" onClick={() => begin(pool)}>开始</Button>
+        <Button className="w-full" onClick={() => begin(pool, mode)}>
+          {mode === 'advanced' ? '开始挑战易错拔高（5 题）' : mode === 'basic' ? '开始基础夯实（5 题）' : '开始综合混练（5 题）'}
+        </Button>
       </div>
     );
   }
