@@ -40,7 +40,7 @@ export function ParentRulesGuideCard() {
               星星奖励机制规则
             </div>
             <div className="text-[11px] font-medium text-slate-500">
-              每周硬顶 {WEEKLY_TOTAL_STAR_CAP}⭐ · 四大星星池与防偏科规则
+              每周硬顶 {WEEKLY_TOTAL_STAR_CAP}⭐ · 星星池、防偏科与周报「新掌握」口径
             </div>
           </div>
         </button>
@@ -99,6 +99,15 @@ export function ParentRulesGuideCard() {
             <p className="text-[11px] text-slate-600">
               语文生字默认「听音找字 / 看字选拼音」自动小考过关才给星，答错自动朗读并记入跨天复习；阅读有逐句点读闸门、数学有审题闸门；连续使用 20 分钟自动弹护眼休息。
             </p>
+          </div>
+
+          <div className="space-y-1">
+            <div className="font-extrabold text-slate-800">4. 周报里「新掌握」怎么算？（做对一次不算会）</div>
+            <ul className="space-y-1 text-[11px] text-slate-600">
+              <li>• <b>跨天连对 ≥ 2 次才算掌握</b>：第一次答对只算「练习中」，同一天连对 2 次也不算；必须隔一天再遇到并答对，才正式计入「已掌握」。</li>
+              <li>• <b>只算本周首次达标</b>：复习以前已经掌握的老题不会重复计入「新掌握」；若曾经掌握的题后来做错了，记录会清零，需重新跨天连对 2 次。</li>
+              <li>• <b>前期数字偏少是正常的</b>：刚做完一批新题时都还在「练习中」，过几天系统抽出来复习再答对时，「新掌握」就会成批涨上去。</li>
+            </ul>
           </div>
         </div>
       )}

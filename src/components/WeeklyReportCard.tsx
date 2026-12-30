@@ -173,7 +173,7 @@ function drawReport(canvas: HTMLCanvasElement, report: WeeklyReport, childName: 
 
   // 底部
   const footY = H - 64;
-  text(ctx, `数据截至 ${report.weekEnd}`, PAD, footY, 26, '#94A3B8', 500);
+  text(ctx, `数据截至 ${report.asOf}`, PAD, footY, 26, '#94A3B8', 500);
   text(ctx, '每天 20 分钟 · 一天不断', W - PAD, footY, 26, '#B45309', 700, 'right');
 }
 

@@ -43,6 +43,7 @@ import {
   cleanSpotFixSentence,
 } from '@/lib/englishSpotFix';
 import { grantSideIncome, weekParentIncome } from '@/lib/sideIncome';
+import { buildWeeklyReport } from '@/lib/weeklyReport';
 import { isAdvancedMath, pickMathRound } from '@/lib/mathPicker';
 import type { BankReading } from '@/lib/bank';
 import type { AppState } from '@/types';
@@ -617,5 +618,21 @@ describe('L2 语文生字自验证与家长自由发星池护栏（2026-12-28 �
     const basicRound = pickMathRound(data.MATH, 'basic', 5);
     expect(basicRound).toHaveLength(5);
     expect(basicRound.every((q) => !isAdvancedMath(q))).toBe(true);
+  });
+
+  it('周报数据截至日期严禁显示未来的周日，且家长规则卡须说明「新掌握」跨天口径', () => {
+    const mockState = { answerRecords: [], itemLog: {} } as unknown as AppState;
+    const report = buildWeeklyReport(mockState, new Date(2026, 11, 30, 18, 0, 0));
+    expect(report.weekStart).toBe('2026-12-28');
+    expect(report.weekEnd).toBe('2027-01-03');
+    expect(report.asOf).toBe('2026-12-30');
+
+    const cardCode = readRepoFile('src/components/WeeklyReportCard.tsx');
+    expect(cardCode).toContain('数据截至 ${report.asOf}');
+    expect(cardCode).not.toContain('数据截至 ${report.weekEnd}');
+
+    const guideCode = readRepoFile('src/components/ParentRulesAndBonus.tsx');
+    expect(guideCode).toContain('新掌握');
+    expect(guideCode).toContain('跨天连对');
   });
 });

@@ -32,6 +32,7 @@ export interface SubjectWeekStat {
 export interface WeeklyReport {
   weekStart: string;
   weekEnd: string;
+  asOf: string;
   weekText: string;
   activeDays: number;
   totalAnswered: number;
@@ -86,6 +87,7 @@ export function buildWeeklyReport(state: AppState, now: Date = new Date()): Week
   const today = ymd(now);
   const weekStart = startOfWeek(today);
   const weekEnd = addDays(weekStart, 6);
+  const asOf = today < weekEnd ? today : weekEnd;
 
   const inWeek = (d: string) => d >= weekStart && d <= weekEnd;
 
@@ -159,6 +161,7 @@ export function buildWeeklyReport(state: AppState, now: Date = new Date()): Week
   return {
     weekStart,
     weekEnd,
+    asOf,
     weekText: `${mdText(weekStart)} – ${mdText(weekEnd)}`,
     activeDays: weekRecords.length,
     totalAnswered: wk.t,
