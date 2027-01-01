@@ -14,6 +14,7 @@ import {
   blankOutSentence,
   allPhonicsUnits,
   allPhonicsWords,
+  isSameSoundUnit,
   type PhonicsQuizKind,
 } from '@/lib/phonics';
 
@@ -198,6 +199,52 @@ describe('自然拼读 3.0 题型生成器', () => {
       expect(q.answer).not.toBe(u.words[0].w);
       for (const opt of q.options) {
         expect(q.optionChunks?.[opt]).toBeDefined();
+      }
+    }
+  });
+
+  it('找不同音：跨 30 个 seed 不会抽到禁用课或同音课（如 a-e vs ai-ay、o-e vs oa-ow）', () => {
+    const eligibleUnits = units.filter((x) => x.oddSoundEligible !== false);
+    for (const u of eligibleUnits) {
+      for (let s = 0; s < 30; s += 1) {
+        const q = buildQuestion('odd_sound', u, u.words[s % u.words.length], stages, `same:${s}`);
+        const answerUnit = units.find((cand) => cand.words.some((w) => w.w === q.answer));
+        expect(answerUnit, `${u.id} 的答案 ${q.answer} 未找到所属单元`).toBeDefined();
+        expect(answerUnit!.id, `${u.id} 的答案不该来自本课`).not.toBe(u.id);
+        expect(
+          answerUnit!.oddSoundEligible,
+          `${u.id} 的找不同音不该抽到禁用课 ${answerUnit!.id}`,
+        ).not.toBe(false);
+        expect(
+          isSameSoundUnit(u.id, answerUnit!.id),
+          `${u.id} 的找不同音不该抽到同音课 ${answerUnit!.id}（${q.answer}）`,
+        ).toBe(false);
+      }
+    }
+  });
+
+  it('最小对立对不包含同音词或同形异音词', () => {
+    const forbiddenPairs = new Set(
+      [
+        ['sun', 'son'],
+        ['read', 'red'],
+        ['sea', 'see'],
+        ['two', 'to'],
+        ['one', 'won'],
+        ['buy', 'by'],
+        ['right', 'write'],
+        ['hear', 'here'],
+        ['meat', 'meet'],
+        ['sail', 'sale'],
+        ['tail', 'tale'],
+        ['mail', 'male'],
+        ['flower', 'flour'],
+      ].map(([a, b]) => [a, b].sort().join('/')),
+    );
+    for (const u of units) {
+      for (const [a, b] of u.minimalPairs) {
+        const key = [a, b].sort().join('/');
+        expect(forbiddenPairs.has(key), `${u.id} 存在同音/异音辨音对 ${a}/${b}`).toBe(false);
       }
     }
   });

@@ -610,7 +610,9 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
                       <span className="text-xs font-extrabold whitespace-nowrap">{sub.label}</span>
                       {starLeft && (
                         <span className="text-[10px] font-extrabold bg-white/25 rounded-full px-1.5 py-0.5 whitespace-nowrap">
-                          {starLeft.left > 0 ? `还有 ${starLeft.left}/${starLeft.cap}⭐` : '今天拿满 ✓'}
+                          {starLeft.left > 0
+                            ? (lang === 'en' ? `${starLeft.left}/${starLeft.cap}⭐ left` : `还有 ${starLeft.left}/${starLeft.cap}⭐`)
+                            : (lang === 'en' ? 'Full ✓' : '今天拿满 ✓')}
                         </span>
                       )}
                     </button>

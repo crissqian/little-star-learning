@@ -212,7 +212,7 @@ export const PHONICS_STAGES: PhonicsStage[] = [
         ruleTip: 'u 在中间发 /ʌ/，太阳 sun、跑步 run、小虫子 bug 都用它！',
         familySuffix: 'un',
         familyHeads: ['s', 'r', 'f', 'b'],
-        minimalPairs: [['sun', 'son'], ['run', 'ran'], ['nut', 'net'], ['cup', 'cap'], ['bug', 'bag']],
+        minimalPairs: [['sun', 'sin'], ['run', 'ran'], ['nut', 'net'], ['cup', 'cap'], ['bug', 'bag']],
         sentences: [
           { text: 'I run to the bus.', zh: '我跑向公交车。', target: 'bus' },
           { text: 'The sun is up.', zh: '太阳升起来了。', target: 'sun' },
@@ -530,7 +530,7 @@ export const PHONICS_STAGES: PhonicsStage[] = [
         id: 'ee-ea',
         pattern: 'ee / ea 发音 /iː/',
         ruleTip: '两个好朋友 ee 和 ea 在一起，通常像微笑一样发长音 /iː/！',
-        minimalPairs: [['bee', 'bay'], ['tree', 'tray'], ['leaf', 'leap'], ['read', 'red'], ['sea', 'say'], ['sleep', 'slip']],
+        minimalPairs: [['bee', 'bay'], ['tree', 'tray'], ['leaf', 'leap'], ['meat', 'mat'], ['sea', 'say'], ['sleep', 'slip']],
         sentences: [
           { text: 'I see a bee in the tree.', zh: '我看到树上有只蜜蜂。', target: 'bee' },
           { text: 'I read by the sea.', zh: '我在海边读书。', target: 'sea' },
@@ -821,7 +821,7 @@ export const PHONICS_STAGES: PhonicsStage[] = [
           { w: 'candy', zh: '糖果', e: '🍬', chunks: ['cand', 'y'], focusIdx: 1 },
           { w: 'funny', zh: '好笑的', e: '😂', chunks: ['funn', 'y'], focusIdx: 1 },
           { w: 'puppy', zh: '小狗', e: '🐶', chunks: ['pupp', 'y'], focusIdx: 1 },
-          { w: 'baby', zh: '宝宝', e: '👶', chunks: ['bab', 'y'], focusIdx: 1 },
+          { w: 'baby', zh: '宝宝', e: '👶', chunks: ['ba', 'b', 'y'], focusIdx: 2 },
           { w: 'windy', zh: '有风的', e: '🌬️', chunks: ['wind', 'y'], focusIdx: 1 },
           { w: 'rainy', zh: '下雨的', e: '🌧️', chunks: ['rain', 'y'], focusIdx: 1 },
         ],

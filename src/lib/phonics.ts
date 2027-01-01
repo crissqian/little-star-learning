@@ -40,6 +40,16 @@ export function focusChunkOf(word: PhonicsWord): string {
   return word.chunks[word.focusIdx];
 }
 
+/** 拼写不同但发音相同的课组，「找不同音」题里不能互相拿来当干扰项 */
+export const SAME_SOUND_UNIT_GROUPS: string[][] = [
+  ['a-e', 'ai-ay'],
+  ['o-e', 'oa-ow'],
+];
+
+export function isSameSoundUnit(a: string, b: string): boolean {
+  return SAME_SOUND_UNIT_GROUPS.some((g) => g.includes(a) && g.includes(b));
+}
+
 export function allPhonicsUnits(stages: PhonicsStage[] = PHONICS_STAGES): PhonicsUnit[] {
   return stages.flatMap((s) => s.units);
 }
@@ -340,7 +350,9 @@ export function buildQuestion(
         unit.words.filter((x) => x.w !== word.w),
         `${seed}:os:${word.w}`,
       ).slice(0, 1);
-      const otherUnits = allPhonicsUnits(stages).filter((u) => u.id !== unit.id);
+      const otherUnits = allPhonicsUnits(stages).filter(
+        (u) => u.id !== unit.id && u.oddSoundEligible !== false && !isSameSoundUnit(u.id, unit.id),
+      );
       const otherWords = shuffleWithSeed(
         otherUnits.flatMap((u) => u.words),
         `${seed}:osw:${word.w}`,

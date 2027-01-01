@@ -32,7 +32,7 @@ export function SightWordsView({ onEarn }: { onEarn: (stars: number) => void }) 
 
   const speak = (text: string, rate = 0.76) => speakText(text, { lang: 'en', rate });
 
-  const knownCount = SIGHT_WORDS.filter((w) => Boolean(getState()?.itemLog?.[`sw:${w.w}`])).length;
+  const knownCount = SIGHT_WORDS.filter((w) => (getState()?.itemLog?.[`sw:${w.w}`]?.c ?? 0) > 0).length;
   const slot = slotStarStatus(getState(), 'english').find((s) => s.key === 'phonics');
 
   const start = () => {
@@ -46,6 +46,7 @@ export function SightWordsView({ onEarn }: { onEarn: (stars: number) => void }) 
     setCorrectCount(0);
     setEarnedStars(0);
     setDone(false);
+    if (qs[0]?.kind === 'listen') speak(qs[0].word.w);
   };
 
   const judge = (opt: string) => {
@@ -266,7 +267,7 @@ export function SightWordsView({ onEarn }: { onEarn: (stars: number) => void }) 
 
       <div className="grid grid-cols-2 gap-2">
         {SIGHT_WORDS.map((w) => {
-          const known = Boolean(getState()?.itemLog?.[`sw:${w.w}`]);
+          const known = (getState()?.itemLog?.[`sw:${w.w}`]?.c ?? 0) > 0;
           return (
             <button
               key={w.w}

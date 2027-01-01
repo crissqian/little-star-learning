@@ -38,7 +38,7 @@ export { PHONICS_STAGES } from '@/lib/phonics';
 function isPhonicsUnitDone(unit: PhonicsUnit): boolean {
   const log = getState()?.itemLog;
   if (!log || unit.words.length === 0) return false;
-  return unit.words.every((w) => Boolean(log[`ph:${w.w}`]));
+  return unit.words.every((w) => (log[`ph:${w.w}`]?.c ?? 0) > 0);
 }
 
 interface QuizState {
@@ -148,7 +148,7 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
 
   const allUnits = PHONICS_STAGES.flatMap((s) => s.units);
   const learnedUnits = allUnits.filter((u) =>
-    u.words.some((w) => Boolean(getState()?.itemLog?.[`ph:${w.w}`])),
+    u.words.some((w) => (getState()?.itemLog?.[`ph:${w.w}`]?.c ?? 0) > 0),
   );
 
   const openUnit = (unit: PhonicsUnit) => {
@@ -636,8 +636,8 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
   /* ---------------- 单元学习页 ---------------- */
   if (selectedUnit) {
     const curWord = selectedUnit.words[wordIdx];
-    const learnedCount = selectedUnit.words.filter((w) =>
-      Boolean(getState()?.itemLog?.[`ph:${w.w}`]),
+    const learnedCount = selectedUnit.words.filter(
+      (w) => (getState()?.itemLog?.[`ph:${w.w}`]?.c ?? 0) > 0,
     ).length;
 
     return (
@@ -1002,7 +1002,7 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
       })()}
 
       {/* ③.5 本阶小故事：从「词」走到「一段话」 */}
-      <PhonicsStoryCard stage={selectedStage} onEarn={onEarn} />
+      <PhonicsStoryCard key={selectedStage.id} stage={selectedStage} onEarn={onEarn} />
 
       {/* ④ 混合闯关：进阶得星路，放在课程列表下面 */}
       {learnedUnits.length >= 2 && (
@@ -1018,7 +1018,7 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
                 </span>
               </div>
               <div className="text-xs font-bold text-slate-500 mt-0.5">
-                从学过的 {learnedUnits.length} 课里抽 10 题，题型混着来，不怕做腻
+                从学过的 {learnedUnits.length} 课里抽 8 题，题型混着来，不怕做腻
               </div>
             </div>
             <Button size="sm" onClick={() => startMixedQuiz(learnedUnits)}>
