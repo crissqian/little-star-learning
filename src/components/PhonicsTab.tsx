@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card, Button } from '@/components/ui';
 import { MascotSVG } from '@/components/MascotSVG';
 import { speakText } from '@/lib/speech';
-import { recordAnswer } from '@/lib/useAppState';
+import { recordAnswer, slotStarStatus } from '@/lib/useAppState';
 import { getState } from '@/lib/syncEngine';
 import { STAR_VALUE_MAIN } from '@/lib/economy';
 import { masteryOf } from '@/lib/itemMemory';
@@ -21,6 +21,7 @@ import {
   Volume2,
   ChevronLeft,
   Sparkles,
+  Star,
   Check,
   X,
   RotateCcw,
@@ -782,43 +783,71 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
   const totalPairs = allUnits.reduce((n, u) => n + u.minimalPairs.length, 0);
   const totalSentences = allUnits.reduce((n, u) => n + u.sentences.length, 0);
 
+  // 今天自然拼读这一格的星星进度（只读展示，规则在 economy.ts，不动）
+  const phonicsSlot = slotStarStatus(getState(), 'english').find((s) => s.key === 'phonics');
+  const starEarned = phonicsSlot?.earned ?? 0;
+  const starCap = phonicsSlot?.cap ?? 4;
+  const starRemaining = phonicsSlot?.remaining ?? starCap;
+
+  // 顶部大按钮的落点：第一课还没学完的课；全部学完就带第一课去复习
+  const nextUnit = allUnits.find((u) => !isPhonicsUnitDone(u)) ?? null;
+  const targetUnit = nextUnit ?? allUnits[0];
+  const targetStage =
+    PHONICS_STAGES.find((st) => st.units.some((u) => u.id === targetUnit.id)) ?? PHONICS_STAGES[0];
+
   return (
     <div className="space-y-3">
-      <Card className="p-3.5 bg-gradient-to-r from-[#FFF1D6] via-white to-[#DFF5FF] border-[#FFD07F]">
+      {/* ① 唯一主入口：闯关得星。孩子第一眼看到的就是这里 */}
+      <Card className="p-4 bg-gradient-to-br from-[#FFF8E1] via-[#FFFDF5] to-[#FFF1D6] border-[#FFC800] space-y-3">
         <div className="flex items-center gap-3">
-          <MascotSVG mood="welcome" size={56} className="shrink-0" />
-          <div>
-            <div className="text-sm font-black text-slate-800">
-              5 阶完整自然拼读课程（Phonics 2.0）
+          <MascotSVG
+            mood={starRemaining > 0 ? 'cheer' : 'celebrate'}
+            size={54}
+            className="shrink-0"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-base font-black text-[#9A5B00] inline-flex items-center gap-1">
+                <Star size={17} className="fill-[#FFC800] text-[#E4A100]" /> 闯关得星
+              </span>
+              <span className="shrink-0 text-xs font-black text-[#FF9600]">
+                今天已拿 {starEarned}/{starCap} ⭐
+              </span>
             </div>
-            <div className="text-xs font-bold text-slate-500 mt-0.5">
-              {totalWords} 个词 · {totalPairs} 组辨音对 · {totalSentences} 个拼读句 ·{' '}
-              {PHONICS_QUIZ_KINDS.length} 种题型轮换
+            <div className="text-xs font-bold text-slate-600 mt-1">
+              {starRemaining > 0
+                ? `每课 6 道题，答对就 +⭐ · 今天还能拿 ${starRemaining} 颗`
+                : `今天的 ${starCap} 颗星已经拿满啦，继续练也记得更牢`}
             </div>
           </div>
         </div>
+
+        <div className="flex gap-1.5">
+          {Array.from({ length: starCap }).map((_, i) => (
+            <div
+              key={i}
+              className={`h-2 flex-1 rounded-full ${i < starEarned ? 'bg-[#FFC800]' : 'bg-[#FFE9B0]'}`}
+            />
+          ))}
+        </div>
+
+        <Button
+          variant="success"
+          size="lg"
+          className="w-full"
+          onClick={() => {
+            setSelectedStageId(targetStage.id);
+            openUnit(targetUnit);
+          }}
+        >
+          <Star size={18} className="mr-1.5 fill-current" />
+          {nextUnit
+            ? `开始${targetStage.stageNum} · ${targetUnit.pattern} →`
+            : `去复习：${targetUnit.pattern} →`}
+        </Button>
       </Card>
 
-      {/* 混合闯关：学满 2 课才解锁 */}
-      {learnedUnits.length >= 2 && (
-        <Card className="p-4 bg-gradient-to-r from-[#F3E8FF] via-white to-white border-[#D8B4FE]">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="text-sm font-black text-[#6B21A8] flex items-center gap-1.5">
-                <Shuffle size={14} /> 混合闯关
-              </div>
-              <div className="text-xs font-bold text-slate-500 mt-0.5">
-                从学过的 {learnedUnits.length} 课里抽 8 题，题型混着来，不怕做腻
-              </div>
-            </div>
-            <Button size="sm" onClick={() => startMixedQuiz(learnedUnits)}>
-              开闯 →
-            </Button>
-          </div>
-        </Card>
-      )}
-
-      {/* 阶段切换条 */}
+      {/* ② 选阶段 */}
       <div className="flex gap-1.5 overflow-x-auto pb-1">
         {PHONICS_STAGES.map((st) => {
           const active = selectedStage.id === st.id;
@@ -838,15 +867,15 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
         })}
       </div>
 
-      {/* 当前阶段说明 */}
-      <div className={`rounded-2xl border-2 px-4 py-3 ${selectedStage.color}`}>
-        <div className="text-sm font-black">
+      {/* 当前阶段说明：压成两行小字，不再单独占一张大卡 */}
+      <div className={`rounded-xl border px-3.5 py-2 ${selectedStage.color}`}>
+        <div className="text-xs font-black">
           {selectedStage.stageNum} · {selectedStage.title}
         </div>
-        <div className="text-xs font-bold opacity-85 mt-0.5">{selectedStage.subtitle}</div>
+        <div className="text-[11px] font-bold opacity-80 mt-0.5">{selectedStage.subtitle}</div>
       </div>
 
-      {/* 课程单元列表：未学排前，已学沉底可复习 */}
+      {/* ③ 课程单元列表：每一课都是一条得星路；未学排前，已学沉底可复习 */}
       {(() => {
         const indexed = selectedStage.units.map((u, idx) => ({
           u,
@@ -902,8 +931,14 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
                     </div>
                   </div>
                 </div>
-                <span className="shrink-0 text-xs font-extrabold text-[#B85D00] bg-[#FFF1D6] px-2.5 py-1 rounded-full">
-                  {done ? '去复习 →' : '去拼读 →'}
+                <span
+                  className={`shrink-0 text-xs font-extrabold px-2.5 py-1 rounded-full ${
+                    done
+                      ? 'text-[#B85D00] bg-[#FFF1D6]'
+                      : 'text-[#7A4400] bg-gradient-to-b from-[#FFD836] to-[#FFC800] border-2 border-[#E5A400] shadow-[0_2px_0_0_#E5A400]'
+                  }`}
+                >
+                  {done ? '去复习 →' : '⭐ 闯关得星'}
                 </span>
               </div>
             </button>
@@ -924,8 +959,39 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
         );
       })()}
 
-      <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-slate-400 pt-1">
-        <Layers size={12} /> 每课闯关 6 题、6 种不同题型；再来一轮会换一批题型搭配
+      {/* ④ 混合闯关：进阶得星路，放在课程列表下面 */}
+      {learnedUnits.length >= 2 && (
+        <Card className="p-3.5 bg-gradient-to-r from-[#F3E8FF] via-white to-white border-[#D8B4FE]">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-sm font-black text-[#6B21A8] flex items-center gap-1.5 flex-wrap">
+                <span className="inline-flex items-center gap-1">
+                  <Shuffle size={14} /> 混合闯关
+                </span>
+                <span className="text-[11px] font-extrabold text-[#7A4400] bg-[#FFE9B0] border border-[#FFD07F] px-1.5 py-0.5 rounded-full">
+                  ⭐ 也拿星
+                </span>
+              </div>
+              <div className="text-xs font-bold text-slate-500 mt-0.5">
+                从学过的 {learnedUnits.length} 课里抽 8 题，题型混着来，不怕做腻
+              </div>
+            </div>
+            <Button size="sm" onClick={() => startMixedQuiz(learnedUnits)}>
+              开闯 →
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {/* 课程信息与规则：压到最底部做小字 */}
+      <div className="text-center text-[11px] font-bold text-slate-400 space-y-1 pt-1">
+        <div>
+          Phonics 2.0 · {totalWords} 个词 · {totalPairs} 组辨音对 · {totalSentences} 个拼读句 ·{' '}
+          {PHONICS_QUIZ_KINDS.length} 种题型轮换
+        </div>
+        <div className="flex items-center justify-center gap-1.5">
+          <Layers size={12} /> 每课闯关 6 题、6 种不同题型；再来一轮会换一批题型搭配
+        </div>
       </div>
     </div>
   );
