@@ -5,6 +5,7 @@ import { MascotSVG } from '@/components/MascotSVG';
 import { OfflineSocraticTutor } from '@/components/OfflineSocraticTutor';
 import { MathManipulatives } from '@/components/MathManipulatives';
 import { MathConjectureTab } from '@/components/MathConjectureTab';
+import { StarQuotaBoard } from '@/components/StarQuotaBoard';
 import { playCorrectSound, playWrongSound } from '@/lib/soundFx';
 import { recordAnswer } from '@/lib/useAppState';
 import type { AppState } from '@/types';
@@ -127,6 +128,13 @@ export function MathPage({ state }: { state: AppState }) {
             ⭐ {state.stars} · 今日 +{state.answerRecords.find((r) => r.date === todayStr())?.starsEarned ?? 0}
           </div>
         }
+      />
+
+      <StarQuotaBoard
+        state={state}
+        subject="math"
+        activeKey={tab}
+        onPick={(k) => setTab(k as typeof tab)}
       />
 
       <div className="flex gap-2 overflow-x-auto pb-1">

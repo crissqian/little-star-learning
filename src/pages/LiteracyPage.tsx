@@ -4,6 +4,7 @@ import { PageBanner } from '@/components/PageBanner';
 import { MascotSVG } from '@/components/MascotSVG';
 import { OfflineSocraticTutor } from '@/components/OfflineSocraticTutor';
 import { StarterChineseView } from '@/components/StarterChineseView';
+import { StarQuotaBoard } from '@/components/StarQuotaBoard';
 import { getUiLang } from '@/lib/i18n';
 import { speakText } from '@/lib/speech';
 import { playCorrectSound, playWrongSound } from '@/lib/soundFx';
@@ -90,6 +91,12 @@ export function LiteracyPage({ state }: { state: AppState }) {
         <div className="text-center py-20 text-rose-500 text-sm">{error || '题库加载失败'}</div>
       ) : (
         <>
+          <StarQuotaBoard
+            state={state}
+            subject="chinese"
+            activeKey={tab}
+            onPick={(k) => { setTab(k as Tab); setScore(0); }}
+          />
           <div className="flex gap-2 overflow-x-auto pb-1">
             {TABS.map((t) => (
               <button

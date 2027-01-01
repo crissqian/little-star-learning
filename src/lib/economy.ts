@@ -250,6 +250,106 @@ export function quotaHint(left: number): string {
 
 export type LearningSubjectKey = 'chinese' | 'reading' | 'english' | 'math';
 
+/* ==========================================================================
+ * 子项目日额（2027-01-01 家长定）
+ *
+ * 每个学科板块今天最多 20⭐，板块里的每个子项目（Tab）再各分一份固定额度，
+ * 加起来**正好等于**板块日额 —— 每格拿满 = 板块拿满，孩子一眼就知道
+ * 「哪一格还能拿星」，顺便防止只在一个小格里刷。
+ *
+ * 归属按 itemId 前缀判断（recordAnswer 内自动识别），页面不用改闸门代码。
+ * 识别不到的题（澳洲版、零基础启蒙等）不走子项目额度，只受板块日额约束。
+ * ========================================================================== */
+
+export interface StarSlotDef {
+  /** 子项目 key（同时也是页面上对应 Tab 的 id） */
+  key: string;
+  label: string;
+  /** 今天最多能拿几颗 */
+  cap: number;
+  /** 属于这一格的 itemId 前缀 */
+  prefixes: string[];
+  /** 口算热身这类没有 itemId、靠 quick 标记识别的格子 */
+  quick?: boolean;
+}
+
+/** 拓展阅读的文章 id 前缀（和「短文」共用 r: 前缀，需要再细分） */
+const EXTRA_READING_IDS = ['his-', 'ency-', 'classic-', 'weekly-'];
+
+export const DAILY_SLOT_STAR_CAPS: Record<LearningSubjectKey, StarSlotDef[]> = {
+  chinese: [
+    { key: 'chars', label: '生字', cap: 6, prefixes: ['ch:'] },
+    { key: 'confuse', label: '辨字', cap: 4, prefixes: ['cf:'] },
+    { key: 'logic', label: '逻辑', cap: 4, prefixes: ['lg:'] },
+    { key: 'order', label: '排句子', cap: 6, prefixes: ['ord:'] },
+  ],
+  reading: [
+    { key: 'reading', label: '短文', cap: 6, prefixes: ['r:', 'read:r:'] },
+    { key: 'book', label: '课文', cap: 6, prefixes: ['bk:'] },
+    {
+      key: 'extra',
+      label: '拓展阅读',
+      cap: 4,
+      prefixes: EXTRA_READING_IDS.flatMap((id) => [`r:${id}`, `read:r:${id}`]),
+    },
+    { key: 'science', label: '科学实验', cap: 4, prefixes: ['sci:'] },
+  ],
+  english: [
+    { key: 'words', label: '单词', cap: 4, prefixes: ['en:'] },
+    { key: 'phonics', label: '自然拼读', cap: 4, prefixes: ['ph:'] },
+    { key: 'sentences', label: '句型跟读', cap: 4, prefixes: ['sent:', 'en_open:'] },
+    { key: 'spotfix', label: '句子纠错', cap: 4, prefixes: ['enfix:'] },
+    { key: 'spelling', label: '拼写默写', cap: 2, prefixes: ['sp:'] },
+    { key: 'typing', label: '打字指法', cap: 2, prefixes: ['ty:'] },
+  ],
+  math: [
+    { key: 'word', label: '应用题', cap: 12, prefixes: ['m:', 'read:m:'] },
+    { key: 'quiz', label: '口算热身', cap: QUICK_DAILY_PAID * STAR_VALUE_QUICK, prefixes: [], quick: true },
+  ],
+};
+
+/** 板块里「只练习、不给星」或「另算星星」的格子，只用于界面说明 */
+export const SLOT_NOTES: Record<LearningSubjectKey, { key: string; label: string; note: string }[]> = {
+  chinese: [{ key: 'duoyin', label: '多音字', note: '只练习' }],
+  reading: [],
+  english: [],
+  math: [
+    { key: 'conjecture', label: '每日猜想', note: `另送 ${CONJECTURE_STAR_REWARD}⭐` },
+    { key: 'lab', label: '教具', note: '只练习' },
+    { key: 'table', label: '口诀表', note: '只练习' },
+  ],
+};
+
+/**
+ * 一道题属于哪个子项目。最长前缀优先（拓展阅读 r:his- 要赢过短文 r:）。
+ * 返回 null = 不受子项目额度约束。
+ */
+export function slotOf(
+  subject: LearningSubjectKey,
+  itemId?: string,
+  quick?: boolean,
+): StarSlotDef | null {
+  const slots = DAILY_SLOT_STAR_CAPS[subject];
+  if (quick) return slots.find((s) => s.quick) ?? null;
+  if (!itemId) return null;
+  let best: StarSlotDef | null = null;
+  let bestLen = 0;
+  for (const s of slots) {
+    for (const p of s.prefixes) {
+      if (itemId.startsWith(p) && p.length > bestLen) {
+        best = s;
+        bestLen = p.length;
+      }
+    }
+  }
+  return best;
+}
+
+/** 子项目流水的存储 key（跨学科唯一） */
+export function slotStoreKey(subject: LearningSubjectKey, slotKey: string): string {
+  return `${subject}.${slotKey}`;
+}
+
 /**
  * 当天某科已经答对 n 题时，这一题的实际单价。
  * n 是「不含本次」的已答对题数（0 基）。
@@ -285,6 +385,10 @@ export function planAnswer(p: {
   dayStarsToday: number;
   /** 本周学习已拿到的星 */
   weekStars: number;
+  /** 这道题所属子项目的日额（不传 = 不受子项目约束） */
+  slotCap?: number;
+  /** 今天这个子项目已拿到的星 */
+  slotStarsToday?: number;
 }): number {
   let unit: number;
   if (p.quick) {
@@ -296,6 +400,7 @@ export function planAnswer(p: {
   return Math.max(0, Math.min(
     unit,
     capBySubject - p.subjectStarsToday,
+    p.slotCap === undefined ? Infinity : p.slotCap - (p.slotStarsToday ?? 0),
     WEEKLY_SUBJECT_STAR_CAP - (p.subjectStarsWeek ?? 0),
     DAILY_LEARNING_STAR_CAP - p.dayStarsToday,
     WEEKLY_LEARNING_STAR_CAP - p.weekStars,

@@ -90,6 +90,7 @@ export function ParentRulesGuideCard() {
             <ul className="space-y-1 text-[11px] text-slate-600">
               <li>• <b>每日三格自动配比</b>：强项 10 题热身 → 弱项 6 题补漏洞 → 剩下两科自选 6 题，每天天然覆盖 3 科。</li>
               <li>• <b>单科日限 + 周限防偏科</b>：每科每天上限 {DAILY_SUBJECT_STAR_CAPS.chinese}⭐（每天至少碰 3 科才能拿满 {DAILY_LEARNING_STAR_CAP}⭐）、每周上限 {WEEKLY_SUBJECT_STAR_CAP}⭐（必须 4 科全覆盖才能拿满 {WEEKLY_LEARNING_STAR_CAP}⭐）；同科第 {DIMINISH_AFTER + 1} 题起半价（1⭐），第 {STOP_AFTER + 1} 题起 0⭐；同题重做半价、第 3 次 0⭐。</li>
+              <li>• <b>板块内小格日额</b>：每科 20⭐ 再分给各个小格（识字：生字 6 / 辨字 4 / 逻辑 4 / 排句子 6；阅读：短文 6 / 课文 6 / 拓展 4 / 科学实验 4；英语：单词、拼读、句型、纠错各 4，拼写、打字各 2；数学：应用题 12 / 口算 8，每日猜想另送 3⭐）。每格拿满 = 这科拿满，孩子在每个板块顶部都能看到哪格还有星。</li>
               <li>• <b>家长一键指定重点</b>：下方可随时指定强化科目，孩子端第 2 格立刻切换。</li>
             </ul>
           </div>

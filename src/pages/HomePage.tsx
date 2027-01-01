@@ -11,7 +11,9 @@ import { computeBadges } from '@/lib/badges';
 import { buildDailyAgentPlan } from '@/lib/learningAgent';
 import { speakText } from '@/lib/speech';
 import { weeklyThinkingQuestions, thinkingSubmitted, weekThinkingStars } from '@/lib/thinking';
-import { THINKING_STAR_REWARD, WEEKLY_THINKING_STAR_CAP } from '@/lib/economy';
+import { THINKING_STAR_REWARD, WEEKLY_THINKING_STAR_CAP, JOURNAL_STAR_MAX } from '@/lib/economy';
+import { subjectStarStatus } from '@/lib/useAppState';
+import { hasSubmittedJournalToday } from '@/lib/sideIncome';
 import { OnboardingTour } from '@/components/OnboardingTour';
 import { CelebrationOverlay } from '@/components/CelebrationOverlay';
 import { getUiLang, t, isPilotTrack, TRACK_META, trackSubjectLabel, weekdayLabel } from '@/lib/i18n';
@@ -595,6 +597,7 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                 {coreSubjects.map((sub) => {
                   const Icon = sub.icon;
+                  const starLeft = starsLeftForPage(state, sub.page);
                   return (
                     <button
                       key={sub.page}
@@ -605,6 +608,11 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
                         <Icon size={20} />
                       </div>
                       <span className="text-xs font-extrabold whitespace-nowrap">{sub.label}</span>
+                      {starLeft && (
+                        <span className="text-[10px] font-extrabold bg-white/25 rounded-full px-1.5 py-0.5 whitespace-nowrap">
+                          {starLeft.left > 0 ? `还有 ${starLeft.left}/${starLeft.cap}⭐` : '今天拿满 ✓'}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -722,4 +730,23 @@ export function HomePage({ state, navigate, onOpenParent }: HomePageProps) {
       )}
     </div>
   );
+}
+
+/** 首页选科按钮上的「今天这个板块还剩几颗星」（周记只看今天交没交） */
+function starsLeftForPage(state: AppState, page: string): { left: number; cap: number } | null {
+  const subjectByPage: Record<string, 'chinese' | 'reading' | 'english' | 'math'> = {
+    literacy: 'chinese',
+    reading: 'reading',
+    english: 'english',
+    math: 'math',
+  };
+  const subject = subjectByPage[page];
+  if (subject) {
+    const s = subjectStarStatus(state, subject);
+    return { left: s.remaining, cap: s.cap };
+  }
+  if (page === 'journal') {
+    return { left: hasSubmittedJournalToday(state) ? 0 : JOURNAL_STAR_MAX, cap: JOURNAL_STAR_MAX };
+  }
+  return null;
 }

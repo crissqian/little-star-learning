@@ -16,6 +16,9 @@ import {
   STAR_VALUE_REVIEW,
   CONJECTURE_PER_WEEK,
   CONJECTURE_STAR_REWARD,
+  DAILY_SLOT_STAR_CAPS,
+  slotOf,
+  slotStoreKey,
   planAnswer,
 } from '@/lib/economy';
 import { genId } from '@/lib/defaultState';
@@ -254,6 +257,12 @@ export function recordAnswer(
       else if (priorToday === 1) unitCap = Math.min(starReward, REPEAT_SAME_DAY_STAR);
       else if (mastered) unitCap = Math.min(starReward, STAR_VALUE_REVIEW);
 
+      // 子项目日额（2027-01-01）：按 itemId 前缀归到板块里的小格
+      const slot = slotOf(subject, opts.itemId, opts.quick);
+      const slotMap = rec.starsBySlot ?? (rec.starsBySlot = {});
+      const slotKey = slot ? slotStoreKey(subject, slot.key) : null;
+      const slotEarned = slotKey ? slotMap[slotKey] ?? 0 : 0;
+
       const eligible = Math.min(unitCap, planAnswer({
         subject,
         quick: opts.quick,
@@ -263,7 +272,10 @@ export function recordAnswer(
         subjectStarsWeek: subjectWeekEarned,
         dayStarsToday: dayEarned,
         weekStars: weekEarned,
+        slotCap: slot?.cap,
+        slotStarsToday: slotEarned,
       }));
+      if (slotKey && eligible > 0) slotMap[slotKey] = slotEarned + eligible;
 
       if (opts.quick) {
         if (eligible > 0) rec.quickPaidToday = (rec.quickPaidToday ?? 0) + 1;
@@ -316,5 +328,26 @@ export function subjectStarStatus(state: AppState, subject: LearningSubject) {
     ),
   );
   return { earned, cap, remaining };
+}
+
+/**
+ * 今天某个板块里每个子项目的星星进度。
+ * remaining 同时考虑子项目额度和板块/日/周剩余额度 —— 界面上显示的「还有 X⭐」必须真的拿得到。
+ */
+export function slotStarStatus(state: AppState, subject: LearningSubject) {
+  const today = todayStr();
+  const rec = state.answerRecords.find((r) => r.date === today);
+  const board = subjectStarStatus(state, subject);
+  return DAILY_SLOT_STAR_CAPS[subject].map((slot) => {
+    const earned = rec?.starsBySlot?.[slotStoreKey(subject, slot.key)] ?? 0;
+    const remaining = Math.max(0, Math.min(slot.cap - earned, board.remaining));
+    return { key: slot.key, label: slot.label, cap: slot.cap, earned, remaining };
+  });
+}
+
+/** 今天每日猜想是不是已经领过星（猜想另算，不占板块 20⭐） */
+export function conjectureDoneToday(state: AppState): boolean {
+  const today = todayStr();
+  return (state.conjectureLog ?? []).some((r) => r.date === today);
 }
 

@@ -19,6 +19,8 @@ import {
   unitPriceFor,
   planAnswer,
   journalStarsForScore,
+  DAILY_SLOT_STAR_CAPS,
+  slotOf,
 } from '@/lib/economy';
 import {
   STUDIO_STAGES,
@@ -187,6 +189,51 @@ describe('L2 经济与防刷模型确定性单测', () => {
         weekStars: WEEKLY_LEARNING_STAR_CAP,
       }),
     ).toBe(0);
+  });
+
+  it('子项目日额：每个板块的小格额度加起来正好等于板块日额，且按 itemId 正确归格', () => {
+    for (const subject of ['chinese', 'reading', 'english', 'math'] as const) {
+      const sum = DAILY_SLOT_STAR_CAPS[subject].reduce((n, s) => n + s.cap, 0);
+      expect(sum).toBe(DAILY_SUBJECT_STAR_CAPS[subject]);
+    }
+    expect(slotOf('chinese', 'ch:山')?.key).toBe('chars');
+    expect(slotOf('reading', 'r:r12:0')?.key).toBe('reading');
+    expect(slotOf('reading', 'read:r:r12')?.key).toBe('reading');
+    expect(slotOf('reading', 'r:his-01:1')?.key).toBe('extra');
+    expect(slotOf('reading', 'read:r:weekly-0-1')?.key).toBe('extra');
+    expect(slotOf('english', 'en:apple')?.key).toBe('words');
+    expect(slotOf('english', 'enfix:3')?.key).toBe('spotfix');
+    expect(slotOf('english', 'en_open:2027-01-01')?.key).toBe('sentences');
+    expect(slotOf('math', undefined, true)?.key).toBe('quiz');
+    expect(slotOf('math', 'read:m:q1')?.key).toBe('word');
+    expect(slotOf('chinese', 'st:人')).toBeNull();
+
+    // 小格拿满后给 0 星，即使板块还没满
+    expect(
+      planAnswer({
+        subject: 'chinese',
+        slowCorrectBefore: 2,
+        quickPaidToday: 0,
+        subjectStarsToday: 4,
+        dayStarsToday: 4,
+        weekStars: 4,
+        slotCap: 4,
+        slotStarsToday: 4,
+      }),
+    ).toBe(0);
+    // 小格只剩 1 颗时截断为 1
+    expect(
+      planAnswer({
+        subject: 'english',
+        slowCorrectBefore: 0,
+        quickPaidToday: 0,
+        subjectStarsToday: 1,
+        dayStarsToday: 1,
+        weekStars: 1,
+        slotCap: 2,
+        slotStarsToday: 1,
+      }),
+    ).toBe(1);
   });
 
   it('周记/表达评级分档正确（1-5 星）', () => {

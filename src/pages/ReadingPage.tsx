@@ -3,6 +3,7 @@ import { Card, Button } from '@/components/ui';
 import { PageBanner } from '@/components/PageBanner';
 import { MascotSVG } from '@/components/MascotSVG';
 import { ScienceLabTab } from '@/components/ScienceLabTab';
+import { StarQuotaBoard } from '@/components/StarQuotaBoard';
 import { OfflineSocraticTutor } from '@/components/OfflineSocraticTutor';
 import { speakText } from '@/lib/speech';
 import { playCorrectSound, playWrongSound } from '@/lib/soundFx';
@@ -48,6 +49,13 @@ export function ReadingPage({ state }: { state: AppState }) {
             ⭐ {state.stars} · 今日 +{state.answerRecords.find((r) => r.date === todayStr())?.starsEarned ?? 0}
           </div>
         }
+      />
+
+      <StarQuotaBoard
+        state={state}
+        subject="reading"
+        activeKey={tab}
+        onPick={(k) => { setTab(k as Tab); setEarned(0); }}
       />
 
       <div className="flex gap-2 overflow-x-auto pb-1">

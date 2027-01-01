@@ -4,7 +4,8 @@ import { PageBanner } from '@/components/PageBanner';
 import { VoiceRecorder, isRecordingSupported, type RecordingResult } from '@/lib/voiceUtils';
 import { useBank } from '@/lib/bank';
 import type { BankWord, BankSentence } from '@/lib/bank';
-import { recordAnswer, subjectStarStatus } from '@/lib/useAppState';
+import { recordAnswer } from '@/lib/useAppState';
+import { StarQuotaBoard } from '@/components/StarQuotaBoard';
 import type { AppState } from '@/types';
 import { scoreSpeechDetailed, type SpeechDetail } from '@/lib/scoreUtils';
 import { Languages, Mic, Square, Play, RotateCcw, Clock, Volume2, ChevronLeft, ChevronRight, VolumeX, Check, X } from 'lucide-react';
@@ -40,8 +41,6 @@ export function EnglishPage({ state, familyCode }: EnglishPageProps) {
   const [voiceMissing, setVoiceMissing] = useState<boolean | null>(null);
   // 本轮（本页面停留期间）刚拿到的星星，用来给即时反馈
   const [roundStars, setRoundStars] = useState(0);
-
-  const status = subjectStarStatus(state, 'english');
 
   useEffect(() => {
     // 提前把语音列表拉起来（iOS/鸿蒙首次是异步的）
@@ -80,19 +79,16 @@ export function EnglishPage({ state, familyCode }: EnglishPageProps) {
         right={<StarBadge amount={state.stars} size="sm" />}
       />
 
-      {/* 今日英语星星进度：让孩子随时看到还差几颗 */}
-      <div className="flex items-center gap-2 text-xs bg-white border-2 border-slate-200 rounded-2xl px-3.5 py-2">
-        <span className="font-bold text-slate-500">今天英语已得</span>
-        <span className="font-extrabold text-[#B85D00]">{status.earned} / {status.cap} ⭐</span>
-        {status.remaining > 0 ? (
-          <span className="text-slate-400 font-medium">还能拿 {status.remaining} 颗</span>
-        ) : (
-          <span className="text-[#3B8C00] font-extrabold">今天的英语星星拿满啦！</span>
-        )}
-        {roundStars > 0 && (
-          <span className="ml-auto text-[#B87300] font-black animate-pulse">本次 +{roundStars} ⭐</span>
-        )}
-      </div>
+      {/* 今日英语星星地图：板块最多几颗 + 每个小格还剩几颗 */}
+      <StarQuotaBoard
+        state={state}
+        subject="english"
+        activeKey={tab}
+        onPick={(k) => setTab(k as EnglishTab)}
+      />
+      {roundStars > 0 && (
+        <div className="text-right text-xs text-[#B87300] font-black animate-pulse -mt-2">本次 +{roundStars} ⭐</div>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {tabs.map((t) => (

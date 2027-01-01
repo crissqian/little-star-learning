@@ -164,6 +164,8 @@ export interface AnswerRecord {
   slowCorrectBySubject?: Partial<Record<'chinese' | 'reading' | 'english' | 'math', number>>;
   /** 今天已经在口算热身里拿到过星的题数（第 6 题起不给星） */
   quickPaidToday?: number;
+  /** 今天各子项目已拿到的星，key 形如 `chinese.chars`（见 economy.slotStoreKey） */
+  starsBySlot?: Record<string, number>;
 }
 
 /**
