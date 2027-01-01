@@ -2,7 +2,7 @@
  * 自然拼读内容校验：防止「词条写错、音素切错、同一课重复、重点标错」。
  * 跑法：npx tsx --tsconfig tsconfig.app.json scripts/test-phonics.ts
  */
-import { PHONICS_STAGES } from '../src/components/PhonicsTab';
+import { PHONICS_STAGES, joinChunks } from '../src/lib/phonics';
 
 let pass = 0;
 let fail = 0;
@@ -16,8 +16,8 @@ const units = PHONICS_STAGES.flatMap((s) => s.units.map((u) => ({ stage: s.stage
 
 check('5 个阶段', PHONICS_STAGES.length === 5, `得到 ${PHONICS_STAGES.length}`);
 check('20 个单元', units.length === 20, `得到 ${units.length}`);
-check('80 个词', all.length === 80, `得到 ${all.length}`);
-check('每单元 4 个词', units.every(({ unit }) => unit.words.length === 4));
+check('120 个词', all.length === 120, `得到 ${all.length}`);
+check('每单元 6 个词', units.every(({ unit }) => unit.words.length === 6));
 
 // focusIdx 必须在音素数组范围内
 const badFocus = units.flatMap(({ unit }) =>
@@ -30,14 +30,8 @@ check('没有空音素块', all.every((w) => w.chunks.every((c) => c.trim().leng
 const dup = all.map((w) => w.w).filter((w, i, arr) => arr.indexOf(w) !== i);
 check('全库没有重复词条', dup.length === 0, [...new Set(dup)].join(','));
 
-// 音素拼起来必须还原成这个单词（魔法 e 的 a_e/i_e/o_e/u_e 按「去掉下划线」还原）
-const mismatch = all.filter((w) => {
-  // a_e 这类「魔法 e」块代表「元音 + 词尾不发音的 e」，
-  // 所以还原时要先去掉下划线，再把词尾那个 e 补回去。
-  const magicE = w.chunks.some((c) => /_[e]/.test(c));
-  const joined = w.chunks.map((c) => c.replace(/_e$/, '')).join('') + (magicE ? 'e' : '');
-  return joined !== w.w;
-});
+// 音素拼起来必须还原成这个单词
+const mismatch = all.filter((w) => joinChunks(w.chunks) !== w.w);
 check('音素拼装能还原单词', mismatch.length === 0, mismatch.map((w) => `${w.w}!=${w.chunks.join('+')}`).join(' '));
 
 // 单词必须只用小写字母（TTS 和拼读展示都靠它）
@@ -52,11 +46,24 @@ const badFamily = units
     .filter((w) => !/^[a-z]+$/.test(w)));
 check('词族拼出的都是合法字母串', badFamily.length === 0, badFamily.join(','));
 
-// 每阶至少 3 个单元，低阶（1–2）必须有 4 个以上，保证进阶顺序
 check('第 1 阶 5 个短元音单元', PHONICS_STAGES[0].units.length === 5);
 
-// 每个单元都能开 4 题测验：候选词库必须 ≥4
-check('测验候选词库 ≥ 4', all.length >= 4, `得到 ${all.length}`);
+// 新增内容：辨音对 & 拼读短句
+const badPairs = units.flatMap(({ unit }) => {
+  const set = new Set(unit.words.map((w) => w.w));
+  return unit.minimalPairs
+    .filter(([a, b]) => a === b || !set.has(a) || !/^[a-z]+$/.test(a) || !/^[a-z]+$/.test(b))
+    .map(([a, b]) => `${unit.id}:${a}/${b}`);
+});
+check('每课 ≥3 组辨音对且锚定本课词', units.every(({ unit }) => unit.minimalPairs.length >= 3) && badPairs.length === 0, badPairs.join(','));
+
+const badSentences = units.flatMap(({ unit }) => {
+  const set = new Set(unit.words.map((w) => w.w));
+  return unit.sentences
+    .filter((s) => !set.has(s.target) || !new RegExp(`\\b${s.target}\\b`).test(s.text))
+    .map((s) => `${unit.id}:${s.text}`);
+});
+check('每课 ≥2 个短句且原样包含目标词', units.every(({ unit }) => unit.sentences.length >= 2) && badSentences.length === 0, badSentences.join(','));
 
 console.log(`\n通过 ${pass} 项，失败 ${fail} 项`);
 if (fail > 0) process.exit(1);
