@@ -296,7 +296,8 @@ export const DAILY_SLOT_STAR_CAPS: Record<LearningSubjectKey, StarSlotDef[]> = {
   ],
   english: [
     { key: 'words', label: '单词', cap: 4, prefixes: ['en:'] },
-    { key: 'phonics', label: '自然拼读', cap: 4, prefixes: ['ph:'] },
+    // 高频词（sw:）与故事题（ph:story:）都归在自然拼读这一格，共用每天 4 颗的上限
+    { key: 'phonics', label: '自然拼读', cap: 4, prefixes: ['ph:', 'sw:'] },
     { key: 'sentences', label: '句型跟读', cap: 4, prefixes: ['sent:', 'en_open:'] },
     { key: 'spotfix', label: '句子纠错', cap: 4, prefixes: ['enfix:'] },
     { key: 'spelling', label: '拼写默写', cap: 2, prefixes: ['sp:'] },

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Card, Button } from '@/components/ui';
 import { MascotSVG } from '@/components/MascotSVG';
+import { PhonicsStoryCard } from '@/components/PhonicsStoryCard';
+import { SightWordsView } from '@/components/SightWordsView';
 import { speakText } from '@/lib/speech';
 import { recordAnswer, slotStarStatus } from '@/lib/useAppState';
 import { getState } from '@/lib/syncEngine';
@@ -83,6 +85,8 @@ function ChunkedWord({
 }
 
 export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
+  /** 两条线：拼读闯关 / 高频词整体认读（互不混池） */
+  const [mode, setMode] = useState<'phonics' | 'sight'>('phonics');
   const [selectedStageId, setSelectedStageId] = useState(() => {
     const firstTodo = PHONICS_STAGES.find((st) => st.units.some((u) => !isPhonicsUnitDone(u)));
     return (firstTodo ?? PHONICS_STAGES[0]).id;
@@ -108,6 +112,32 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
   const speakWord = (text: string, rate = 0.78) => {
     void speakText(text, { lang: 'en', rate });
   };
+
+  const modeSwitch = (
+    <div className="flex gap-1.5">
+      {([
+        ['phonics', '拼读闯关'],
+        ['sight', '高频词'],
+      ] as const).map(([key, label]) => (
+        <button
+          key={key}
+          onClick={() => {
+            setMode(key);
+            setQuiz(null);
+            setQuizDone(false);
+            setSelectedUnit(null);
+          }}
+          className={`flex-1 py-2 rounded-2xl text-xs font-black transition-all ${
+            mode === key
+              ? 'bg-[#FF9600] text-white border-b-4 border-[#D97E00]'
+              : 'bg-white text-slate-500 border-2 border-slate-200'
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
 
   /**
    * 点音素积木时的读音。
@@ -232,6 +262,16 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
     setResult(null);
     if (nq.autoSpeak) speakWord(nq.autoSpeak, 0.75);
   };
+
+  /* ---------------- 高频词（独立一条线） ---------------- */
+  if (mode === 'sight') {
+    return (
+      <div className="space-y-3">
+        {modeSwitch}
+        <SightWordsView onEarn={onEarn} />
+      </div>
+    );
+  }
 
   /* ---------------- 闯关答题页 ---------------- */
   if (quiz) {
@@ -772,7 +812,7 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
         </Card>
 
         <Button variant="success" size="lg" className="w-full" onClick={() => startUnitQuiz(selectedUnit)}>
-          <RotateCcw size={16} className="mr-1.5" /> 练会了！开始本课闯关（6 种题型 · +⭐）
+          <RotateCcw size={16} className="mr-1.5" /> 练会了！开始本课闯关（8 题 · +⭐）
         </Button>
       </div>
     );
@@ -797,6 +837,8 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
 
   return (
     <div className="space-y-3">
+      {modeSwitch}
+
       {/* ① 唯一主入口：闯关得星。孩子第一眼看到的就是这里 */}
       <Card className="p-4 bg-gradient-to-br from-[#FFF8E1] via-[#FFFDF5] to-[#FFF1D6] border-[#FFC800] space-y-3">
         <div className="flex items-center gap-3">
@@ -816,7 +858,7 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
             </div>
             <div className="text-xs font-bold text-slate-600 mt-1">
               {starRemaining > 0
-                ? `每课 6 道题，答对就 +⭐ · 今天还能拿 ${starRemaining} 颗`
+                ? `每课 8 道题，答对就 +⭐ · 今天还能拿 ${starRemaining} 颗`
                 : `今天的 ${starCap} 颗星已经拿满啦，继续练也记得更牢`}
             </div>
           </div>
@@ -959,6 +1001,9 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
         );
       })()}
 
+      {/* ③.5 本阶小故事：从「词」走到「一段话」 */}
+      <PhonicsStoryCard stage={selectedStage} onEarn={onEarn} />
+
       {/* ④ 混合闯关：进阶得星路，放在课程列表下面 */}
       {learnedUnits.length >= 2 && (
         <Card className="p-3.5 bg-gradient-to-r from-[#F3E8FF] via-white to-white border-[#D8B4FE]">
@@ -973,7 +1018,7 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
                 </span>
               </div>
               <div className="text-xs font-bold text-slate-500 mt-0.5">
-                从学过的 {learnedUnits.length} 课里抽 8 题，题型混着来，不怕做腻
+                从学过的 {learnedUnits.length} 课里抽 10 题，题型混着来，不怕做腻
               </div>
             </div>
             <Button size="sm" onClick={() => startMixedQuiz(learnedUnits)}>
@@ -986,11 +1031,11 @@ export function PhonicsTab({ onEarn }: { onEarn: (stars: number) => void }) {
       {/* 课程信息与规则：压到最底部做小字 */}
       <div className="text-center text-[11px] font-bold text-slate-400 space-y-1 pt-1">
         <div>
-          Phonics 2.0 · {totalWords} 个词 · {totalPairs} 组辨音对 · {totalSentences} 个拼读句 ·{' '}
+          Phonics 3.0 · {totalWords} 个词 · {totalPairs} 组辨音对 · {totalSentences} 个拼读句 ·{' '}
           {PHONICS_QUIZ_KINDS.length} 种题型轮换
         </div>
         <div className="flex items-center justify-center gap-1.5">
-          <Layers size={12} /> 每课闯关 6 题、6 种不同题型；再来一轮会换一批题型搭配
+          <Layers size={12} /> 每课闯关 8 题；再来一轮会换一批词和题型搭配
         </div>
       </div>
     </div>

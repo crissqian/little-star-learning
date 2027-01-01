@@ -1,491 +1,34 @@
 /**
- * 自然拼读（Phonics）2.0
+ * 自然拼读逻辑层（Phonics 3.0）
  * ---------------------------------------------------------------------------
- * 内容层：5 阶 / 20 课 / 每课 6 词（120 词），每课配 3–4 组最小对立对 + 2 个拼读短句。
- * 题型层：7 种题型轮换，同一课每一轮抽 6 题、题型互不重复；另支持跨课「混合闯关」。
+ * 内容（词库 / 故事 / 高频词）全部在 phonics-content.ts，这里只放纯函数：
+ *  - 音素块还原、题型定义、题目生成（7 种题型）
+ *  - 单课闯关 / 跨课混合闯关
+ *  - 高频词闯关（listen / meaning / cloze）
  *
  * 兼容约定：
- *  - itemId 仍然是 `ph:${word}`（与 1.0 的掌握度数据兼容，也保证星星归到「自然拼读」子项目）
+ *  - itemId 仍然是 `ph:${word}`（与 1.0 的掌握度数据兼容）
  *  - 魔法 e 的音素块写作 a_e / i_e / o_e / u_e，还原单词时去下划线再补词尾 e
  */
 import { shuffleWithSeed } from '@/lib/shuffle';
+import { PHONICS_STAGES, SIGHT_WORDS } from '@/lib/phonics-content';
+import type {
+  PhonicsUnit,
+  PhonicsWord,
+  PhonicsStage,
+  SightWord,
+} from '@/lib/phonics-content';
 
-export interface PhonicsWord {
-  w: string;
-  zh: string;
-  e: string;
-  /** 音素切片，例如 ['c', 'a', 't'] 或 ['c', 'a_e', 'k'] */
-  chunks: string[];
-  /** 高亮核心规律所在下标 */
-  focusIdx: number;
-}
-
-export interface PhonicsSentence {
-  /** 完整英文短句，必须原样包含 target 这个单词 */
-  text: string;
-  zh: string;
-  target: string;
-}
-
-export interface PhonicsUnit {
-  id: string;
-  pattern: string;
-  ruleTip: string;
-  familySuffix?: string;
-  familyHeads?: string[];
-  /** 本课所有词是否共享同一个目标音（false 的课不出「找不同音」题） */
-  oddSoundEligible?: boolean;
-  /** 最小对立对：只差一个音的两个词，用来练辨音 */
-  minimalPairs: [string, string][];
-  /** 可解码短句，用来练「拼读 → 理解」 */
-  sentences: PhonicsSentence[];
-  words: PhonicsWord[];
-}
-
-export interface PhonicsStage {
-  id: string;
-  stageNum: string;
-  title: string;
-  subtitle: string;
-  color: string;
-  badgeBg: string;
-  units: PhonicsUnit[];
-}
-
-export const PHONICS_STAGES: PhonicsStage[] = [
-  {
-    id: 'cvc',
-    stageNum: '第 1 阶',
-    title: '短元音 CVC 拼读',
-    subtitle: 'a / e / i / o / u 五个短元音基础拼读',
-    color: 'border-[#58CC02] bg-[#E9F9DB] text-[#3B8C00]',
-    badgeBg: 'bg-[#58CC02]',
-    units: [
-      {
-        id: 'short-a',
-        pattern: '短元音 a',
-        ruleTip: 'a 在中间通常张大嘴发 /æ/，像「cat · hat · bat」这样一拼就会读！',
-        familySuffix: 'at',
-        familyHeads: ['c', 'h', 'b', 'm'],
-        minimalPairs: [['cat', 'cut'], ['hat', 'hot'], ['bat', 'bit'], ['map', 'mop'], ['bag', 'big'], ['fan', 'fun']],
-        sentences: [
-          { text: 'The cat sat on the mat.', zh: '猫坐在垫子上。', target: 'cat' },
-          { text: 'I can see a map.', zh: '我能看到一张地图。', target: 'map' },
-        ],
-        words: [
-          { w: 'cat', zh: '猫', e: '🐱', chunks: ['c', 'a', 't'], focusIdx: 1 },
-          { w: 'hat', zh: '帽子', e: '🎩', chunks: ['h', 'a', 't'], focusIdx: 1 },
-          { w: 'bat', zh: '蝙蝠', e: '🦇', chunks: ['b', 'a', 't'], focusIdx: 1 },
-          { w: 'map', zh: '地图', e: '🗺️', chunks: ['m', 'a', 'p'], focusIdx: 1 },
-          { w: 'bag', zh: '书包', e: '🎒', chunks: ['b', 'a', 'g'], focusIdx: 1 },
-          { w: 'fan', zh: '扇子', e: '🪭', chunks: ['f', 'a', 'n'], focusIdx: 1 },
-        ],
-      },
-      {
-        id: 'short-e',
-        pattern: '短元音 e',
-        ruleTip: 'e 在中间发扁扁的 /e/，试试把声母和 -ed / -en 拼在一起！',
-        familySuffix: 'en',
-        familyHeads: ['p', 'h', 't', 'm'],
-        minimalPairs: [['bed', 'bad'], ['pen', 'pan'], ['ten', 'tin'], ['net', 'nut']],
-        sentences: [
-          { text: 'I have a red pen.', zh: '我有一支红笔。', target: 'pen' },
-          { text: 'My bed is red.', zh: '我的床是红色的。', target: 'bed' },
-        ],
-        words: [
-          { w: 'bed', zh: '床', e: '🛏️', chunks: ['b', 'e', 'd'], focusIdx: 1 },
-          { w: 'red', zh: '红色', e: '🔴', chunks: ['r', 'e', 'd'], focusIdx: 1 },
-          { w: 'pen', zh: '钢笔', e: '🖊️', chunks: ['p', 'e', 'n'], focusIdx: 1 },
-          { w: 'hen', zh: '母鸡', e: '🐔', chunks: ['h', 'e', 'n'], focusIdx: 1 },
-          { w: 'ten', zh: '十', e: '🔟', chunks: ['t', 'e', 'n'], focusIdx: 1 },
-          { w: 'net', zh: '网', e: '🕸️', chunks: ['n', 'e', 't'], focusIdx: 1 },
-        ],
-      },
-      {
-        id: 'short-i',
-        pattern: '短元音 i',
-        ruleTip: 'i 在中间发短促的 /ɪ/，像小猪 pig、大大的 big！',
-        familySuffix: 'ig',
-        familyHeads: ['p', 'b', 'd', 'w'],
-        minimalPairs: [['pig', 'peg'], ['big', 'bag'], ['dig', 'dog'], ['sit', 'set'], ['lip', 'lap']],
-        sentences: [
-          { text: 'The pig is big.', zh: '这只猪很大。', target: 'pig' },
-          { text: 'The pig can dig.', zh: '小猪会挖土。', target: 'dig' },
-        ],
-        words: [
-          { w: 'pig', zh: '小猪', e: '🐷', chunks: ['p', 'i', 'g'], focusIdx: 1 },
-          { w: 'big', zh: '大的', e: '🐘', chunks: ['b', 'i', 'g'], focusIdx: 1 },
-          { w: 'dig', zh: '挖土', e: '⛏️', chunks: ['d', 'i', 'g'], focusIdx: 1 },
-          { w: 'win', zh: '赢了', e: '🏆', chunks: ['w', 'i', 'n'], focusIdx: 1 },
-          { w: 'sit', zh: '坐', e: '🪑', chunks: ['s', 'i', 't'], focusIdx: 1 },
-          { w: 'lip', zh: '嘴唇', e: '👄', chunks: ['l', 'i', 'p'], focusIdx: 1 },
-        ],
-      },
-      {
-        id: 'short-o',
-        pattern: '短元音 o',
-        ruleTip: 'o 在中间发圆圆的 /ɒ/，比如小狗 dog、青蛙 frog！',
-        familySuffix: 'og',
-        familyHeads: ['d', 'fr', 'l', 'f'],
-        minimalPairs: [['dog', 'dig'], ['hot', 'hat'], ['pot', 'pet'], ['log', 'leg']],
-        sentences: [
-          { text: 'The dog is hot.', zh: '小狗觉得热。', target: 'dog' },
-          { text: 'A frog is in the box.', zh: '一只青蛙在盒子里。', target: 'frog' },
-        ],
-        words: [
-          { w: 'dog', zh: '小狗', e: '🐶', chunks: ['d', 'o', 'g'], focusIdx: 1 },
-          { w: 'frog', zh: '青蛙', e: '🐸', chunks: ['fr', 'o', 'g'], focusIdx: 1 },
-          { w: 'hot', zh: '热的', e: '🔥', chunks: ['h', 'o', 't'], focusIdx: 1 },
-          { w: 'box', zh: '盒子', e: '📦', chunks: ['b', 'o', 'x'], focusIdx: 1 },
-          { w: 'log', zh: '木头', e: '🪵', chunks: ['l', 'o', 'g'], focusIdx: 1 },
-          { w: 'pot', zh: '锅', e: '🍲', chunks: ['p', 'o', 't'], focusIdx: 1 },
-        ],
-      },
-      {
-        id: 'short-u',
-        pattern: '短元音 u',
-        ruleTip: 'u 在中间发 /ʌ/，太阳 sun、跑步 run、小虫子 bug 都用它！',
-        familySuffix: 'un',
-        familyHeads: ['s', 'r', 'f', 'b'],
-        minimalPairs: [['sun', 'son'], ['run', 'ran'], ['nut', 'net'], ['cup', 'cap'], ['bug', 'bag']],
-        sentences: [
-          { text: 'I run to the bus.', zh: '我跑向公交车。', target: 'bus' },
-          { text: 'The sun is up.', zh: '太阳升起来了。', target: 'sun' },
-        ],
-        words: [
-          { w: 'sun', zh: '太阳', e: '☀️', chunks: ['s', 'u', 'n'], focusIdx: 1 },
-          { w: 'run', zh: '跑步', e: '🏃', chunks: ['r', 'u', 'n'], focusIdx: 1 },
-          { w: 'bug', zh: '虫子', e: '🐞', chunks: ['b', 'u', 'g'], focusIdx: 1 },
-          { w: 'cup', zh: '杯子', e: '🥤', chunks: ['c', 'u', 'p'], focusIdx: 1 },
-          { w: 'bus', zh: '公交车', e: '🚌', chunks: ['b', 'u', 's'], focusIdx: 1 },
-          { w: 'nut', zh: '坚果', e: '🥜', chunks: ['n', 'u', 't'], focusIdx: 1 },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'digraphs',
-    stageNum: '第 2 阶',
-    title: '辅音好朋友（Digraphs）',
-    subtitle: 'sh / ch / th：两个字母发一个音；bl / cl / sn / st：连起来滑着读',
-    color: 'border-[#1CB0F6] bg-[#DFF5FF] text-[#0B6FA4]',
-    badgeBg: 'bg-[#1CB0F6]',
-    units: [
-      {
-        id: 'sh',
-        pattern: '字母组合 sh',
-        ruleTip: 's 和 h 牵手发 /ʃ/，就像小声「嘘——」，在词头词尾都会出现！',
-        minimalPairs: [['ship', 'sheep'], ['shop', 'chop'], ['shell', 'sell'], ['wish', 'witch']],
-        sentences: [
-          { text: 'I see a big ship.', zh: '我看到一艘大轮船。', target: 'ship' },
-          { text: 'The fish is on the dish.', zh: '鱼在盘子里。', target: 'fish' },
-        ],
-        words: [
-          { w: 'ship', zh: '轮船', e: '🚢', chunks: ['sh', 'i', 'p'], focusIdx: 0 },
-          { w: 'shop', zh: '商店', e: '🏪', chunks: ['sh', 'o', 'p'], focusIdx: 0 },
-          { w: 'fish', zh: '鱼', e: '🐟', chunks: ['f', 'i', 'sh'], focusIdx: 2 },
-          { w: 'dish', zh: '盘子', e: '🍽️', chunks: ['d', 'i', 'sh'], focusIdx: 2 },
-          { w: 'shell', zh: '贝壳', e: '🐚', chunks: ['sh', 'e', 'll'], focusIdx: 0 },
-          { w: 'wish', zh: '愿望', e: '🌠', chunks: ['w', 'i', 'sh'], focusIdx: 2 },
-        ],
-      },
-      {
-        id: 'ch',
-        pattern: '字母组合 ch',
-        ruleTip: 'c 和 h 牵手发 /tʃ/，像小火车「切切切」的声音！',
-        minimalPairs: [['chin', 'shin'], ['chip', 'ship'], ['chick', 'thick'], ['chat', 'cat']],
-        sentences: [
-          { text: 'We chat at lunch.', zh: '我们吃午饭时聊天。', target: 'chat' },
-          { text: 'The chick is in the box.', zh: '小鸡在盒子里。', target: 'chick' },
-        ],
-        words: [
-          { w: 'chin', zh: '下巴', e: '🙂', chunks: ['ch', 'i', 'n'], focusIdx: 0 },
-          { w: 'chip', zh: '薯片', e: '🍟', chunks: ['ch', 'i', 'p'], focusIdx: 0 },
-          { w: 'chat', zh: '聊天', e: '💬', chunks: ['ch', 'a', 't'], focusIdx: 0 },
-          { w: 'lunch', zh: '午餐', e: '🍱', chunks: ['l', 'u', 'n', 'ch'], focusIdx: 3 },
-          { w: 'rich', zh: '富有的', e: '💰', chunks: ['r', 'i', 'ch'], focusIdx: 2 },
-          { w: 'chick', zh: '小鸡', e: '🐤', chunks: ['ch', 'i', 'ck'], focusIdx: 0 },
-        ],
-      },
-      {
-        id: 'th',
-        pattern: '字母组合 th',
-        ruleTip: 't 和 h 牵手时，要记得轻轻咬住一点舌尖再吹气哦！',
-        minimalPairs: [['thin', 'tin'], ['that', 'bat'], ['moth', 'moss'], ['bath', 'bat']],
-        sentences: [
-          { text: 'This is my math book.', zh: '这是我的数学书。', target: 'math' },
-          { text: 'That moth is thin.', zh: '那只飞蛾很瘦小。', target: 'moth' },
-        ],
-        words: [
-          { w: 'this', zh: '这个', e: '👇', chunks: ['th', 'i', 's'], focusIdx: 0 },
-          { w: 'that', zh: '那个', e: '👉', chunks: ['th', 'a', 't'], focusIdx: 0 },
-          { w: 'bath', zh: '洗澡', e: '🛁', chunks: ['b', 'a', 'th'], focusIdx: 2 },
-          { w: 'math', zh: '数学', e: '🧮', chunks: ['m', 'a', 'th'], focusIdx: 2 },
-          { w: 'thin', zh: '瘦的', e: '🧍', chunks: ['th', 'i', 'n'], focusIdx: 0 },
-          { w: 'moth', zh: '飞蛾', e: '🦋', chunks: ['m', 'o', 'th'], focusIdx: 2 },
-        ],
-      },
-      {
-        id: 'blends',
-        pattern: '连缀辅音 bl / sn / st',
-        ruleTip: '两个辅音连在一起滑过去读，不要在中间多加元音！',
-        oddSoundEligible: false,
-        minimalPairs: [['blue', 'glue'], ['clap', 'clip'], ['snail', 'nail'], ['star', 'scar'], ['flag', 'flat'], ['crab', 'crib']],
-        sentences: [
-          { text: 'The blue star is big.', zh: '那颗蓝色的星星很大。', target: 'star' },
-          { text: 'I clap for the crab.', zh: '我为螃蟹鼓掌。', target: 'crab' },
-        ],
-        words: [
-          { w: 'blue', zh: '蓝色', e: '🔵', chunks: ['bl', 'ue'], focusIdx: 0 },
-          { w: 'clap', zh: '拍手', e: '👏', chunks: ['cl', 'a', 'p'], focusIdx: 0 },
-          { w: 'snail', zh: '蜗牛', e: '🐌', chunks: ['sn', 'ai', 'l'], focusIdx: 0 },
-          { w: 'star', zh: '星星', e: '⭐', chunks: ['st', 'ar'], focusIdx: 0 },
-          { w: 'flag', zh: '旗子', e: '🚩', chunks: ['fl', 'a', 'g'], focusIdx: 0 },
-          { w: 'crab', zh: '螃蟹', e: '🦀', chunks: ['cr', 'a', 'b'], focusIdx: 0 },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'magic-e',
-    stageNum: '第 3 阶',
-    title: '魔法 E 长元音（Magic-E）',
-    subtitle: '末尾不发音的 e 会把前面元音变成字母本音！',
-    color: 'border-[#CE82FF] bg-[#F3E8FF] text-[#6B21A8]',
-    badgeBg: 'bg-[#CE82FF]',
-    units: [
-      {
-        id: 'a-e',
-        pattern: '魔法组合 a_e',
-        ruleTip: '末尾的 e 施魔法后自己不发音，让前面的 a 读自己的字母名 /eɪ/！',
-        familySuffix: 'ake',
-        familyHeads: ['c', 'm', 'l', 'b'],
-        minimalPairs: [['cake', 'cape'], ['make', 'mate'], ['lake', 'late'], ['gate', 'game'], ['name', 'same'], ['plane', 'plate']],
-        sentences: [
-          { text: 'I make a cake.', zh: '我做了一个蛋糕。', target: 'cake' },
-          { text: 'The plane is at the gate.', zh: '飞机停在大门旁。', target: 'plane' },
-        ],
-        words: [
-          { w: 'cake', zh: '蛋糕', e: '🎂', chunks: ['c', 'a_e', 'k'], focusIdx: 1 },
-          { w: 'make', zh: '制作', e: '🛠️', chunks: ['m', 'a_e', 'k'], focusIdx: 1 },
-          { w: 'lake', zh: '湖泊', e: '🏞️', chunks: ['l', 'a_e', 'k'], focusIdx: 1 },
-          { w: 'gate', zh: '大门', e: '🚪', chunks: ['g', 'a_e', 't'], focusIdx: 1 },
-          { w: 'name', zh: '名字', e: '🏷️', chunks: ['n', 'a_e', 'm'], focusIdx: 1 },
-          { w: 'plane', zh: '飞机', e: '✈️', chunks: ['pl', 'a_e', 'n'], focusIdx: 1 },
-        ],
-      },
-      {
-        id: 'i-e',
-        pattern: '魔法组合 i_e',
-        ruleTip: '末尾的 e 让前面的 i 读字母名 /aɪ/，像骑车 bike、放风筝 kite！',
-        familySuffix: 'ike',
-        familyHeads: ['b', 'l', 'h', 'p'],
-        minimalPairs: [['bike', 'bite'], ['like', 'line'], ['kite', 'kit'], ['five', 'fine'], ['nine', 'nice']],
-        sentences: [
-          { text: 'I like my bike.', zh: '我喜欢我的自行车。', target: 'bike' },
-          { text: 'The kite is in the sky.', zh: '风筝在天上。', target: 'kite' },
-        ],
-        words: [
-          { w: 'bike', zh: '自行车', e: '🚲', chunks: ['b', 'i_e', 'k'], focusIdx: 1 },
-          { w: 'like', zh: '喜欢', e: '❤️', chunks: ['l', 'i_e', 'k'], focusIdx: 1 },
-          { w: 'kite', zh: '风筝', e: '🪁', chunks: ['k', 'i_e', 't'], focusIdx: 1 },
-          { w: 'five', zh: '五', e: '5️⃣', chunks: ['f', 'i_e', 'v'], focusIdx: 1 },
-          { w: 'nine', zh: '九', e: '9️⃣', chunks: ['n', 'i_e', 'n'], focusIdx: 1 },
-          { w: 'smile', zh: '微笑', e: '😊', chunks: ['sm', 'i_e', 'l'], focusIdx: 1 },
-        ],
-      },
-      {
-        id: 'o-e',
-        pattern: '魔法组合 o_e',
-        ruleTip: '末尾的 e 让前面的 o 读字母名 /əʊ/，比如回家 home、鼻子 nose！',
-        minimalPairs: [['home', 'hope'], ['nose', 'note'], ['bone', 'cone'], ['rose', 'rope'], ['note', 'not']],
-        sentences: [
-          { text: 'I am at home.', zh: '我在家。', target: 'home' },
-          { text: 'The stone is hot.', zh: '这块石头很烫。', target: 'stone' },
-        ],
-        words: [
-          { w: 'home', zh: '家', e: '🏠', chunks: ['h', 'o_e', 'm'], focusIdx: 1 },
-          { w: 'nose', zh: '鼻子', e: '👃', chunks: ['n', 'o_e', 's'], focusIdx: 1 },
-          { w: 'bone', zh: '骨头', e: '🦴', chunks: ['b', 'o_e', 'n'], focusIdx: 1 },
-          { w: 'rose', zh: '玫瑰', e: '🌹', chunks: ['r', 'o_e', 's'], focusIdx: 1 },
-          { w: 'note', zh: '便条', e: '📝', chunks: ['n', 'o_e', 't'], focusIdx: 1 },
-          { w: 'stone', zh: '石头', e: '🪨', chunks: ['st', 'o_e', 'n'], focusIdx: 1 },
-        ],
-      },
-      {
-        id: 'u-e',
-        pattern: '魔法组合 u_e',
-        ruleTip: '末尾的 e 让 u 读 /juː/ 或 /uː/，像可爱的 cute、正方体 cube！',
-        minimalPairs: [['cute', 'cut'], ['cube', 'cub'], ['tube', 'tub'], ['mule', 'rule'], ['huge', 'hug']],
-        sentences: [
-          { text: 'The cute mule is huge.', zh: '这头可爱的骡子真大。', target: 'huge' },
-          { text: 'I play the flute.', zh: '我吹长笛。', target: 'flute' },
-        ],
-        words: [
-          { w: 'cute', zh: '可爱的', e: '🥰', chunks: ['c', 'u_e', 't'], focusIdx: 1 },
-          { w: 'cube', zh: '正方体', e: '🧊', chunks: ['c', 'u_e', 'b'], focusIdx: 1 },
-          { w: 'tube', zh: '管子', e: '🧪', chunks: ['t', 'u_e', 'b'], focusIdx: 1 },
-          { w: 'mule', zh: '骡子', e: '🫏', chunks: ['m', 'u_e', 'l'], focusIdx: 1 },
-          { w: 'huge', zh: '巨大的', e: '🐳', chunks: ['h', 'u_e', 'g'], focusIdx: 1 },
-          { w: 'flute', zh: '长笛', e: '🪈', chunks: ['fl', 'u_e', 't'], focusIdx: 1 },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'teams',
-    stageNum: '第 4 阶',
-    title: '元音好朋友（Vowel Teams）',
-    subtitle: '两个元音走在一起常常读第一个字母的本音（oo 是例外，要看单词）',
-    color: 'border-[#FF9600] bg-[#FFF1D6] text-[#B85D00]',
-    badgeBg: 'bg-[#FF9600]',
-    units: [
-      {
-        id: 'ai-ay',
-        pattern: 'ai / ay 发音 /eɪ/',
-        ruleTip: 'ai 常站在词中间（rain/snail），ay 喜欢站在词尾巴（play/day），都读 /eɪ/！',
-        minimalPairs: [['rain', 'ran'], ['sail', 'sell'], ['hay', 'high']],
-        sentences: [
-          { text: 'I play in the rain.', zh: '我在雨中玩耍。', target: 'rain' },
-          { text: 'I see a sail.', zh: '我看到一面帆。', target: 'sail' },
-        ],
-        words: [
-          { w: 'rain', zh: '下雨', e: '🌧️', chunks: ['r', 'ai', 'n'], focusIdx: 1 },
-          { w: 'train', zh: '火车', e: '🚂', chunks: ['tr', 'ai', 'n'], focusIdx: 1 },
-          { w: 'play', zh: '玩耍', e: '⚽', chunks: ['pl', 'ay'], focusIdx: 1 },
-          { w: 'day', zh: '白天', e: '🌞', chunks: ['d', 'ay'], focusIdx: 1 },
-          { w: 'sail', zh: '帆', e: '⛵', chunks: ['s', 'ai', 'l'], focusIdx: 1 },
-          { w: 'hay', zh: '干草', e: '🌾', chunks: ['h', 'ay'], focusIdx: 1 },
-        ],
-      },
-      {
-        id: 'ee-ea',
-        pattern: 'ee / ea 发音 /iː/',
-        ruleTip: '两个好朋友 ee 和 ea 在一起，通常像微笑一样发长音 /iː/！',
-        minimalPairs: [['bee', 'bay'], ['tree', 'tray'], ['leaf', 'leap'], ['read', 'red'], ['sea', 'say'], ['sleep', 'slip']],
-        sentences: [
-          { text: 'I see a bee in the tree.', zh: '我看到树上有只蜜蜂。', target: 'bee' },
-          { text: 'I read by the sea.', zh: '我在海边读书。', target: 'sea' },
-        ],
-        words: [
-          { w: 'bee', zh: '蜜蜂', e: '🐝', chunks: ['b', 'ee'], focusIdx: 1 },
-          { w: 'tree', zh: '大树', e: '🌳', chunks: ['tr', 'ee'], focusIdx: 1 },
-          { w: 'leaf', zh: '树叶', e: '🍃', chunks: ['l', 'ea', 'f'], focusIdx: 1 },
-          { w: 'read', zh: '阅读', e: '📖', chunks: ['r', 'ea', 'd'], focusIdx: 1 },
-          { w: 'sea', zh: '大海', e: '🌊', chunks: ['s', 'ea'], focusIdx: 1 },
-          { w: 'sleep', zh: '睡觉', e: '😴', chunks: ['sl', 'ee', 'p'], focusIdx: 1 },
-        ],
-      },
-      {
-        id: 'oa-ow',
-        pattern: 'oa / ow 发音 /əʊ/',
-        ruleTip: 'oa 常在中间（boat/coat），ow 常在结尾（snow），读起来像字母 O！',
-        minimalPairs: [['coat', 'cot'], ['goat', 'got'], ['road', 'rod'], ['bowl', 'bull']],
-        sentences: [
-          { text: 'The goat is on the road.', zh: '山羊在马路上。', target: 'road' },
-          { text: 'The snow is in the bowl.', zh: '雪在碗里。', target: 'bowl' },
-        ],
-        words: [
-          { w: 'boat', zh: '小船', e: '⛵', chunks: ['b', 'oa', 't'], focusIdx: 1 },
-          { w: 'coat', zh: '外套', e: '🧥', chunks: ['c', 'oa', 't'], focusIdx: 1 },
-          { w: 'goat', zh: '山羊', e: '🐐', chunks: ['g', 'oa', 't'], focusIdx: 1 },
-          { w: 'snow', zh: '雪', e: '❄️', chunks: ['sn', 'ow'], focusIdx: 1 },
-          { w: 'road', zh: '马路', e: '🛣️', chunks: ['r', 'oa', 'd'], focusIdx: 1 },
-          { w: 'bowl', zh: '碗', e: '🥣', chunks: ['b', 'ow', 'l'], focusIdx: 1 },
-        ],
-      },
-      {
-        id: 'oo',
-        pattern: '双 o 组合 oo',
-        ruleTip: 'oo 有时候发长音（moon 月亮），有时候发短音（book 书本），多读几遍记住它！',
-        oddSoundEligible: false,
-        minimalPairs: [['moon', 'moan'], ['spoon', 'spool'], ['book', 'back'], ['foot', 'fit']],
-        sentences: [
-          { text: 'I see the moon at the zoo.', zh: '我在动物园看到月亮。', target: 'moon' },
-          { text: 'The cook has a book.', zh: '厨师有一本书。', target: 'cook' },
-        ],
-        words: [
-          { w: 'moon', zh: '月亮', e: '🌙', chunks: ['m', 'oo', 'n'], focusIdx: 1 },
-          { w: 'spoon', zh: '勺子', e: '🥄', chunks: ['sp', 'oo', 'n'], focusIdx: 1 },
-          { w: 'book', zh: '书本', e: '📚', chunks: ['b', 'oo', 'k'], focusIdx: 1 },
-          { w: 'foot', zh: '脚', e: '🦶', chunks: ['f', 'oo', 't'], focusIdx: 1 },
-          { w: 'zoo', zh: '动物园', e: '🦒', chunks: ['z', 'oo'], focusIdx: 1 },
-          { w: 'cook', zh: '厨师', e: '👨‍🍳', chunks: ['c', 'oo', 'k'], focusIdx: 1 },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'r-dip',
-    stageNum: '第 5 阶',
-    title: 'R 控制元音与双元音',
-    subtitle: 'ar / or / ir / ou / oi 进阶拼读，阅读科学词必备',
-    color: 'border-[#FF4B4B] bg-[#FFE5E5] text-[#B91C1C]',
-    badgeBg: 'bg-[#FF4B4B]',
-    units: [
-      {
-        id: 'ar-or',
-        pattern: 'Bossy R：ar / or',
-        ruleTip: '调皮的 r 站在元音后面时，会把元音拉成卷舌音：ar（car）、or（fork）！',
-        oddSoundEligible: false,
-        minimalPairs: [['car', 'core'], ['park', 'pork'], ['fork', 'folk'], ['corn', 'cone'], ['shark', 'shock'], ['horse', 'house']],
-        sentences: [
-          { text: 'The car is by the park.', zh: '汽车停在公园旁边。', target: 'car' },
-          { text: 'The horse has corn.', zh: '马有玉米。', target: 'horse' },
-        ],
-        words: [
-          { w: 'car', zh: '汽车', e: '🚗', chunks: ['c', 'ar'], focusIdx: 1 },
-          { w: 'park', zh: '公园', e: '🏞️', chunks: ['p', 'ar', 'k'], focusIdx: 1 },
-          { w: 'fork', zh: '叉子', e: '🍴', chunks: ['f', 'or', 'k'], focusIdx: 1 },
-          { w: 'corn', zh: '玉米', e: '🌽', chunks: ['c', 'or', 'n'], focusIdx: 1 },
-          { w: 'shark', zh: '鲨鱼', e: '🦈', chunks: ['sh', 'ar', 'k'], focusIdx: 1 },
-          { w: 'horse', zh: '马', e: '🐴', chunks: ['h', 'or', 'se'], focusIdx: 1 },
-        ],
-      },
-      {
-        id: 'ir-ur',
-        pattern: 'ir / ur 发音 /ɜː/',
-        ruleTip: 'ir 和 ur 常常发同一个卷舌长音，比如小鸟 bird、乌龟 turtle！',
-        minimalPairs: [['bird', 'bed'], ['girl', 'gull'], ['burn', 'bun'], ['shirt', 'shut']],
-        sentences: [
-          { text: 'The girl has a shirt.', zh: '女孩有一件衬衫。', target: 'shirt' },
-          { text: 'The nurse has a bird.', zh: '护士有一只小鸟。', target: 'nurse' },
-        ],
-        words: [
-          { w: 'bird', zh: '小鸟', e: '🐦', chunks: ['b', 'ir', 'd'], focusIdx: 1 },
-          { w: 'girl', zh: '女孩', e: '👧', chunks: ['g', 'ir', 'l'], focusIdx: 1 },
-          { w: 'burn', zh: '燃烧', e: '🔥', chunks: ['b', 'ur', 'n'], focusIdx: 1 },
-          { w: 'surf', zh: '冲浪', e: '🏄', chunks: ['s', 'ur', 'f'], focusIdx: 1 },
-          { w: 'shirt', zh: '衬衫', e: '👕', chunks: ['sh', 'ir', 't'], focusIdx: 1 },
-          { w: 'nurse', zh: '护士', e: '👩‍⚕️', chunks: ['n', 'ur', 'se'], focusIdx: 1 },
-        ],
-      },
-      {
-        id: 'ou-oi',
-        pattern: '双元音 ou / oi',
-        ruleTip: 'ou 常发「嗷」的音（cloud 云），oi 常发「奥伊」（coin 硬币、soil 土壤）！',
-        oddSoundEligible: false,
-        minimalPairs: [['cloud', 'clown'], ['house', 'horse'], ['coin', 'cone'], ['soil', 'sail'], ['mouse', 'mouth'], ['point', 'paint']],
-        sentences: [
-          { text: 'The mouse is in the house.', zh: '老鼠在房子里。', target: 'mouse' },
-          { text: 'I point to the coin.', zh: '我指着那枚硬币。', target: 'point' },
-        ],
-        words: [
-          { w: 'cloud', zh: '云朵', e: '☁️', chunks: ['cl', 'ou', 'd'], focusIdx: 1 },
-          { w: 'house', zh: '房子', e: '🏡', chunks: ['h', 'ou', 'se'], focusIdx: 1 },
-          { w: 'coin', zh: '硬币', e: '🪙', chunks: ['c', 'oi', 'n'], focusIdx: 1 },
-          { w: 'soil', zh: '土壤', e: '🪴', chunks: ['s', 'oi', 'l'], focusIdx: 1 },
-          { w: 'mouse', zh: '老鼠', e: '🐭', chunks: ['m', 'ou', 'se'], focusIdx: 1 },
-          { w: 'point', zh: '指向', e: '👉', chunks: ['p', 'oi', 'nt'], focusIdx: 1 },
-        ],
-      },
-    ],
-  },
-];
-
-/* ========================================================================== */
-/* 纯函数：音素块还原 / 题型定义 / 题目生成                                      */
-/* ========================================================================== */
+export { PHONICS_STAGES, SIGHT_WORDS };
+export type {
+  PhonicsUnit,
+  PhonicsWord,
+  PhonicsStage,
+  PhonicsSentence,
+  PhonicsStory,
+  PhonicsStoryQuestion,
+  SightWord,
+} from '@/lib/phonics-content';
 
 /** 把音素块拼回单词（魔法 e 的 a_e 这类块还原时去掉下划线并补词尾 e） */
 export function joinChunks(chunks: string[]): string {
@@ -505,6 +48,13 @@ export function allPhonicsWords(stages: PhonicsStage[] = PHONICS_STAGES): Phonic
   return allPhonicsUnits(stages).flatMap((u) => u.words);
 }
 
+/** 全部小故事（只为方便 UI 遍历，不含逻辑） */
+export function allPhonicsStories(stages: PhonicsStage[] = PHONICS_STAGES) {
+  return stages
+    .filter((s) => Boolean(s.story))
+    .map((s) => ({ stageId: s.id, stageNum: s.stageNum, story: s.story! }));
+}
+
 /** 某一阶里出现过的全部重点音素块（用来出「补字母组合」的干扰项） */
 function focusPoolOfStage(stages: PhonicsStage[], unitId: string): string[] {
   const stage = stages.find((s) => s.units.some((u) => u.id === unitId));
@@ -517,6 +67,21 @@ function focusPoolOfStage(stages: PhonicsStage[], unitId: string): string[] {
     }
   }
   return seen;
+}
+
+/**
+ * 干扰项池：先用本阶的重点块；本阶不够（例如第 6 阶 -y 课只有「y」一种）时，
+ * 再用全库重点块补齐，保证「补字母组合」始终有 4 个互不相同的选项。
+ */
+function distractorPool(stages: PhonicsStage[], unitId: string, focus: string, size: number): string[] {
+  const local = focusPoolOfStage(stages, unitId).filter((c) => c !== focus);
+  if (local.length >= size) return local;
+  const extra: string[] = [];
+  for (const w of allPhonicsWords(stages)) {
+    const fc = focusChunkOf(w);
+    if (fc !== focus && !local.includes(fc) && !extra.includes(fc)) extra.push(fc);
+  }
+  return [...local, ...extra];
 }
 
 export type PhonicsQuizKind =
@@ -589,9 +154,7 @@ function pickOne<T>(list: T[], seed: string): T {
 
 /** 把 focus 块换成同阶其他音素块，造一个错误拼写 */
 function mutateFocusChunk(word: PhonicsWord, stages: PhonicsStage[], seed: string): string | null {
-  const pool = focusPoolOfStage(stages, unitIdOfWord(word, stages)).filter(
-    (c) => c !== focusChunkOf(word),
-  );
+  const pool = distractorPool(stages, unitIdOfWord(word, stages), focusChunkOf(word), 1);
   if (pool.length === 0) return null;
   const alt = pickOne(pool, seed);
   const chunks = word.chunks.map((c, i) => (i === word.focusIdx ? alt : c));
@@ -654,12 +217,9 @@ export function buildQuestion(
     }
 
     case 'fill_grapheme': {
-      const pool = focusPoolOfStage(stages, unit.id).filter((c) => c !== focus);
+      const pool = distractorPool(stages, unit.id, focus, 3);
       const distractors = shuffleWithSeed(pool, `${seed}:fg:${word.w}`).slice(0, 3);
-      const options = shuffleWithSeed(
-        [focus, ...distractors],
-        `${seed}:fgo:${word.w}`,
-      );
+      const options = shuffleWithSeed([focus, ...distractors], `${seed}:fgo:${word.w}`);
       return {
         id,
         kind,
@@ -809,41 +369,37 @@ export function buildQuestion(
   }
 }
 
-/** 给一组单词分配互不重复的题型（DFS 二分匹配，最多 8 个词，开销可忽略） */
-function assignDistinctKinds(
-  words: PhonicsWord[],
-  kinds: PhonicsQuizKind[],
-  unit: PhonicsUnit,
-): PhonicsQuizKind[] {
-  const used = new Set<number>();
+/**
+ * 给一组单词分配题型：优先「本轮题型互不重复」，
+ * 词数多于题型数（7 种）时，第二轮再重复，但不会连着两题同型。
+ */
+function assignKinds(words: PhonicsWord[], kinds: PhonicsQuizKind[], unit: PhonicsUnit): PhonicsQuizKind[] {
+  const usedThisCycle = new Set<PhonicsQuizKind>();
   const result: PhonicsQuizKind[] = [];
-  const dfs = (i: number): boolean => {
-    if (i === words.length) return true;
-    for (let k = 0; k < kinds.length; k += 1) {
-      if (used.has(k)) continue;
-      if (!canBuildQuestion(kinds[k], unit, words[i])) continue;
-      used.add(k);
-      result[i] = kinds[k];
-      if (dfs(i + 1)) return true;
-      used.delete(k);
+  for (const w of words) {
+    const last = result.length ? result[result.length - 1] : null;
+    let pick = kinds.find((k) => !usedThisCycle.has(k) && canBuildQuestion(k, unit, w));
+    if (!pick) {
+      usedThisCycle.clear();
+      pick = kinds.find((k) => k !== last && canBuildQuestion(k, unit, w));
     }
-    return false;
-  };
-  if (dfs(0)) return result;
-  // 理论上不会走到这里：退回听力题兜底
-  return words.map(() => 'listen_pick' as PhonicsQuizKind);
+    if (!pick) pick = kinds.find((k) => canBuildQuestion(k, unit, w)) ?? 'listen_pick';
+    usedThisCycle.add(pick);
+    result.push(pick);
+  }
+  return result;
 }
 
-/** 一课的闯关题：6 个词各 1 题，6 种不同题型；换 seed 就换一套题型搭配 */
+/** 一课的闯关题：默认抽 8 题，题型尽量不重复；换 seed 就换一套题型搭配 */
 export function buildUnitRound(
   unit: PhonicsUnit,
   stages: PhonicsStage[],
   seed: string,
-  count = unit.words.length,
+  count = 8,
 ): PhonicsQuestion[] {
-  const words = shuffleWithSeed(unit.words, `${seed}:words`).slice(0, count);
+  const words = shuffleWithSeed(unit.words, `${seed}:words`).slice(0, Math.min(count, unit.words.length));
   const kinds = shuffleWithSeed(PHONICS_QUIZ_KINDS, `${seed}:kinds`);
-  const assigned = assignDistinctKinds(words, kinds, unit);
+  const assigned = assignKinds(words, kinds, unit);
   return words.map((w, i) => buildQuestion(assigned[i], unit, w, stages, `${seed}:q${i}`));
 }
 
@@ -852,7 +408,7 @@ export function buildMixedQuiz(
   units: PhonicsUnit[],
   stages: PhonicsStage[],
   seed: string,
-  count = 8,
+  count = 10,
 ): PhonicsQuestion[] {
   const pool = units.flatMap((u) => u.words.map((w) => ({ unit: u, word: w })));
   if (pool.length === 0) return [];
@@ -876,4 +432,120 @@ export function buildMixedQuiz(
     out.push(buildQuestion(chosen, unit, word, stages, `${seed}:mq${i}`));
   });
   return out;
+}
+
+/* ========================================================================== */
+/* 高频词（Sight Words）闯关                                                     */
+/* ========================================================================== */
+
+export type SightQuizKind = 'listen' | 'meaning' | 'cloze';
+
+export const SIGHT_QUIZ_KINDS: SightQuizKind[] = ['listen', 'meaning', 'cloze'];
+
+export const SIGHT_QUIZ_META: Record<SightQuizKind, { label: string; hint: string }> = {
+  listen: { label: '听词选词', hint: '点喇叭听单词，选出你听到的那一个' },
+  meaning: { label: '看词选意思', hint: '选出这个词的中文意思' },
+  cloze: { label: '读句填词', hint: '读一读句子，选出横线上该放哪个词' },
+};
+
+export interface SightQuestion {
+  id: string;
+  kind: SightQuizKind;
+  word: SightWord;
+  prompt: string;
+  options: string[];
+  answer: string;
+  speak: string;
+  explain: string;
+  /** 填进空格时展示的原句写法（保大小写） */
+  fill?: string;
+  sentence?: { before: string; after: string; zh: string };
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** 把句子里的目标词挖空（大小写不敏感，The / the 都算） */
+export function blankOutSentence(
+  text: string,
+  target: string,
+): { before: string; after: string; match: string } | null {
+  const m = new RegExp(`\\b${escapeRe(target)}\\b`, 'i').exec(text);
+  if (!m) return null;
+  return {
+    before: text.slice(0, m.index),
+    after: text.slice(m.index + m[0].length),
+    // 原句里的大小写要保留：句首的 She / The 不能填成小写
+    match: m[0],
+  };
+}
+
+/** 句子里已经出现过的词不能当干扰项，否则一道题会出现两个都对的答案 */
+function wordsInSentence(text: string, words: SightWord[]): string[] {
+  return words
+    .filter((x) => new RegExp(`\\b${escapeRe(x.w)}\\b`, 'i').test(text))
+    .map((x) => x.w);
+}
+
+/** 高频词一轮：默认 6 题，听词 / 看词选意 / 读句填词轮着来 */
+export function buildSightRound(seed: string, count = 6, pool: SightWord[] = SIGHT_WORDS): SightQuestion[] {
+  const picked = shuffleWithSeed(pool, `${seed}:pick`).slice(0, Math.min(count, pool.length));
+  return picked.map((word, i) => {
+    const kind = SIGHT_QUIZ_KINDS[i % SIGHT_QUIZ_KINDS.length];
+    const id = `${kind}:${word.w}:${seed}:${i}`;
+
+    if (kind === 'listen') {
+      const others = shuffleWithSeed(
+        SIGHT_WORDS.filter((x) => x.w !== word.w),
+        `${seed}:lo:${word.w}`,
+      ).slice(0, 3);
+      return {
+        id,
+        kind,
+        word,
+        prompt: SIGHT_QUIZ_META.listen.hint,
+        options: shuffleWithSeed([word.w, ...others.map((x) => x.w)], `${seed}:loo:${word.w}`),
+        answer: word.w,
+        speak: word.w,
+        explain: `${word.w} = ${word.zh}；例：${word.sentence}`,
+      };
+    }
+
+    if (kind === 'meaning') {
+      const others: SightWord[] = [];
+      for (const x of shuffleWithSeed(SIGHT_WORDS.filter((y) => y.w !== word.w), `${seed}:mo:${word.w}`)) {
+        if (others.length >= 3) break;
+        if (x.zh !== word.zh && !others.some((o) => o.zh === x.zh)) others.push(x);
+      }
+      return {
+        id,
+        kind,
+        word,
+        prompt: SIGHT_QUIZ_META.meaning.hint,
+        options: shuffleWithSeed([word.zh, ...others.map((x) => x.zh)], `${seed}:moo:${word.w}`),
+        answer: word.zh,
+        speak: word.w,
+        explain: `${word.w} = ${word.zh}；例：${word.sentence}（${word.sentenceZh}）`,
+      };
+    }
+
+    const blank = blankOutSentence(word.sentence, word.w);
+    const banned = new Set(wordsInSentence(word.sentence, SIGHT_WORDS));
+    const others: SightWord[] = [];
+    for (const x of shuffleWithSeed(SIGHT_WORDS.filter((y) => y.w !== word.w), `${seed}:co:${word.w}`)) {
+      if (others.length >= 2) break;
+      if (!banned.has(x.w)) others.push(x);
+    }
+    return {
+      id,
+      kind,
+      word,
+      prompt: SIGHT_QUIZ_META.cloze.hint,
+      options: shuffleWithSeed([word.w, ...others.map((x) => x.w)], `${seed}:coo:${word.w}`),
+      answer: word.w,
+      speak: word.w,
+      fill: blank?.match ?? word.w,
+      sentence: { before: blank?.before ?? '', after: blank?.after ?? '', zh: word.sentenceZh },
+      explain: `${word.sentence}（${word.sentenceZh}）`,
+    };
+  });
 }
